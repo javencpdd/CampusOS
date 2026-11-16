@@ -64,6 +64,15 @@ services:
       file: deploy/docker/components/compose.docs.yml
       service: docs
 
+  plugin-ui:
+    logging: *campusos-logging
+    extends:
+      file: deploy/docker/components/compose.plugin-ui.yml
+      service: plugin-ui
+    depends_on:
+      api:
+        condition: service_healthy
+
   maintenance:
     logging: *campusos-logging
     image: campusos-api:${CAMPUSOS_IMAGE_TAG:-1.1.0-dev}

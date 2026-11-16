@@ -55,5 +55,5 @@ if [[ "${CAMPUSOS_RUN_MIGRATIONS:-true}" == "true" ]]; then
 fi
 
 mkdir -p "${CAMPUSOS_LOG_DIR:-/app/data/logs}"
-exec > >(tee -a "${CAMPUSOS_LOG_DIR:-/app/data/logs}/api.log") 2>&1
+exec > >(/app/scripts/bounded-log.sh "${CAMPUSOS_LOG_DIR:-/app/data/logs}/api.log") 2>&1
 exec "$@"

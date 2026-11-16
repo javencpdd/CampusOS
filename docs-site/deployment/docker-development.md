@@ -629,3 +629,17 @@ python3 scripts/docker-storage.py cache-prune --builder campusos-dev
 ```
 
 默认命令仅展示，保留最近使用的10小时缓存；提供的GC配置也限定专用构建器空间。工具拒绝default、desktop-linux等共享构建器，不实现卷删除。原共享引擎的镜像/缓存还可能属于ros1-slam，本次不自动回收；镜像创建时间也不是缓存最后使用时间。
+
+## 轻量网关、轮询与资源预算
+
+更新时间：2026-11-16（Asia/Shanghai）。通用plugin-ui镜像仅复制受限HTTP网关脚本，以10001用户、只读根目录、无额外能力运行，不安装pnpm/PDF依赖，不挂载源码或依赖卷。开发与正式Compose均提供此服务；生产另有独立组件入口。3003只服务已签名且当前有权访问的资产；API内部3004不发布到宿主，隔离域名、精确Parents及当前授权检查保持。生产跨主机须配置自己的通配DNS/TLS与精确父Origin；localhost默认仅用于本机，不宣称已验收公网TLS。
+
+启动器在监视器预算充足的原生Linux默认文件事件，在Windows/WSL或inotify上限低于131072的Linux默认轮询；`CAMPUSOS_DEV_WATCH_POLLING=true/false`可显式覆盖，轮询间隔默认1000ms，可用`CAMPUSOS_DEV_WATCH_INTERVAL`调整。直接调用Compose不进行宿主检测。API先检查路径、大小、时间和inode元数据，仅变化时读取源码摘要；编译失败继续保留上次服务并重试，未变更不重复读取全部源码。Go测试文件仍纳入变化检查，不以统计信息替代包或资产安全校验。
+
+`docker-dev.* core-up`可在新启动时只启动API、Web、网关及基础设施，不强制停止已运行的Admin/Docs。完整up保持原行为；tools-up单独开启pgAdmin。开发API默认6GiB/4CPU，为编译留余量；三个前端各1GiB，网关128MiB，PG1GiB，Redis/NATS各256MiB，均有PID上限。可用`CAMPUSOS_<SERVICE>_MEMORY/CPUS`调整；这些是初始运行预算，不是吞吐或容量保证。正式API默认2GiB/2CPU、静态前端各256MiB。NATS健康检查改为真实/healthz，不再只运行--help。
+
+开发镜像显式安装PGDG PostgreSQL 16客户端，避免Debian默认15无法备份PG16；客户端主版本纳入Docker合同检查，备份入口也在停止写入者前核对实际服务端版本。PGDG源配置依据[PostgreSQL官方Debian说明](https://www.postgresql.org/download/linux/debian/)。
+
+如使用专用构建器，在本地配置设置`CAMPUSOS_DOCKER_BUILDER=campusos-dev`后再build/rebuild；Bash和PowerShell均显式传入builder，不切换全局默认。共享引擎中已有缓存保留，不能据新GC模板声称已经释放磁盘。
+
+当前开发机inotify上限65536，实测事件模式在Admin/Docs出现ENOSPC；保留原始失败日志后自动选择1000ms轮询，未修改宿主sysctl。显式设置false仍可覆盖自动选择，管理员应先确认监视器余量。构建输出、.cache及.campusos目录不参与前端监听。

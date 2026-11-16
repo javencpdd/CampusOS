@@ -38,7 +38,7 @@ COPY --from=api-builder --chown=campusos:campusos /out/campusosctl ./bin/campuso
 COPY --chown=campusos:campusos migrations ./migrations
 COPY --chown=campusos:campusos modules ./modules
 COPY --chown=campusos:campusos data ./seed-data
-COPY --chown=campusos:campusos scripts/migrate.sh scripts/backup.sh scripts/restore.sh ./scripts/
+COPY --chown=campusos:campusos scripts/migrate.sh scripts/backup.sh scripts/restore.sh deploy/docker/bounded-log.sh ./scripts/
 COPY --chown=campusos:campusos deploy/docker/entrypoint.sh ./entrypoint.sh
 COPY --chown=campusos:campusos deploy/docker/restore-container.sh ./scripts/docker-restore.sh
 RUN chmod 0755 ./bin/campusos-server ./entrypoint.sh ./scripts/*.sh \
@@ -116,3 +116,10 @@ COPY --from=docs-builder /src/docs-site/.vitepress/dist /usr/share/nginx/html
 EXPOSE 80
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=10 \
   CMD wget -q -O /dev/null http://127.0.0.1/healthz || exit 1
+
+FROM ${NODE_IMAGE} AS plugin-ui
+WORKDIR /app
+COPY deploy/docker/plugin-ui-server.mjs ./plugin-ui-server.mjs
+USER 10001:10001
+EXPOSE 3003
+CMD ["node", "/app/plugin-ui-server.mjs"]

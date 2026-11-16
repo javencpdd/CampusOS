@@ -47,9 +47,9 @@ services:
     ports:
       - "127.0.0.1:${NATS_CLIENT_PORT:-4222}:4222"
       - "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222"
-    command: ["-js"]
+    command: ["-js", "-m", "8222"]
     healthcheck:
-      test: ["CMD", "nats-server", "--help"]
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8222/healthz"]
       interval: 10s
       timeout: 5s
       retries: 5

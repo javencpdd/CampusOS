@@ -4,8 +4,13 @@ ARG GO_IMAGE=golang:1.25-bookworm
 ARG NODE_IMAGE=node:22-bookworm-slim
 
 FROM ${GO_IMAGE} AS api-dev
+ARG POSTGRES_CLIENT_MAJOR=16
 RUN DEBIAN_FRONTEND=noninteractive apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl postgresql-client python3 tini \
+    && apt-get install -y --no-install-recommends ca-certificates curl python3 tini \
+    && curl -fsS https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/keyrings/postgresql.asc \
+    && echo "deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" >/etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends "postgresql-client-${POSTGRES_CLIENT_MAJOR}" \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 ENV GOCACHE=/go-cache/build \
@@ -56,13 +61,10 @@ RUN --mount=type=cache,id=campusos-docs-pnpm,target=/pnpm/store \
     && pnpm install --frozen-lockfile \
     && sha256sum pnpm-lock.yaml | cut -d' ' -f1 >.campusos-lock-sha
 
-FROM frontend-dev AS plugin-ui-dev
-WORKDIR /opt/campusos-deps/plugins/campusos.pdf-viewer/frontend
-COPY plugins/campusos.pdf-viewer/frontend/package.json plugins/campusos.pdf-viewer/frontend/pnpm-lock.yaml ./
-RUN --mount=type=cache,id=campusos-plugin-ui-pnpm,target=/pnpm/store \
-    pnpm config set store-dir /pnpm/store \
-    && pnpm install --frozen-lockfile \
-    && sha256sum pnpm-lock.yaml | cut -d' ' -f1 >.campusos-lock-sha
-COPY deploy/docker/dev-plugin-ui.sh /usr/local/bin/campusos-dev-plugin-ui
-COPY deploy/docker/plugin-ui-server.mjs /usr/local/bin/campusos-plugin-ui-server.mjs
-RUN chmod 0755 /usr/local/bin/campusos-dev-plugin-ui
+
+FROM ${NODE_IMAGE} AS plugin-ui
+WORKDIR /app
+COPY deploy/docker/plugin-ui-server.mjs ./plugin-ui-server.mjs
+USER 10001:10001
+EXPOSE 3003
+CMD ["node", "/app/plugin-ui-server.mjs"]

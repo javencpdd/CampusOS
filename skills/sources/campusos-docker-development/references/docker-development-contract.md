@@ -52,3 +52,5 @@ Static checks prove launcher/Compose contracts; runtime checks prove the current
 healthy result on Windows Docker Desktop `amd64` does not certify Linux `arm64` or production HA behavior.
 
 Development aliases use compose.dev.yml; legacy root Compose never silently shares or migrates volumes. Use docker-storage.py inventory before storage maintenance. Development backup requires a prebuilt Linux CLI and stops writers, verifies the v3 bundle, and leaves applications stopped. Tools start only on demand. No cache command deletes volumes or prunes the shared/default builder.
+
+Gateway images contain only the generic asset server, never PDF dependencies or workspace mounts. Use core-up for an optional smaller development stack. Linux uses native events only with an adequate inotify budget; Windows/WSL and low-budget Linux hosts use configurable polling. API metadata changes trigger content hashing and candidate builds; failed candidates are retried. Resource limits are configurable budgets, not capacity claims. The development PostgreSQL dump client must match the server major before backup stops writers.

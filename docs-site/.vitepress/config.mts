@@ -9,6 +9,16 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: includeLastUpdated,
   vite: {
+    server: {
+      watch: {
+        ignored: [
+          "**/dist/**",
+          "**/.vitepress/dist/**",
+          "**/.cache/**",
+          "**/.campusos/**",
+        ],
+      },
+    },
     plugins: [
       {
         name: "campusos-initial-favicon",
@@ -126,7 +136,10 @@ export default defineConfig({
           { text: "v5 插件体系", link: "/plugins/overview" },
           { text: "RSS 图文订阅与发布", link: "/plugins/rss-publisher" },
           { text: "PDF Viewer 入门教程", link: "/plugins/pdf-viewer-tutorial" },
-          { text: "QQ 文档助手（OneBot）", link: "/plugins/qqbot-napcat-tutorial" },
+          {
+            text: "QQ 文档助手（OneBot）",
+            link: "/plugins/qqbot-napcat-tutorial",
+          },
           { text: "v5 Manifest 与包检查", link: "/plugins/manifest" },
           {
             text: "隔离 UI、Bridge 与 Gateway",

@@ -17,6 +17,7 @@ export default defineConfig({
     },
   },
   server: {
+    watch: { ignored: ['**/dist/**', '**/.vitepress/dist/**', '**/.cache/**', '**/.campusos/**'] },
     fs: { allow: [resolve(__dirname, '.'), resolve(__dirname, '../sdk/typescript/src')] },
     port: 3000,
     proxy: {

@@ -293,3 +293,9 @@ curl -fsS http://127.0.0.1:8080/api/v1/health
 **需要继续修改源码**
 
 部署栈不会绑定源码。请使用 [Docker 跨平台开发环境](/deployment/docker-development)。
+
+## 2026-11-16 网关与数据保留
+
+最新更新时间：2026-11-16（Asia/Shanghai）。正式Compose新增独立plugin-ui轻量网关，默认仅回环3003；内部API3004不发布。API的UI Origin和Parents默认适用于本机localhost，跨设备部署必须按[隔离界面配置](configuration.md#v5-插件与隔离界面)设置自己的通配DNS/TLS与精确父来源。独立组件支持plugin-ui；无需把PDF前端源码或依赖挂到网关。
+
+容器日志统一轮转，API文件日志独立有界；资源预算可配置。数据库和文件继续分别保存在原命名卷，优化不触发删除或自动迁移。开发与部署的卷清单及备份区别见[数据治理](docker-development.md#数据卷清单与离线备份)。

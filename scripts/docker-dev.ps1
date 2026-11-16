@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("setup", "config", "build", "up", "rebuild", "infra-up", "tools-up", "backup", "lan-check", "ps", "logs", "test", "shell", "down", "stop-apps", "stop-native", "reset")]
+    [ValidateSet("setup", "config", "build", "up", "rebuild", "infra-up", "core-up", "tools-up", "backup", "lan-check", "ps", "logs", "test", "shell", "down", "stop-apps", "stop-native", "reset")]
     [string]$Command = "up",
     [string]$Service = "",
     [switch]$Start,
@@ -276,6 +276,17 @@ function Assert-Docker {
 
 function Invoke-Compose {
     param([string[]]$Arguments)
+    if (-not $env:CAMPUSOS_DEV_WATCH_POLLING) {
+        $Polling = Get-EnvironmentSetting "CAMPUSOS_DEV_WATCH_POLLING" ""
+        if (-not $Polling) {
+            [long]$WatchBudget = 0
+            if (Test-Path "/proc/sys/fs/inotify/max_user_watches") {
+                [long]::TryParse(([IO.File]::ReadAllText("/proc/sys/fs/inotify/max_user_watches")).Trim(), [ref]$WatchBudget) | Out-Null
+            }
+            $Polling = if ($IsLinux -and -not $env:WSL_DISTRO_NAME -and $WatchBudget -ge 131072) { "false" } else { "true" }
+        }
+        $env:CAMPUSOS_DEV_WATCH_POLLING = $Polling
+    }
     & docker @ComposeArgs @Arguments
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
@@ -283,7 +294,7 @@ function Invoke-Compose {
 }
 
 function Start-DevelopmentStack {
-    param([switch]$Build)
+    param([switch]$Build, [switch]$Core)
 
     $script:NativeHandoff = $false
     Stop-NativeDevelopment
@@ -293,14 +304,22 @@ function Start-DevelopmentStack {
     $Arguments = @("up", "-d")
     if ($Build) {
         Write-Host "Rebuilding Docker development application images before startup."
-        $Arguments += @("--build", "--force-recreate")
+        $Builder = Get-EnvironmentSetting "CAMPUSOS_DOCKER_BUILDER" ""
+        if ($Builder) {
+            Invoke-Compose @("build", "--builder", $Builder, "api", "web", "admin", "docs", "plugin-ui")
+            $Arguments += @("--no-build", "--force-recreate")
+        } else {
+            $Arguments += @("--build", "--force-recreate")
+        }
     } else {
         Write-Host "Starting with existing Docker development images (no registry-backed rebuild)."
         Write-Host "Use '.\scripts\docker-dev.ps1 rebuild' after dependency, Dockerfile, Compose build, or container entry-script changes."
         $Arguments += "--no-build"
     }
     $Arguments += @("--wait", "--wait-timeout", "600")
-    if ($Build) {
+    if ($Core) {
+        $Arguments += @("plugin-ui", "api", "web")
+    } elseif ($Build) {
         $Arguments += @("plugin-ui", "api", "web", "admin", "docs")
     }
     Invoke-Compose $Arguments
@@ -432,7 +451,12 @@ switch ($Command) {
     }
     "build" {
         Assert-Docker
-        Invoke-Compose @("build", "api", "web", "admin", "docs", "plugin-ui")
+        $Builder = Get-EnvironmentSetting "CAMPUSOS_DOCKER_BUILDER" ""
+        if ($Builder) {
+            Invoke-Compose @("build", "--builder", $Builder, "api", "web", "admin", "docs", "plugin-ui")
+        } else {
+            Invoke-Compose @("build", "api", "web", "admin", "docs", "plugin-ui")
+        }
     }
     "up" {
         Assert-Environment
@@ -444,6 +468,11 @@ switch ($Command) {
         Assert-Docker
         Start-DevelopmentStack -Build
     }
+    "core-up" {
+        Assert-Environment
+        Assert-Docker
+        Start-DevelopmentStack -Core
+    }
     "tools-up" {
         Assert-Environment
         Assert-Docker
@@ -452,7 +481,7 @@ switch ($Command) {
     "backup" {
         Assert-Environment
         Assert-Docker
-        Invoke-Compose @("run", "--rm", "--no-deps", "--entrypoint", "bash", "--user", "$($env:CAMPUSOS_DEV_UID):$($env:CAMPUSOS_DEV_GID)", "api", "-c", "test -x bin/campusosctl && command -v python3 >/dev/null")
+        Invoke-Compose @("run", "--rm", "--no-deps", "--entrypoint", "bash", "--user", "$($env:CAMPUSOS_DEV_UID):$($env:CAMPUSOS_DEV_GID)", "api", "-c", "./deploy/docker/backup-preflight.sh")
         Stop-NativeDevelopment
         Stop-ApplicationServices
         Invoke-Compose @("run", "--rm", "--no-deps", "--entrypoint", "bash", "--user", "$($env:CAMPUSOS_DEV_UID):$($env:CAMPUSOS_DEV_GID)", "api", "-c", "CAMPUSOS_SKIP_DOTENV=true ./scripts/backup.sh backups")

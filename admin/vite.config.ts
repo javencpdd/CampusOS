@@ -12,7 +12,10 @@ export default defineConfig({
     vue(),
     // main.ts loads the full stylesheet; avoid late style-module optimization
     // and full-page reloads as lazy views are discovered.
-    Components({ resolvers: [ElementPlusResolver({ importStyle: false })], dts: false }),
+    Components({
+      resolvers: [ElementPlusResolver({ importStyle: false })],
+      dts: false,
+    }),
   ],
   resolve: {
     alias: {
@@ -20,6 +23,14 @@ export default defineConfig({
     },
   },
   server: {
+    watch: {
+      ignored: [
+        "**/dist/**",
+        "**/.vitepress/dist/**",
+        "**/.cache/**",
+        "**/.campusos/**",
+      ],
+    },
     fs: {
       allow: [
         resolve(__dirname, "."),

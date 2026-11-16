@@ -61,6 +61,8 @@ Linux、WSL2 或 Git Bash：
 ./scripts/docker-dev.sh down
 ```
 
+`docker-dev.* core-up`可只启动API、Web、插件网关和基础设施；完整up继续包含Admin与Docs。开发容器日志和资源使用有明确上限，Linux优先事件监听，监视器额度不足时回退轮询；Windows/WSL保留可配置轮询。
+
 常用开发入口统一为 `make docker-up`（仅基础设施）、`make docker-dev-up`（完整开发栈）和 `make docker-down`（停用并保留数据）。pgAdmin仅通过 `make docker-tools-up` 按需启动，默认只监听本机。旧 `docker-compose.yml` 仅供显式 legacy 兼容，不与开发库自动合并。
 
 数据库使用独立命名卷，项目 `data/` 保存文件；两者必须一致备份。`python3 scripts/docker-storage.py inventory` 可只读查看卷归属，完整保留与备份流程见[Docker开发文档](docs-site/deployment/docker-development.md#数据卷清单与离线备份)。

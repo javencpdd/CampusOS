@@ -8,6 +8,9 @@ x-campusos-logging: &campusos-logging
 
 services:
   postgres:
+    mem_limit: ${CAMPUSOS_POSTGRES_MEMORY:-1g}
+    cpus: "${CAMPUSOS_POSTGRES_CPUS:-1}"
+    pids_limit: 256
     logging: *campusos-logging
     image: postgres:16-alpine
     restart: unless-stopped
@@ -27,6 +30,9 @@ services:
         aliases: ["postgres", "campusos-postgres"]
 
   redis:
+    mem_limit: ${CAMPUSOS_REDIS_MEMORY:-256m}
+    cpus: "${CAMPUSOS_REDIS_CPUS:-1}"
+    pids_limit: 256
     logging: *campusos-logging
     image: redis:7-alpine
     restart: unless-stopped
@@ -48,14 +54,17 @@ services:
         aliases: ["redis", "campusos-redis"]
 
   nats:
+    mem_limit: ${CAMPUSOS_NATS_MEMORY:-256m}
+    cpus: "${CAMPUSOS_NATS_CPUS:-1}"
+    pids_limit: 256
     logging: *campusos-logging
     image: nats:2-alpine
     restart: unless-stopped
-    command: ["-js", "-sd", "/data"]
+    command: ["-js", "-m", "8222", "-sd", "/data"]
     volumes:
       - nats-data:/data
     healthcheck:
-      test: ["CMD", "nats-server", "--help"]
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8222/healthz"]
       interval: 10s
       timeout: 5s
       retries: 10

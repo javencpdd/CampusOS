@@ -13,8 +13,10 @@ required=(
   deploy/docker/Dockerfile
   deploy/docker/dev-api.sh
   deploy/docker/bounded-log.sh
+  deploy/docker/backup-preflight.sh
+  deploy/docker/components/compose.plugin-ui.yml
+  deploy/docker/components/.env.plugin-ui.example
   deploy/docker/dev-frontend.sh
-  deploy/docker/dev-plugin-ui.sh
   deploy/docker/plugin-ui-server.mjs
   deploy/docker/entrypoint.sh
   deploy/docker/nginx-spa.conf
@@ -51,7 +53,7 @@ for path in "${required[@]}"; do
   fi
 done
 
-python3 -m unittest scripts/test_bounded_logs.py scripts/test_docker_storage.py
+python3 -m unittest scripts/test_bounded_logs.py scripts/test_docker_storage.py scripts/test_backup_preflight.py
 
 if rg -n '/var/run/docker\.sock|privileged:[[:space:]]*true' compose.dev.yml compose.deploy.yml deploy/docker >/dev/null; then
   echo "Docker deployment must not mount the daemon socket or use privileged containers." >&2
@@ -60,6 +62,8 @@ fi
 
 database_major="$(sed -nE 's/^[[:space:]]*image:[[:space:]]*postgres:([0-9]+)-.*/\1/p' deploy/docker/components/compose.infra.yml)"
 backup_client_major="$(sed -nE 's/^ARG POSTGRES_CLIENT_MAJOR=([0-9]+)$/\1/p' deploy/docker/Dockerfile)"
+dev_client_major="$(sed -nE 's/^ARG POSTGRES_CLIENT_MAJOR=([0-9]+)$/\1/p' deploy/docker/Dockerfile.dev)"
+[[ "$dev_client_major" == "$database_major" ]] || { echo "Development backup client must match database major" >&2; exit 1; }
 if [[ -z "$database_major" || -z "$backup_client_major" || "$database_major" != "$backup_client_major" ]]; then
   echo "API pg_dump major version must match the PostgreSQL container major version." >&2
   exit 1
@@ -123,11 +127,11 @@ grep -q 'source: go-build-cache' "$dev_rendered"
 grep -q 'source: web-node-modules' "$dev_rendered"
 grep -q 'source: admin-node-modules' "$dev_rendered"
 grep -q 'source: docs-node-modules' "$dev_rendered"
-grep -q 'source: plugin-ui-node-modules' "$dev_rendered"
+! grep -q 'source: plugin-ui-node-modules' "$dev_rendered"
 grep -q 'target: web-dev' "$dev_rendered"
 grep -q 'target: admin-dev' "$dev_rendered"
 grep -q 'target: docs-dev' "$dev_rendered"
-grep -q 'target: plugin-ui-dev' "$dev_rendered"
+grep -q 'target: plugin-ui' "$dev_rendered"
 grep -q 'CAMPUSOS_DEV_UID' "$dev_rendered"
 grep -q 'EMAIL_PROVIDER: fake' "$dev_rendered"
 grep -q 'EMAIL_SMTP_PORT: "587"' "$dev_rendered"
@@ -162,7 +166,7 @@ grep -q 'COREPACK_HOME=/opt/corepack' deploy/docker/Dockerfile.dev
 grep -q 'COREPACK_DEFAULT_TO_LATEST=0' deploy/docker/Dockerfile.dev
 grep -q 'corepack prepare pnpm@8.15.9 --activate' deploy/docker/Dockerfile.dev
 
-for component in infra api web admin docs; do
+for component in infra api web admin docs plugin-ui; do
   docker compose \
     --env-file deploy/docker/.env.example \
     --env-file "deploy/docker/components/.env.$component.example" \
@@ -189,7 +193,6 @@ grep -q -- '--internal' scripts/docker-component.ps1
 bash -n \
   deploy/docker/dev-api.sh \
   deploy/docker/dev-frontend.sh \
-  deploy/docker/dev-plugin-ui.sh \
   deploy/docker/entrypoint.sh \
   deploy/docker/restore-container.sh \
   scripts/docker-component.sh \

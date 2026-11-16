@@ -8,6 +8,9 @@ x-campusos-logging: &campusos-logging
 
 services:
   docs:
+    mem_limit: ${CAMPUSOS_DOCS_MEMORY:-256m}
+    cpus: "${CAMPUSOS_DOCS_CPUS:-1}"
+    pids_limit: 256
     logging: *campusos-logging
     image: campusos-docs:${CAMPUSOS_IMAGE_TAG:-1.1.0-dev}
     build:
