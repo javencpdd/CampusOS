@@ -611,3 +611,21 @@ CAMPUSOS_PLUGIN_UI_PARENTS="http://localhost:3000 http://localhost:3001 http://1
 更新时间：2026-11-16（Asia/Shanghai）。`.cache`、本地日志、运行数据不进入镜像上下文；API仅复制Go构建输入，前端修改不再使Go构建层失效。Go依赖与编译结果使用BuildKit缓存，开发依赖卷继续复用。
 
 所有Compose入口使用`local`日志驱动，默认每份10MB、最多3份，可通过`CAMPUSOS_DOCKER_LOG_MAX_SIZE`及`CAMPUSOS_DOCKER_LOG_MAX_FILES`调整。开发文件日志另由容器内共享写入器限制：`CAMPUSOS_LOG_MAX_BYTES=10485760`、`CAMPUSOS_LOG_KEEP=3`，即活动文件加3份历史，stdout保留完整输出。首次接管已有超大日志时先保留为历史文件，随后按轮转顺序淘汰；不会清空数据库、业务审计或验收证据。配置和镜像需在`rebuild`后生效，不仅重启Docker守护进程。
+
+## 数据卷清单与离线备份
+
+更新时间：2026-11-16（Asia/Shanghai）。`make docker-up`/`docker-infra-up`统一启动开发基础设施，`docker-down`停止同一开发栈并保留数据。`docker-dev.* tools-up`仅按需启动回环5050的pgAdmin。旧根Compose只在显式legacy流程中使用，全部敏感端口限定回环。
+
+`python3 scripts/docker-storage.py inventory`跨平台只读列出卷的用途、引用容器和物理位置；数据库、Redis/NATS、pgAdmin及未知卷均归为受保护数据，未挂载不等于可删除。开发文件在工作区data，数据库在campusos-dev_postgres-data；部署文件在campusos_campusos-data，数据库在campusos_postgres-data，不能只复制data便认为已备份全站。
+
+开发离线备份使用与正式部署相同的v3校验合同。先运行`docker-dev.* shell`，在API容器中显式执行`go build -o bin/campusosctl ./cmd/campusosctl`，退出后运行`docker-dev.* backup`。入口检查预构建CLI及Python，停止当前开发应用和跟踪的原生写入者，保留PG，通过临时非root维护容器生成并校验backups归档；完成后应用保持停止，维护完成再运行up。Windows也在Linux容器中构建CLI，不使用Windows exe。密钥独立保管；恢复须使用[恢复复核协议](/operations/recovery)，不向当前库直接导入。
+
+如需项目独立构建缓存，可显式创建构建器：
+
+```bash
+docker buildx create --name campusos-dev --driver docker-container --buildkitd-config deploy/docker/buildkitd.toml
+python3 scripts/docker-storage.py cache-prune --builder campusos-dev
+# 检查上一步输出后，通过 --apply 执行所选专用构建器的清理。
+```
+
+默认命令仅展示，保留最近使用的10小时缓存；提供的GC配置也限定专用构建器空间。工具拒绝default、desktop-linux等共享构建器，不实现卷删除。原共享引擎的镜像/缓存还可能属于ros1-slam，本次不自动回收；镜像创建时间也不是缓存最后使用时间。

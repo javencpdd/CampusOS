@@ -486,6 +486,23 @@ case "$command" in
     check_docker
     start_stack build
     ;;
+  tools-up)
+    validate_env
+    check_docker
+    compose up -d --no-build --wait pgadmin
+    ;;
+  backup)
+    validate_env
+    check_docker
+    compose run --rm --no-deps --entrypoint bash --user "$CAMPUSOS_DEV_UID:$CAMPUSOS_DEV_GID" api -c 'test -x bin/campusosctl && command -v python3 >/dev/null' || {
+      echo 'Prepare the current Linux CLI with: go build -o bin/campusosctl ./cmd/campusosctl (inside the API shell); rebuild the API image if Python is missing.' >&2
+      exit 2
+    }
+    stop_native_dev
+    stop_application_services
+    compose run --rm --no-deps --entrypoint bash --user "$CAMPUSOS_DEV_UID:$CAMPUSOS_DEV_GID" api -c 'CAMPUSOS_SKIP_DOTENV=true ./scripts/backup.sh backups'
+    echo 'Backup verified. Applications remain stopped; run up when maintenance is complete.'
+    ;;
   infra-up)
     validate_env
     check_docker
@@ -547,7 +564,7 @@ case "$command" in
     compose down --volumes --remove-orphans
     ;;
   *)
-    echo "Usage: $0 {setup [--start]|config|build|up|rebuild|infra-up|migrate [action]|lan-check|ps|logs [service]|test|shell|down|stop-apps|stop-native|reset --confirm}" >&2
+    echo "Usage: $0 {setup [--start]|config|build|up|rebuild|infra-up|tools-up|backup|migrate [action]|lan-check|ps|logs [service]|test|shell|down|stop-apps|stop-native|reset --confirm}" >&2
     exit 2
     ;;
 esac

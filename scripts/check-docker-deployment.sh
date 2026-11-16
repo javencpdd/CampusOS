@@ -51,7 +51,7 @@ for path in "${required[@]}"; do
   fi
 done
 
-python3 -m unittest scripts/test_bounded_logs.py
+python3 -m unittest scripts/test_bounded_logs.py scripts/test_docker_storage.py
 
 if rg -n '/var/run/docker\.sock|privileged:[[:space:]]*true' compose.dev.yml compose.deploy.yml deploy/docker >/dev/null; then
   echo "Docker deployment must not mount the daemon socket or use privileged containers." >&2

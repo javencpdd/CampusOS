@@ -343,15 +343,15 @@ migrate-check:
 
 # Docker
 docker-up:
-	./scripts/docker-up.sh
+	./scripts/docker-dev.sh infra-up
 
 docker-infra-up: docker-up
 
 docker-tools-up:
-	docker compose up -d pgadmin
+	./scripts/docker-dev.sh tools-up
 
 docker-down:
-	docker compose down
+	./scripts/docker-dev.sh down
 
 docker-dev-build:
 	./scripts/docker-dev.sh build
@@ -398,3 +398,10 @@ docs-dev:
 
 docs-build:
 	cd docs-site && pnpm build
+
+# Read-only data/cache inventory; business volumes are never pruned.
+docker-storage:
+	python3 scripts/docker-storage.py inventory
+
+docker-dev-backup:
+	./scripts/docker-dev.sh backup

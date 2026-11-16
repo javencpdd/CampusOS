@@ -29,7 +29,7 @@ ARG POSTGRES_CLIENT_MAJOR=16
 LABEL org.opencontainers.image.title="CampusOS API" \
       org.opencontainers.image.version="${CAMPUSOS_VERSION}" \
       org.opencontainers.image.source="https://github.com/javencpdd/CampusOS"
-RUN apk add --no-cache bash ca-certificates curl tini tzdata "postgresql${POSTGRES_CLIENT_MAJOR}-client" \
+RUN apk add --no-cache bash ca-certificates curl python3 tini tzdata "postgresql${POSTGRES_CLIENT_MAJOR}-client" \
     && addgroup -S -g 10001 campusos \
     && adduser -S -D -H -u 10001 -G campusos campusos
 WORKDIR /app

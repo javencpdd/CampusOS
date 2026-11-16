@@ -1,3 +1,4 @@
+# Legacy compatibility only; normal development uses compose.dev.yml.
 # version: '3.8'
 
 x-campusos-logging: &campusos-logging
@@ -12,7 +13,7 @@ services:
     image: postgres:16-alpine
     container_name: campusos-postgres
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: campusos
       POSTGRES_USER: campusos
@@ -30,7 +31,7 @@ services:
     image: redis:7-alpine
     container_name: campusos-redis
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -44,8 +45,8 @@ services:
     image: nats:2-alpine
     container_name: campusos-nats
     ports:
-      - "${NATS_CLIENT_PORT:-4222}:4222"
-      - "${NATS_MONITOR_PORT:-8222}:8222"
+      - "127.0.0.1:${NATS_CLIENT_PORT:-4222}:4222"
+      - "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222"
     command: ["-js"]
     healthcheck:
       test: ["CMD", "nats-server", "--help"]
@@ -54,12 +55,13 @@ services:
       retries: 5
 
   pgadmin:
+    profiles: ["tools"]
     logging: *campusos-logging
     image: dpage/pgadmin4:latest
     container_name: campusos-pgadmin
     restart: unless-stopped
     ports:
-      - "${PGADMIN_PORT:-5050}:80"
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@campusos.dev
       PGADMIN_DEFAULT_PASSWORD: pgadmin123

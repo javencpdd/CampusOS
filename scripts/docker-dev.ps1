@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("setup", "config", "build", "up", "rebuild", "infra-up", "lan-check", "ps", "logs", "test", "shell", "down", "stop-apps", "stop-native", "reset")]
+    [ValidateSet("setup", "config", "build", "up", "rebuild", "infra-up", "tools-up", "backup", "lan-check", "ps", "logs", "test", "shell", "down", "stop-apps", "stop-native", "reset")]
     [string]$Command = "up",
     [string]$Service = "",
     [switch]$Start,
@@ -443,6 +443,20 @@ switch ($Command) {
         Assert-Environment
         Assert-Docker
         Start-DevelopmentStack -Build
+    }
+    "tools-up" {
+        Assert-Environment
+        Assert-Docker
+        Invoke-Compose @("up", "-d", "--no-build", "--wait", "pgadmin")
+    }
+    "backup" {
+        Assert-Environment
+        Assert-Docker
+        Invoke-Compose @("run", "--rm", "--no-deps", "--entrypoint", "bash", "--user", "$($env:CAMPUSOS_DEV_UID):$($env:CAMPUSOS_DEV_GID)", "api", "-c", "test -x bin/campusosctl && command -v python3 >/dev/null")
+        Stop-NativeDevelopment
+        Stop-ApplicationServices
+        Invoke-Compose @("run", "--rm", "--no-deps", "--entrypoint", "bash", "--user", "$($env:CAMPUSOS_DEV_UID):$($env:CAMPUSOS_DEV_GID)", "api", "-c", "CAMPUSOS_SKIP_DOTENV=true ./scripts/backup.sh backups")
+        Write-Host "Backup verified. Applications remain stopped; run up when maintenance is complete."
     }
     "infra-up" {
         Assert-Environment

@@ -5,7 +5,7 @@ ARG NODE_IMAGE=node:22-bookworm-slim
 
 FROM ${GO_IMAGE} AS api-dev
 RUN DEBIAN_FRONTEND=noninteractive apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl postgresql-client tini \
+    && apt-get install -y --no-install-recommends ca-certificates curl postgresql-client python3 tini \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 ENV GOCACHE=/go-cache/build \

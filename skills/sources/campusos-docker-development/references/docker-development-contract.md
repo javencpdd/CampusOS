@@ -1,6 +1,6 @@
 # CampusOS Docker Development Contract
 
-> 更新时间：2026-08-03
+> 更新时间：2026-11-16
 
 ## Configuration ownership
 
@@ -41,7 +41,7 @@ shutdown unless the user explicitly requests removal of development data and the
 ## Network and proxy boundary
 
 - Default UI and all sensitive services are loopback-only.
-- LAN opt-in may bind only 3000, 3001, and 3002 to `0.0.0.0`; API/data remain loopback-only.
+- LAN opt-in may bind only 3000, 3001, 3002, and the dedicated asset gateway 3003 to `0.0.0.0`; API/data remain loopback-only.
 - Windows uses `. .\sh\proxy.ps1 on -SystemProxy` when Docker Desktop must read the current-user System proxy, followed by
   `docker desktop restart`. Linux/WSL/Git Bash uses `source sh/proxy.sh on`, noting that it also manages Git/SSH.
 - A project `EMAIL_PROVIDER=smtp` setting is unrelated to Docker Hub proxy reachability.
@@ -50,3 +50,5 @@ shutdown unless the user explicitly requests removal of development data and the
 
 Static checks prove launcher/Compose contracts; runtime checks prove the current machine. Record which one was run. A
 healthy result on Windows Docker Desktop `amd64` does not certify Linux `arm64` or production HA behavior.
+
+Development aliases use compose.dev.yml; legacy root Compose never silently shares or migrates volumes. Use docker-storage.py inventory before storage maintenance. Development backup requires a prebuilt Linux CLI and stops writers, verifies the v3 bundle, and leaves applications stopped. Tools start only on demand. No cache command deletes volumes or prunes the shared/default builder.

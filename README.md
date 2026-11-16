@@ -2,7 +2,7 @@
 
 CampusOS 是开源的校园社区与扩展平台，提供社区交流、个人内容、知识检索、有据问答、后台治理和可独立发布的外部插件。
 
-> 更新时间：2026-10-30
+> 更新时间：2026-11-16
 > 运行版本标识：`v1.1.0-dev`；当前开发主线：`v1.2-dev`。应用、镜像和合同保留统一运行标识，整版 Final 验收仍在进行，尚未宣布正式发布。
 
 ## 当前状态
@@ -60,6 +60,10 @@ Linux、WSL2 或 Git Bash：
 ```bash
 ./scripts/docker-dev.sh down
 ```
+
+常用开发入口统一为 `make docker-up`（仅基础设施）、`make docker-dev-up`（完整开发栈）和 `make docker-down`（停用并保留数据）。pgAdmin仅通过 `make docker-tools-up` 按需启动，默认只监听本机。旧 `docker-compose.yml` 仅供显式 legacy 兼容，不与开发库自动合并。
+
+数据库使用独立命名卷，项目 `data/` 保存文件；两者必须一致备份。`python3 scripts/docker-storage.py inventory` 可只读查看卷归属，完整保留与备份流程见[Docker开发文档](docs-site/deployment/docker-development.md#数据卷清单与离线备份)。
 
 ## 仓库结构
 
