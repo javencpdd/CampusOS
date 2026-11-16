@@ -28,6 +28,7 @@ import (
 	"github.com/campusos/CampusOS/internal/modules/features/schedule"
 	"github.com/campusos/CampusOS/internal/modules/features/secondhand"
 	"github.com/campusos/CampusOS/internal/modules/features/webhook"
+	"github.com/campusos/CampusOS/internal/operations/dbbackup"
 	platformfeature "github.com/campusos/CampusOS/internal/platform/feature"
 	"github.com/campusos/CampusOS/internal/platform/reliability"
 	platformroute "github.com/campusos/CampusOS/internal/platform/route"
@@ -43,6 +44,7 @@ import (
 // Dependencies are module-owned handlers and the small platform ports needed
 // to expose them through HTTP. No concrete repository is accepted here.
 type Dependencies struct {
+	DatabaseBackup    *dbbackup.Handler
 	JWT               *auth.JWTManager
 	SessionVerifier   middleware.AccessSessionVerifier
 	Permissions       middleware.PermissionChecker
@@ -553,6 +555,10 @@ func Build(d Dependencies) *Router {
 	admin.Permission("message", "write").POST("/messages/bindings", d.Message.CreateBinding)
 	admin.Permission("message", "read").GET("/messages/summary", d.Message.Summary)
 	admin.PermissionCode("platform.runtime_config.read").Operation("http.platform.runtime_config.read").GET("/platform/runtime-config", d.RuntimeConfig.Read)
+	admin.PermissionCode("platform.database_backup.read").Operation("http.platform.database_backup.read").GET("/platform/database-backups", d.DatabaseBackup.Read)
+	admin.PermissionCode("platform.database_backup.manage").Operation("http.platform.database_backup.update").PUT("/platform/database-backups/policy", d.DatabaseBackup.Update)
+	admin.PermissionCode("platform.database_backup.manage").Operation("http.platform.database_backup.run").POST("/platform/database-backups/run", d.DatabaseBackup.Run)
+	admin.PermissionCode("platform.database_backup.export").Operation("http.platform.database_backup.export").POST("/platform/database-backups/export", d.DatabaseBackup.Export)
 	admin.PermissionCode("platform.runtime_config.manage").Operation("http.platform.runtime_config.update").PUT("/platform/runtime-config", d.RuntimeConfig.Update)
 	admin.PermissionCode("platform.runtime_config.manage").Operation("http.platform.runtime_config.document").POST("/platform/runtime-config/document", d.RuntimeConfig.Document)
 	admin.Permission("platform_log", "read").GET("/platform/logs/sources", d.PlatformLog.Sources)

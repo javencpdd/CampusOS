@@ -102,6 +102,8 @@ services:
       GOFLAGS: -buildvcs=false
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8080
+
+      CAMPUSOS_DATABASE_BACKUP_DIR: /workspace/backups/database/dev
       DATABASE_DSN: postgres://${POSTGRES_USER:-campusos}:${POSTGRES_PASSWORD:-campusos_dev}@postgres:5432/${POSTGRES_DB:-campusos}?sslmode=disable
       DB_HOST: postgres
       DB_PORT: 5432

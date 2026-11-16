@@ -26,8 +26,19 @@ const uiReads=[
  ['/plugin-v5/ui','UIManifest(false)'],['/admin/plugin-v5/ui','UIManifest(true)'],
 ];
 for(const [path,handler] of uiReads)assert(routes.includes(`GET("${path}", d.PluginV5.${handler})`),path);
-assert.equal((routes.match(/d\.PluginV5\./g)||[]).length,9+uiReads.length);
+// The current host also publishes six finite companion/isolated-asset routes.
+// Enumerate each one so an unrelated new control still fails this gate.
+const hostBridges=[
+ ['POST','/web-companion/connect','CompanionConnect'],
+ ['POST','/web-companion/poll','CompanionPoll'],
+ ['POST','/web-companion/result','CompanionResult'],
+ ['GET','/web-companion/tools/:platform','CompanionDownload'],
+ ['GET','/plugin-v5/ui-assets/:lease/*asset','OpaqueUIAsset'],
+ ['POST','/plugin-v5/:publisher/:key/:version/ui-actions','UIAction'],
+];
+for(const [method,path,handler] of hostBridges)assert(routes.includes(`${method}("${path}", d.PluginV5.${handler})`),path);
+assert.equal((routes.match(/d\.PluginV5\./g)||[]).length,9+uiReads.length+hostBridges.length);
 const state=read('internal/plugin/v5_state_pg.go');assert(state.includes('transaction.ExecutorFor'));
 assert(read('internal/server/bootstrap.go').includes('plugin.NewPgV5StateStore(pool)'));
 assert(!/\.Observe\(/.test(start),'production fake observer');
-console.log('03b composed cutover: nine authoritative controls plus six bounded 04 reads; legacy controls retired');
+console.log('03b composed cutover: nine authoritative controls, six bounded reads and six finite host bridges; legacy controls retired');

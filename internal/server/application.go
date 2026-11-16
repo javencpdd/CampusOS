@@ -8,6 +8,7 @@ import (
 
 	identityport "github.com/campusos/CampusOS/internal/modules/core/identity/port"
 	"github.com/campusos/CampusOS/internal/modules/core/identity/portadapt"
+	"github.com/campusos/CampusOS/internal/operations/dbbackup"
 	"github.com/campusos/CampusOS/internal/platform/runtimeconfig"
 	"github.com/campusos/CampusOS/internal/plugin"
 	"github.com/campusos/CampusOS/internal/transport/httpapi"
@@ -61,7 +62,17 @@ func (s *Server) runApplication(infra *infrastructureBootstrap) error {
 	value, _ := s.appContext.Lookup("identity.admin-execution-authority")
 	adminAuthority, _ := value.(identityport.AdminExecutionAuthorityReader)
 	configService := runtimeconfig.New(s.cfg.Managed, adminAuthority, s.reliability.Service(), s.requestRestart)
+	backupDirectory := s.cfg.Database.BackupDirectory
+	if backupDirectory == "" {
+		backupDirectory = "backups/database"
+	}
+	backupContext, backupCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	backupService := dbbackup.NewPostgres(backupContext, infra.database, s.cfg.Database.DSN, backupDirectory, adminAuthority, s.reliability.Service())
+	backupCancel()
+	backupService.Start()
+	defer backupService.Close()
 	router := httpapi.Build(httpapi.Dependencies{
+		DatabaseBackup:    dbbackup.NewHandler(backupService, s.identity.AdminDomainSessions()),
 		JWT:               s.identity.JWTManager(),
 		SessionVerifier:   s.identity.Sessions(),
 		Permissions:       s.identity.Permissions(),

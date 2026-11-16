@@ -95,6 +95,7 @@
             <el-menu-item index="/events">事件日志</el-menu-item>
             <el-menu-item index="/platform-logs">平台日志</el-menu-item>
             <el-menu-item v-if="adminStore.profile?.permission_codes.includes('platform.runtime_config.read')" index="/runtime-config">运行配置</el-menu-item>
+            <el-menu-item v-if="adminStore.profile?.permission_codes.includes('platform.database_backup.read')" index="/database-backups">数据库备份</el-menu-item>
             <el-menu-item v-if="adminStore.isAdmin" index="/reliability"
               >可靠任务</el-menu-item
             >
@@ -272,6 +273,7 @@ const currentPageTitle = computed(() => {
     "/events": "事件日志",
     "/platform-logs": "平台日志",
     "/runtime-config": "运行配置",
+    "/database-backups": "数据库备份",
     "/reliability": "可靠任务",
     "/asset-governance": "附件治理",
   };

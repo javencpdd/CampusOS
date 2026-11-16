@@ -8916,6 +8916,183 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/v1/platform/database-backups:
+    get:
+      operationId: databaseBackupHandler_Read
+      summary: GET /api/v1/platform/database-backups
+      tags: [admin]
+      x-campusos-stability: experimental
+      x-campusos-ownership: deployment-database-snapshot
+      x-campusos-module-owner: core.platform-api
+      x-campusos-scope: platform.database_backup/current
+      x-campusos-operation: http.platform.database_backup.read
+      x-campusos-auth: jwt+current-admin-session+permission
+      x-campusos-permission: platform.database_backup.read
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DatabaseBackupSnapshot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/platform/database-backups/export:
+    post:
+      operationId: databaseBackupHandler_Export
+      summary: POST /api/v1/platform/database-backups/export
+      tags: [admin]
+      x-campusos-stability: experimental
+      x-campusos-ownership: deployment-database-snapshot
+      x-campusos-module-owner: core.platform-api
+      x-campusos-scope: platform.database_backup/current
+      x-campusos-operation: http.platform.database_backup.export
+      x-campusos-auth: jwt+current-admin-session+permission+recent-mfa+browser-csrf
+      x-campusos-permission: platform.database_backup.export
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: X-Admin-CSRF-Token
+          in: header
+          required: true
+          description: Must match the current administrator CSRF cookie for every configuration or backup write/export.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatabaseBackupExport'
+      x-campusos-schema-level: field-contract
+      responses:
+        '200':
+          description: Success
+          content:
+            application/x-tar:
+              schema: { type: string, format: binary }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/platform/database-backups/policy:
+    put:
+      operationId: databaseBackupHandler_Update
+      summary: PUT /api/v1/platform/database-backups/policy
+      tags: [admin]
+      x-campusos-stability: experimental
+      x-campusos-ownership: deployment-database-snapshot
+      x-campusos-module-owner: core.platform-api
+      x-campusos-scope: platform.database_backup/current
+      x-campusos-operation: http.platform.database_backup.update
+      x-campusos-auth: jwt+current-admin-session+permission+recent-mfa+browser-csrf
+      x-campusos-permission: platform.database_backup.manage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: X-Admin-CSRF-Token
+          in: header
+          required: true
+          description: Must match the current administrator CSRF cookie for every configuration or backup write/export.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatabaseBackupPolicy'
+      x-campusos-schema-level: field-contract
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DatabaseBackupSnapshot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/platform/database-backups/run:
+    post:
+      operationId: databaseBackupHandler_Run
+      summary: POST /api/v1/platform/database-backups/run
+      tags: [admin]
+      x-campusos-stability: experimental
+      x-campusos-ownership: deployment-database-snapshot
+      x-campusos-module-owner: core.platform-api
+      x-campusos-scope: platform.database_backup/current
+      x-campusos-operation: http.platform.database_backup.run
+      x-campusos-auth: jwt+current-admin-session+permission+recent-mfa+browser-csrf
+      x-campusos-permission: platform.database_backup.manage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: X-Admin-CSRF-Token
+          in: header
+          required: true
+          description: Must match the current administrator CSRF cookie for every configuration or backup write/export.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatabaseBackupRun'
+      x-campusos-schema-level: field-contract
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DatabaseBackupSnapshot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/v1/platform/email-delivery/status:
     get:
       operationId: emailDeliveryHandler_Status
@@ -9369,7 +9546,7 @@ paths:
         - name: X-Admin-CSRF-Token
           in: header
           required: true
-          description: Must match the current administrator CSRF cookie for every configuration write.
+          description: Must match the current administrator CSRF cookie for every configuration or backup write/export.
           schema: {type: string}
       requestBody:
         required: true
@@ -9420,7 +9597,7 @@ paths:
         - name: X-Admin-CSRF-Token
           in: header
           required: true
-          description: Must match the current administrator CSRF cookie for every configuration write.
+          description: Must match the current administrator CSRF cookie for every configuration or backup write/export.
           schema: {type: string}
       requestBody:
         required: true
@@ -17261,6 +17438,67 @@ components:
         active_value: {type: string, description: 'Active runtime value; always empty for secret fields.'}
         configured: {type: boolean}
         pending: {type: boolean}
+    DatabaseBackupPolicy:
+      type: object
+      additionalProperties: false
+      required: [revision, mode, interval_minutes, daily_at, timezone]
+      properties:
+        revision: {type: string, pattern: '^(initial|[0-9a-f]{32})$'}
+        mode: {type: string, enum: [manual, interval, daily], default: manual}
+        interval_minutes: {type: integer, minimum: 60, maximum: 10080, default: 1440}
+        daily_at: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', default: '02:00'}
+        timezone: {type: string, maxLength: 80, default: Asia/Shanghai}
+    DatabaseBackupRun:
+      type: object
+      additionalProperties: false
+      required: [revision, request_key]
+      properties:
+        revision: {type: string, pattern: '^(initial|[0-9a-f]{32})$'}
+        request_key: {type: string, pattern: '^[0-9a-f]{32}$', description: 'Retry key for the most recently accepted manual job.'}
+    DatabaseBackupExport:
+      type: object
+      additionalProperties: false
+      required: [slot, job_id]
+      properties:
+        slot: {type: string, enum: [latest, previous]}
+        job_id: {type: string, pattern: '^[0-9a-f]{32}$'}
+    DatabaseBackupSnapshot:
+      type: object
+      additionalProperties: false
+      required: [available, policy, status, latest, previous, schedule_paused]
+      properties:
+        available: {type: boolean}
+        schedule_paused: {type: boolean}
+        policy: {$ref: '#/components/schemas/DatabaseBackupPolicy'}
+        status: {$ref: '#/components/schemas/DatabaseBackupStatus'}
+        latest: {allOf: [{$ref: '#/components/schemas/DatabaseBackupManifest'}], nullable: true}
+        previous: {allOf: [{$ref: '#/components/schemas/DatabaseBackupManifest'}], nullable: true}
+    DatabaseBackupStatus:
+      type: object
+      additionalProperties: false
+      required: [running, job_id, error_code, trigger, policy_revision]
+      properties:
+        running: {type: boolean}
+        job_id: {type: string, maxLength: 32}
+        policy_revision: {type: string, maxLength: 32}
+        last_attempt: {type: string, format: date-time}
+        last_success: {type: string, format: date-time}
+        next_run: {type: string, format: date-time}
+        error_code: {type: string, enum: ['', interrupted, backup_failed, authorization_changed, approval_required, publication_unconfirmed, start_failed]}
+        trigger: {type: string, enum: ['', manual, scheduled]}
+    DatabaseBackupManifest:
+      type: object
+      additionalProperties: false
+      required: [contract, job_id, created_at, dump_sha256, dump_bytes, schema_sha256, postgresql_major, scope]
+      properties:
+        contract: {type: string, enum: ['campusos.database-backup/v1']}
+        job_id: {type: string, pattern: '^[0-9a-f]{32}$'}
+        created_at: {type: string, format: date-time}
+        dump_sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        dump_bytes: {type: integer, format: int64, minimum: 1, maximum: 8589934592}
+        schema_sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        postgresql_major: {type: integer, minimum: 14}
+        scope: {type: string, enum: [database-only]}
     WebCompanionClient:
       type: object
       additionalProperties: false

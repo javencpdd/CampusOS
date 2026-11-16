@@ -1,6 +1,7 @@
 import type { RouteRecordRaw } from "vue-router";
 
 export const operationRoutes: RouteRecordRaw[] = [
+  { path: "database-backups", name: "DatabaseBackups", component: () => import("./pages/DatabaseBackupView.vue"), meta: { title: "数据库备份", adminOnly: true } },
   { path: "runtime-config", name: "RuntimeConfig", component: () => import("./pages/RuntimeConfigView.vue"), meta: { title: "运行配置", adminOnly: true } },
   {
     path: "events",

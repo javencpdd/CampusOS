@@ -57,6 +57,7 @@ func TestLoadReadsDotEnvFile(t *testing.T) {
 	content := []byte(`
 # local development database
 DATABASE_DSN=postgres://campusos:campusos_dev@localhost:5433/campusos?sslmode=disable
+CAMPUSOS_DATABASE_BACKUP_DIR=private-backups/database
 SERVER_PORT="18080"
 AI_MAX_CONCURRENT=7
 `)
@@ -65,12 +66,16 @@ AI_MAX_CONCURRENT=7
 	}
 
 	t.Setenv("DATABASE_DSN", "")
+	t.Setenv("CAMPUSOS_DATABASE_BACKUP_DIR", "")
 	t.Setenv("SERVER_PORT", "")
 	t.Setenv("AI_MAX_CONCURRENT", "")
 
 	cfg := Load()
 	if cfg.Database.DSN != "postgres://campusos:campusos_dev@localhost:5433/campusos?sslmode=disable" {
 		t.Fatalf("expected DATABASE_DSN from .env, got %q", cfg.Database.DSN)
+	}
+	if cfg.Database.BackupDirectory != "private-backups/database" {
+		t.Fatal("backup directory not loaded from deployment file")
 	}
 	if cfg.Server.Port != "18080" {
 		t.Fatalf("expected SERVER_PORT from .env, got %q", cfg.Server.Port)

@@ -224,6 +224,9 @@ var noContentHandlers = map[string]bool{
 
 func profileFor(route RouteContract) operationProfile {
 	profile := operationProfiles[route.Handler]
+	if current, ok := databaseBackupProfile(route.OperationCode); ok {
+		profile = current
+	}
 	if current, ok := runtimeConfigProfile(route.OperationCode); ok {
 		profile = current
 	}
@@ -289,7 +292,7 @@ func openAPIComponents() string {
       name: Authorization
       description: "Integration cint1_<selector>.<secret>; independent of JWT and ApiKey."
   schemas:
-` + integrationOpenAPISchemas() + knowledgeOpenAPISchemas() + aiOpenAPISchemas() + runtimeConfigOpenAPISchemas() + webCompanionOpenAPISchemas() + v5UIActionsOpenAPISchemas() + v5InstallationOpenAPISchemas() + `    EmptyObject:
+` + integrationOpenAPISchemas() + knowledgeOpenAPISchemas() + aiOpenAPISchemas() + runtimeConfigOpenAPISchemas() + databaseBackupOpenAPISchemas() + webCompanionOpenAPISchemas() + v5UIActionsOpenAPISchemas() + v5InstallationOpenAPISchemas() + `    EmptyObject:
       type: object
       additionalProperties: false
     AdminDomainLoginRequest:

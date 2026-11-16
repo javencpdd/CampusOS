@@ -268,6 +268,14 @@ func (g *ownedGroup) handle(method, path string, handlers ...gin.HandlerFunc) {
 			descriptor.Audit = "required-intent-audit+outbox"
 		}
 	}
+	if strings.HasPrefix(operation, "http.platform.database_backup.") {
+		descriptor.Auth = "jwt+current-admin-session+permission"
+		descriptor.Audit = "none"
+		if method != "GET" {
+			descriptor.Auth += "+recent-mfa+browser-csrf"
+			descriptor.Audit = "required-intent-audit+outbox"
+		}
+	}
 	if strings.HasPrefix(operation, "http.knowledge.") {
 		descriptor.Auth = "none+current-origin-policy"
 		descriptor.Audit = "none"
@@ -380,6 +388,8 @@ func moduleOwner(handlerName, path string) string {
 	case strings.Contains(handlerName, "/internal/modules/features/appearance/homepage.") || strings.Contains(handlerName, "/internal/modules/features/appearance/homepage/"), strings.Contains(handlerName, "/internal/modules/features/appearance/webtheme.") || strings.Contains(handlerName, "/internal/modules/features/appearance/webtheme/"):
 		return "feature.appearance"
 	case strings.Contains(handlerName, "/internal/platform/runtimeconfig.") || strings.Contains(handlerName, "/internal/platform/runtimeconfig/"):
+		return "core.platform-api"
+	case strings.Contains(handlerName, "/internal/operations/dbbackup.") || strings.Contains(handlerName, "/internal/operations/dbbackup/"):
 		return "core.platform-api"
 	case strings.Contains(handlerName, "/internal/platform/feature.") || strings.Contains(handlerName, "/internal/platform/feature/"):
 		return "core.feature-registry"

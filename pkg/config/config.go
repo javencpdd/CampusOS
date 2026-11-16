@@ -41,7 +41,8 @@ type ObservabilityConfig struct {
 }
 
 type DatabaseConfig struct {
-	DSN string
+	DSN             string
+	BackupDirectory string
 }
 
 type RedisConfig struct {
@@ -201,7 +202,8 @@ func Load() *Config {
 			PrometheusPath:    strings.TrimSpace(get("OBSERVABILITY_PROMETHEUS_PATH", "/metrics")),
 		},
 		Database: DatabaseConfig{
-			DSN: get("DATABASE_DSN", "postgres://campusos:campusos_dev@localhost:5432/campusos?sslmode=disable"),
+			DSN:             get("DATABASE_DSN", "postgres://campusos:campusos_dev@localhost:5432/campusos?sslmode=disable"),
+			BackupDirectory: get("CAMPUSOS_DATABASE_BACKUP_DIR", "backups/database"),
 		},
 		Redis: RedisConfig{
 			Addr:     get("REDIS_ADDR", "localhost:6379"),

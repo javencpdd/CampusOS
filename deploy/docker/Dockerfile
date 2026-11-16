@@ -42,8 +42,8 @@ COPY --chown=campusos:campusos scripts/migrate.sh scripts/backup.sh scripts/rest
 COPY --chown=campusos:campusos deploy/docker/entrypoint.sh ./entrypoint.sh
 COPY --chown=campusos:campusos deploy/docker/restore-container.sh ./scripts/docker-restore.sh
 RUN chmod 0755 ./bin/campusos-server ./entrypoint.sh ./scripts/*.sh \
-    && mkdir -p data .campusos/logs \
-    && chown -R campusos:campusos data .campusos
+    && mkdir -p data .campusos/logs backups/database \
+    && chown -R campusos:campusos data .campusos backups
 USER 10001:10001
 ENV SERVER_HOST=0.0.0.0 \
     SERVER_PORT=8080 \
@@ -53,6 +53,7 @@ ENV SERVER_HOST=0.0.0.0 \
     MODULE_DATA_DIR=/app/data/module_data \
     RESOURCE_DIR=/app/data/resources \
     CAMPUSOS_LOG_DIR=/app/data/logs
+ENV CAMPUSOS_DATABASE_BACKUP_DIR=/app/backups/database
 EXPOSE 8080
 VOLUME ["/app/data"]
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=10 \

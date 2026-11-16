@@ -207,6 +207,8 @@ case "$command" in
     ensure_env
     ensure_runtime_networks
     ensure_runtime_volumes
+    compose build api
+    bash "$ROOT_DIR/scripts/docker-backup-dir.sh" "campusos-api:$(read_env_setting CAMPUSOS_IMAGE_TAG 1.1.0-dev)"
     compose up -d --build --wait --wait-timeout "${CAMPUSOS_DOCKER_WAIT_TIMEOUT:-300}"
     compose ps
     ;;

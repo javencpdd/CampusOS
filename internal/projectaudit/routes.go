@@ -238,6 +238,8 @@ func moduleOwnerFor(handler, path string) string {
 		return "core.feature-registry"
 	case strings.HasPrefix(path, APIPrefix+"/platform/runtime-config"):
 		return "core.platform-api"
+	case strings.HasPrefix(path, APIPrefix+"/platform/database-backups"):
+		return "core.platform-api"
 	case strings.HasPrefix(path, APIPrefix+"/platform/reliability"):
 		return "core.reliability"
 	case strings.HasPrefix(path, APIPrefix+"/platform/email-delivery"):
@@ -499,8 +501,8 @@ func OpenAPI(routes []RouteContract) []byte {
 					out.WriteString("        - name: X-Plugin-UI-Proof\n          in: header\n          required: false\n          description: Delegated iframe configuration writes must supply the current UI proof, rechecked inside the family-locked configure transaction. Native user configuration omits this header.\n          schema: {type: string, pattern: '^sha256:[a-f0-9]{64}$'}\n")
 				}
 				if requiresAdminCSRF {
-					if strings.HasPrefix(route.OperationCode, "http.platform.runtime_config.") {
-						out.WriteString("        - name: X-Admin-CSRF-Token\n          in: header\n          required: true\n          description: Must match the current administrator CSRF cookie for every configuration write.\n          schema: {type: string}\n")
+					if strings.HasPrefix(route.OperationCode, "http.platform.runtime_config.") || strings.HasPrefix(route.OperationCode, "http.platform.database_backup.") {
+						out.WriteString("        - name: X-Admin-CSRF-Token\n          in: header\n          required: true\n          description: Must match the current administrator CSRF cookie for every configuration or backup write/export.\n          schema: {type: string}\n")
 					} else {
 						out.WriteString("        - name: X-Admin-CSRF-Token\n          in: header\n          required: false\n          description: Required for browser/cookie requests; CLI body refresh requires explicit server compatibility configuration.\n          schema: {type: string}\n")
 					}
@@ -672,6 +674,16 @@ func applyResourceGovernanceContract(route *RouteContract) {
 		route.Audit = "none"
 		if route.Method != "GET" {
 			route.Auth += "+recent-mfa-or-current-password+browser-csrf"
+			route.Audit = "required-intent-audit+outbox"
+		}
+	}
+	if strings.HasPrefix(route.OperationCode, "http.platform.database_backup.") {
+		route.Auth = "jwt+current-admin-session+permission"
+		route.Scope = "platform.database_backup/current"
+		route.Ownership = "deployment-database-snapshot"
+		route.Audit = "none"
+		if route.Method != "GET" {
+			route.Auth += "+recent-mfa+browser-csrf"
 			route.Audit = "required-intent-audit+outbox"
 		}
 	}

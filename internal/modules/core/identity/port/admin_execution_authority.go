@@ -45,6 +45,10 @@ func (q AdminExecutionQuery) Validate() error {
 		if q.Scope.Kind != "platform.runtime_config" || q.Scope.ID != "current" {
 			return ErrResourcePolicyInvalid
 		}
+	case "platform.database_backup.read", "platform.database_backup.manage", "platform.database_backup.export":
+		if q.Scope.Kind != "platform.database_backup" || q.Scope.ID != "current" {
+			return ErrResourcePolicyInvalid
+		}
 	case "platform.reliability.read":
 		if q.Scope.Kind != "platform.event_metadata" || q.Scope.ID != "recent" {
 			return ErrResourcePolicyInvalid
@@ -76,6 +80,9 @@ func (q AdminExecutionQuery) Validate() error {
 	return nil
 }
 func (q AdminExecutionQuery) RequiresCurrentMFA() bool {
+	if q.PermissionCode == "platform.database_backup.read" {
+		return false
+	}
 	if q.PermissionCode == "personal_space.space.manage" && (q.Scope.Kind == "personal_space.storage_status" || q.Scope.Kind == "personal_space.space_summary") {
 		return false
 	}
@@ -91,6 +98,10 @@ type AdminExecutionAuthority struct {
 }
 type AdminExecutionAuthorityReader interface {
 	LoadAdminExecutionAuthority(context.Context, AdminExecutionQuery, SessionPrincipalResolver, bool) (AdminExecutionAuthority, error)
+}
+
+type AdminDatabaseBackupApprovalReader interface {
+	DatabaseBackupApproval(context.Context, string, bool) (string, error)
 }
 
 func CheckAdminExecutionAuthority(expected, current AdminExecutionAuthority) error {

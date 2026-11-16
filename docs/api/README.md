@@ -1,6 +1,6 @@
 # CampusOS API 与机器合同
 
-> 更新时间：2026-10-25 06:19（Asia/Shanghai）
+> 更新时间：2026-11-17（Asia/Shanghai）
 
 `docs/api/` 同时保存开发者说明和由当前路由、权限目录或 Schema 生成的机器合同。第一次接入时从
 [API 索引](API索引.md) 开始；自动化客户端应以 OpenAPI、JSON Schema 和权限目录为准。
@@ -59,3 +59,5 @@ V12-11 单集合机器POST检索、独立端点/集合授权、返回前当前�
 - [v1.2 插件AI与Knowledge双向接入合同](v1.2插件AI与Knowledge双向接入合同.md)：独立本机/远程Profile能力、当前会话/预算与公开问答Host/SDK、Knowledge公开来源Provider；14c整阶段证据见.158。
 - [v1.2 可选插件文本贡献接入合同](v1.2可选插件文本贡献接入合同.md)：14c首片，AI内部Port实际消费精确插件贡献，仅当前User显式文本；不开放模型Profile或私人来源。
 - [v1.2 AI文本能力与错误边界合同](v1.2AI文本能力与错误边界合同.md)：14a首片的text-only Definition、封闭协议、错误隔离与取消；首片历史快照；当前受管执行见新合同，RAG属14b。
+
+- [v1.2 数据库备份与审批合同](v1.2数据库备份与审批合同.md)：独立 Admin、手动/定时覆盖备份与可信离线空库恢复。

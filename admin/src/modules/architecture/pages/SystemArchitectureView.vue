@@ -10,7 +10,7 @@
         </p>
       </div>
       <el-tag type="info" effect="plain"
-        >当前迁移 000001 - 000036（v1.1 基线 + v1.2
+        >当前迁移 000001 - 000037（v1.1 基线 + v1.2
         授权审计/插件版本/配置仓储/身份委托/管理身份域/管理员会话/MFA
         恢复/准入解耦/管理域授权/FK 索引补齐/帖子与管理权限事实版本/v5包身份账本/安装/独立元数据队列/受管AI模型）</el-tag
       >
@@ -2996,6 +2996,7 @@ const relations: Relation[] = [
 ];
 
 const storageRows = [
+  {path:"backups/database/dev 或 deploy/",category:"数据库导出备份",type:"primary",purpose:"PostgreSQL 全表在线导出，独立于命名卷和普通 data 文件。",contents:["database-backup.tar 与 database-backup.previous.tar", "私有 policy.json/status.json，默认仅手动", "候选校验后原子替换，目录0700/文件0600"],note:"独立Admin按当前权限审批定时策略；此归档不含附件/插件文件或部署密钥。仅可信离线CLI向空库导入并完成认证隔离/复核。"},
  {path:"受管部署 .env / .env.dev.local 及同名 .bak",category:"运行配置",type:"primary",purpose:"当前部署文件是唯一事实源；仅独立Admin按白名单编辑，SMTP凭据不回传。",contents:["同目录原子替换，备份仅保留上一份，文件0600", "配置及备份均含部署秘密，位于普通业务备份集合外，不能作为静态资源提供"],note:"CAMPUSOS_MANAGED_ENV_FILE由部署者指定；API重启仅读取白名单字段，不覆盖数据库、监听端口、加密密钥或Compose网络。权限迁移000036不存储配置值。"},
  {path:"PostgreSQL ai_model_* / 独立AI密钥",category:"受管模型与预算",type:"primary",purpose:"持久模型绑定、AEAD凭据密文、请求单位预算与执行事件，无Prompt或答案。",contents:["主密钥AI_ENCRYPTION_KEYS由部署单独托管，不进入应用备份","恢复隔离停用Profile并推进绑定；只结算未决请求，不重放、不清零预算"],note:"本地模型由运维预先运行；网关固定loopback端点，不安装模型或启动守护进程。缺钥/错钥失败关闭。"},
  {path:"KNOWLEDGE_PRIVATE_KEY_DIR（外置目录）",category:"私人索引密钥",type:"primary",purpose:"Linux0700目录/0600每选择密钥和不可复用的退役标记，位于所有应用备份来源之外。",contents:["每次本人选择独立AES-GCM密钥；数据库/WAL/应用备份只含密文", "撤回先fsync退役标记并删钥，旧数据库恢复不能恢复已撤回密钥", "退役标记永久保留；不保存正文或owner名称，密钥不进入应用备份"],note:"未配置/权限不足/缺钥/Windows未验收时禁止私人索引；丢钥需本人重新选择重建，不从旧备份恢复授权或退役密钥。"},
@@ -3118,6 +3119,7 @@ const storageRows = [
 ];
 
 const migrations = [
+  {version: "000037", file: "000037_database_backup_permissions.up.sql", title: "数据库备份权限", scope: "独立Admin", summary: "新增备份状态读取、策略/手动执行、全部表导出权限；策略和状态私有落盘，默认仅手动，无新表；非种子授权拒绝回退，保留归档。", tables: ["permission_definitions", "admin_role_permissions"]},
   {version: "000036", file: "000036_runtime_config_permissions.up.sql", title: "受管运行配置权限", scope: "独立Admin", summary: "只增加脱敏读取与高风险保存/重启权限；默认授予security_admin，无新表。存在非种子授权时拒绝回退；保留配置文件与备份。", tables: ["permission_definitions", "admin_role_permissions"]},
   {version: "000035", file: "000035_ai_managed_gateway.up.sql", title: "v1.2 受管 AI 模型与执行", scope: "内置文本模型", summary: "六表持久Profile/Secret/Binding/请求预算/执行/顺序事件；独立Admin管理权限。非空拒绝down，保留非复用版本序列。", tables: ["ai_model_profiles", "ai_model_secrets", "ai_model_bindings", "ai_model_budgets", "ai_model_runs", "ai_model_run_events"]},
  {version:"000034",file:"000034_knowledge_private_index.up.sql",title:"v1.2 私人来源与加密索引任务",scope:"Knowledge 本人逐项选择",summary:"默认不入库、每选择AEAD密文与外置密钥、耐久任务及非复用租约围栏；撤回/源失效删钥和级联清理。非空拒绝down。",tables:["knowledge_private_sources","knowledge_private_tasks"]},

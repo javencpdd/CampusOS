@@ -30,6 +30,7 @@ services:
       CAMPUSOS_RUN_MIGRATIONS: "true"
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8080
+      CAMPUSOS_DATABASE_BACKUP_DIR: /app/backups/database
       DATABASE_DSN: postgres://${POSTGRES_USER:-campusos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-campusos}?sslmode=disable
       DB_HOST: postgres
       DB_PORT: 5432
@@ -95,6 +96,11 @@ services:
       - "${API_BIND:-127.0.0.1}:${API_PORT:-8080}:8080"
     volumes:
       - campusos-data:/app/data
+      - type: bind
+        source: ../../../backups/database/deploy
+        target: /app/backups/database
+        bind:
+          create_host_path: false
     tmpfs:
       - /tmp
     cap_drop:

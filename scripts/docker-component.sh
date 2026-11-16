@@ -161,6 +161,10 @@ case "$command" in
       up)
         ensure_component_networks "$component" "$component_env"
         ensure_component_volumes "$component" "$component_env"
+        if [[ "$component" == "api" ]]; then
+          compose_component "$component" build api
+          bash "$ROOT_DIR/scripts/docker-backup-dir.sh" "campusos-api:$(read_env_setting CAMPUSOS_IMAGE_TAG 1.1.0-dev "$component_env")"
+        fi
         compose_component "$component" up -d --build --wait \
           --wait-timeout "${CAMPUSOS_DOCKER_WAIT_TIMEOUT:-300}"
         compose_component "$component" ps

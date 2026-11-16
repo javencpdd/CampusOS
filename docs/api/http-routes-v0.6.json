@@ -6946,6 +6946,82 @@
       "stability": "experimental"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/platform/database-backups",
+      "handler": "databaseBackupHandler.Read",
+      "module_owner": "core.platform-api",
+      "audience": "admin",
+      "auth": "jwt+current-admin-session+permission",
+      "permission": "database_backup:read",
+      "permission_code": "platform.database_backup.read",
+      "operation_code": "http.platform.database_backup.read",
+      "legacy_aliases": [
+        "http.get.api.v1.platform.database_backups",
+        "httpapi.get.api.v1.platform.database_backups"
+      ],
+      "ownership": "deployment-database-snapshot",
+      "scope": "platform.database_backup/current",
+      "audit": "none",
+      "stability": "experimental"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/platform/database-backups/policy",
+      "handler": "databaseBackupHandler.Update",
+      "module_owner": "core.platform-api",
+      "audience": "admin",
+      "auth": "jwt+current-admin-session+permission+recent-mfa+browser-csrf",
+      "permission": "database_backup:manage",
+      "permission_code": "platform.database_backup.manage",
+      "operation_code": "http.platform.database_backup.update",
+      "legacy_aliases": [
+        "http.put.api.v1.platform.database_backups.policy",
+        "httpapi.put.api.v1.platform.database_backups.policy"
+      ],
+      "ownership": "deployment-database-snapshot",
+      "scope": "platform.database_backup/current",
+      "audit": "required-intent-audit+outbox",
+      "stability": "experimental"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/platform/database-backups/run",
+      "handler": "databaseBackupHandler.Run",
+      "module_owner": "core.platform-api",
+      "audience": "admin",
+      "auth": "jwt+current-admin-session+permission+recent-mfa+browser-csrf",
+      "permission": "database_backup:manage",
+      "permission_code": "platform.database_backup.manage",
+      "operation_code": "http.platform.database_backup.run",
+      "legacy_aliases": [
+        "http.post.api.v1.platform.database_backups.run",
+        "httpapi.post.api.v1.platform.database_backups.run"
+      ],
+      "ownership": "deployment-database-snapshot",
+      "scope": "platform.database_backup/current",
+      "audit": "required-intent-audit+outbox",
+      "stability": "experimental"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/platform/database-backups/export",
+      "handler": "databaseBackupHandler.Export",
+      "module_owner": "core.platform-api",
+      "audience": "admin",
+      "auth": "jwt+current-admin-session+permission+recent-mfa+browser-csrf",
+      "permission": "database_backup:export",
+      "permission_code": "platform.database_backup.export",
+      "operation_code": "http.platform.database_backup.export",
+      "legacy_aliases": [
+        "http.post.api.v1.platform.database_backups.export",
+        "httpapi.post.api.v1.platform.database_backups.export"
+      ],
+      "ownership": "deployment-database-snapshot",
+      "scope": "platform.database_backup/current",
+      "audit": "required-intent-audit+outbox",
+      "stability": "experimental"
+    },
+    {
       "method": "PUT",
       "path": "/api/v1/platform/runtime-config",
       "handler": "runtimeConfigHandler.Update",

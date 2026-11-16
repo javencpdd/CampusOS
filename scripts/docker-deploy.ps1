@@ -227,6 +227,8 @@ switch ($Command) {
         Ensure-Environment
         Ensure-RuntimeNetworks
         Ensure-RuntimeVolumes
+        Invoke-Compose @("build", "api")
+        & (Join-Path $PSScriptRoot "docker-backup-dir.ps1") -Image ("campusos-api:" + (Get-EnvironmentSetting "CAMPUSOS_IMAGE_TAG" "1.1.0-dev"))
         Invoke-Compose @("up", "-d", "--build", "--wait", "--wait-timeout", "300")
         Invoke-Compose @("ps")
     }

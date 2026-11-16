@@ -1,6 +1,6 @@
 # Docker 单主机部署与迁移
 
-> 更新时间：2026-09-25；当前源码与默认部署镜像统一使用 `v1.1.0-dev`（`v1.1-dev`）；插件重构尚未构成 Final 发布声明。
+> 更新时间：2026-11-17；当前源码与默认部署镜像统一使用 `v1.1.0-dev`（`v1.1-dev`）；插件重构尚未构成 Final 发布声明。
 
 CampusOS 提供经过仓库门禁检查的单主机 Docker Compose 交付。宿主机不需要安装 Go、Node.js、
 PostgreSQL、Redis 或 NATS，只需要 Git、Docker 和 Compose v2。
@@ -299,3 +299,9 @@ curl -fsS http://127.0.0.1:8080/api/v1/health
 最新更新时间：2026-11-16（Asia/Shanghai）。正式Compose新增独立plugin-ui轻量网关，默认仅回环3003；内部API3004不发布。API的UI Origin和Parents默认适用于本机localhost，跨设备部署必须按[隔离界面配置](configuration.md#v5-插件与隔离界面)设置自己的通配DNS/TLS与精确父来源。独立组件支持plugin-ui；无需把PDF前端源码或依赖挂到网关。
 
 容器日志统一轮转，API文件日志独立有界；资源预算可配置。数据库和文件继续分别保存在原命名卷，优化不触发删除或自动迁移。开发与部署的卷清单及备份区别见[数据治理](docker-development.md#数据卷清单与离线备份)。
+
+## 管理端在线数据库备份
+
+“系统与运维 → 数据库备份”支持默认仅手动、间隔和每日定时覆盖；正式栈把宿主 `backups/database/deploy/` 绑定到 API 的 `/app/backups/database`，开发使用独立的 `dev/` 目录。Bash/PowerShell 的正式与独立 API 组件 `up` 在 API 构建后自动准备这个专用私有目录给 UID 10001，不修改其他数据目录或递归改属主。直接 Compose 启动前须先运行同版本 `scripts/docker-backup-dir.sh` 或 `.ps1`。
+
+这份数据库归档与上文 v3 整站包分开，不含附件和部署密钥，也不能通过普通 `restore` 命令导入。数据库归档只恢复到未迁移的空库，并沿用授权隔离与本地复核；完整流程见[数据库覆盖备份](../operations/recovery.md#管理端手动与定时覆盖数据库备份)。删除容器/命名卷保留宿主备份目录，但宿主目录或硬盘丢失仍需独立副本恢复。

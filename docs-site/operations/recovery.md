@@ -1,6 +1,45 @@
 # 备份、恢复与版本验收
 
-> 更新时间：2026-10-21（Asia/Shanghai）；当前 v3 离线恢复合同。Windows 实机按用户要求延期；Linux 目标结果以 v1.2 最新进度和封存证据为准。
+> 更新时间：2026-11-17（Asia/Shanghai）；整站 v3 离线恢复与数据库在线覆盖备份分别管理。Linux 结果见当前进度；Windows 实机结果不由 Linux 验证替代。
+
+## 管理端手动与定时覆盖数据库备份
+
+独立 Admin 在 **系统与运维 → 数据库备份** 选择“仅手动”“按间隔定时”或“每天定时”，保存策略后可点击“立即覆盖备份”。默认仅手动，不会自动为当前实例启用定时任务。按间隔允许 60 分钟至 7 天；每天模式明确保存 IANA 时区（默认 `Asia/Shanghai`）和时间。已错过的时间点只补执行一次，不逐条追赶历史任务。
+
+此功能使用匹配服务端主版本的 `pg_dump`/`pg_restore`，可在线导出全部表的结构和数据（custom dump），不逐表写入可编辑的 CSV/JSON。每个文件为 `campusos.database-backup/v1` 的 tar，只有 `manifest.json` 与 `database.dump`，清单包含摘要、字节数、PostgreSQL 主版本和 migration 指纹，不包含连接口令。单次 dump 上限 8 GiB，任务期限 10 分钟；磁盘需容纳当前、上一份、dump 暂存及新归档，最坏约为四份备份大小。
+
+| 部署方式 | 宿主机保存位置 |
+| --- | --- |
+| Docker 开发 | `backups/database/dev/`，使用当前开发用户，随工作区绑定持久化 |
+| Docker 正式/独立 API 组件 | `backups/database/deploy/`，单独绑定到 `/app/backups/database`，目录由标准启动器准备给 UID 10001 |
+| 原生进程 | 默认 `backups/database/`；部署变量 `CAMPUSOS_DATABASE_BACKUP_DIR` 可指定其他私有目录 |
+
+当前文件是 `database-backup.tar`，上一份是 `database-backup.previous.tar`，策略与运行状态是同目录的 `policy.json`、`status.json`。新 dump 完成后检查格式和 SHA-256，生成并校验候选归档，再原子替换当前文件；失败保留已成功备份。旧当前文件通过校验才晋升为上一份，损坏时保留更早的成功版本。目录 0700、文件 0600；上次进程中断的已知暂存文件仅在独占备份租约下清理，不清空其他目录。删除容器或 PostgreSQL 命名卷不会删除这个宿主机目录；删除宿主目录本身或损坏同一硬盘仍会丢失备份，因此需要独立复制的保管位置。
+
+正式/组件启动器在构建 API 后，用一次性、断网、只读根文件系统且只具 `CHOWN/FOWNER` 的目录准备容器设置该专用 bind 根目录；不递归修改其他文件，不向 API 提供 Docker Socket。直接运行 Compose 的运维需先执行 `bash scripts/docker-backup-dir.sh campusos-api:<已构建的版本>`（Windows 使用同名 PowerShell 脚本 `-Image`），再启动 API。开发与正式备份使用不同目录，不互相覆盖。
+
+查看状态、管理策略/执行备份、下载归档分别受 `platform.database_backup.read/manage/export` 控制，默认只授予 `security_admin`。写操作和下载要求当前独立 Admin 权限、会话策略下的近期 MFA 与 CSRF，操作意图必须先写审计。定时执行使用系统调度者及已审批策略，不保存 Admin 会话；管理员账号版本、相关角色/权限事实或恢复认证代次变更后暂停，核对并重新保存策略才能继续。只展示运行时间、大小与固定错误原因；表内容不进入日志、审计事件或状态页。浏览器下载上限 256 MiB，更大的归档由运维从固定宿主目录私密复制。
+
+**这些是数据库备份，不是完整站点备份**：不含用户附件、插件磁盘数据、资源文件或独立部署主密钥，也不承诺数据库与磁盘文件的在线一致性。完整恢复仍需下文的 v3 停写备份；不要将数据库 archive 传给 `restore.sh`。
+
+### 数据库备份的校验与空库恢复
+
+可信运维先准备与备份完全相同的运行版本/migration、匹配 PostgreSQL 主版本的客户端、独立保管的部署密钥及需要保留的磁盘文件。停止 API 和所有外部写入者；准备一个**未执行迁移的空数据库**。这个入口拒绝覆盖已含业务表/函数的数据库，与下文 v3 整站恢复的“先初始化同版本 schema”不同。通过私有环境提供目标 `DATABASE_DSN`，口令不写到命令行参数。
+
+```bash
+go build -o bin/campusosctl ./cmd/campusosctl
+bin/campusosctl database-backup verify --archive backups/database/dev/database-backup.tar
+# 可选：只检查导出文件；destination 必须不存在。
+bin/campusosctl database-backup extract --archive backups/database/dev/database-backup.tar --destination backups/inspect-database
+# 已停写；DATABASE_DSN 指向独立准备的空库，--database 再核对确切名称。
+bin/campusosctl database-backup restore --archive backups/database/dev/database-backup.tar \
+  --database campusos --data-root data --migrations migrations --confirm-offline
+bin/campusosctl recovery status
+```
+
+Docker 正式栈保持应用停止、只启动 PostgreSQL 后，可使用已构建的非 root `maintenance` 容器：归档在 `/backups/database/deploy/database-backup.tar`，数据根为 `/app/data`，migration 为 `/app/migrations`。使用 `docker compose --env-file .env.docker -f compose.deploy.yml run --rm --no-deps maintenance /app/bin/campusosctl database-backup restore ...`，显式填写上述路径与确切目标数据库名；不运行 API 的自动迁移来预先占用这个空库。
+
+恢复完整校验归档、核对数据库名/版本和 runtime migration 指纹、独占维护锁后，先写持久隔离标记，再以单事务 `pg_restore` 导入；磁盘文件保持原样。随后复用整站恢复的隔离：废止旧会话、机器凭据及插件授权，暂停出站，并生成新认证代次。任何中途失败都保留隔离标记，不自动开服。按下文 `recovery status/review` 复核确切当前权限，并对账缺失附件/插件文件后，才重新启动。这里的摘要校验不证明归档来源可信，只接受可信运维保管的备份。
 
 ## 准备与备份
 
@@ -20,7 +59,7 @@ v3 包含 PostgreSQL dump、migration、编译期模块描述符、External Plug
 
 备份使用 0700 暂存、0600 归档、唯一名称及原子无覆盖发布；发布前由预构建 CLI 校验。dump 或校验失败不会发布半成品。外层只允许四个确切文件和三条确切 SHA 清单；两层均拒绝路径穿越、链接、特殊文件、重复/冲突项、额外 gzip 成员、非零追加载荷及超限解压。提取仅发布到新建或空私有目录，不继承归档 owner/执行权限。默认每层最多 16 GiB、250000 项，可通过 CLI 显式设置限额。
 
-校验用于发现损坏和限制文件结构，不证明来源可信；SQL 恢复仍只接受可信运维保管的备份。当前入口只支持 v3 与**相同运行版本的完整 migration/checksum**。v1/v2 可能带 `.env`、旧身份域和旧 schema，当前入口明确拒绝；应在隔离旧版本环境中按前向迁移方案处理，不能仅改格式标记或重算摘要冒充当前备份。
+校验用于发现损坏和限制文件结构，不证明来源可信；SQL 恢复仍只接受可信运维保管的备份。整站恢复入口只支持 v3 与**相同运行版本的完整 migration/checksum**。v1/v2 可能带 `.env`、旧身份域和旧 schema，当前入口明确拒绝；应在隔离旧版本环境中按前向迁移方案处理，不能仅改格式标记或重算摘要冒充当前备份。
 
 ## 离线恢复与授权复核
 

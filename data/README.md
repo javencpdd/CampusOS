@@ -1,6 +1,6 @@
 # CampusOS Data Directory
 
-> Last updated: 2026-11-15 (Asia/Shanghai).
+> Last updated: 2026-11-17 (Asia/Shanghai).
 
 `data/` is the default local data root. Its subdirectories have separate
 owners and must not be used interchangeably.
@@ -23,6 +23,17 @@ owners and must not be used interchangeably.
 Compiled module descriptors live in the repository-level `modules/` directory
 and their Go implementations live under `internal/modules/`. They are not data
 and are never installed through `data/plugins/`.
+
+PostgreSQL owns system, user, permission and plugin configuration rows in its
+separate Docker volume. They are not live per-table files under `data/`.
+Administrators can export every table manually or on a schedule to the host's
+`backups/database/dev/` or `backups/database/deploy/`; these private archives,
+`policy.json` and `status.json` live outside the application file tree. A verified
+snapshot replaces the current archive and retains the previous successful one.
+The schedule starts disabled. Database-only recovery requires an empty database,
+offline authorization quarantine and review; it leaves file data unchanged.
+See [backup and recovery](../docs-site/operations/recovery.md) for the separate
+whole-site backup and independently held encryption keys.
 
 Validate this boundary with:
 

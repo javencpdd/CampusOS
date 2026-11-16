@@ -1,6 +1,6 @@
 # Docker 跨平台开发环境
 
-> 更新时间：2026-10-29（Asia/Shanghai）
+> 更新时间：2026-11-17（Asia/Shanghai）
 
 这套开发环境让 Windows 和 Linux 开发者只安装 Git、Docker 与 Compose v2，就能修改并运行 CampusOS。
 Go、Node.js、pnpm、PostgreSQL、Redis 和 NATS 都在 Linux 容器中，不依赖 Ubuntu 22.04 宿主。
@@ -643,3 +643,7 @@ python3 scripts/docker-storage.py cache-prune --builder campusos-dev
 如使用专用构建器，在本地配置设置`CAMPUSOS_DOCKER_BUILDER=campusos-dev`后再build/rebuild；Bash和PowerShell均显式传入builder，不切换全局默认。共享引擎中已有缓存保留，不能据新GC模板声称已经释放磁盘。
 
 当前开发机inotify上限65536，实测事件模式在Admin/Docs出现ENOSPC；保留原始失败日志后自动选择1000ms轮询，未修改宿主sysctl。显式设置false仍可覆盖自动选择，管理员应先确认监视器余量。构建输出、.cache及.campusos目录不参与前端监听。
+
+### 在线数据库覆盖备份
+
+独立 Admin 可在“系统与运维 → 数据库备份”选择手动/间隔/每日覆盖，默认仅手动。开发容器写入工作区 `backups/database/dev/`，独立于 PostgreSQL 命名卷；新备份校验成功后替换当前并保留上一份。只有数据库表结构与数据，附件/插件文件和部署密钥仍需独立备份。策略、审批失效暂停、限额及空库恢复见[备份恢复手册](../operations/recovery.md#管理端手动与定时覆盖数据库备份)。修改该目录的部署设置后通过 `docker-dev.* up` 应用，服务不挂载 Docker Socket。
