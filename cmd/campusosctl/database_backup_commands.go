@@ -11,6 +11,7 @@ import (
 
 	"github.com/campusos/CampusOS/internal/operations/dbbackup"
 	"github.com/campusos/CampusOS/internal/operations/recovery"
+	"github.com/campusos/CampusOS/pkg/config"
 )
 
 func runDatabaseBackup(args []string, stdout, stderr io.Writer) int {
@@ -46,6 +47,10 @@ func runDatabaseBackup(args []string, stdout, stderr io.Writer) int {
 		if !*confirm || *database == "" {
 			fmt.Fprintln(stderr, "database_backup.offline_empty_database_required")
 			return 2
+		}
+		if e := config.Load().CurrentStorageLayout().ValidateRecoveryRoot(*root); e != nil {
+			fmt.Fprintln(stderr, e.Error())
+			return 1
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()

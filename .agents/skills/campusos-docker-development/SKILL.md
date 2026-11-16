@@ -1,6 +1,6 @@
 ---
 name: campusos-docker-development
-description: Diagnose, change, and verify the cross-platform CampusOS Docker development workflow on Windows PowerShell and Linux/WSL2/Git Bash. Use for first setup, `deploy/docker/.env.dev.local`, `up` versus `rebuild`, source hot reload, Docker Hub proxy failures, LAN exposure of ports 3000-3002, container/platform logs, Compose health, shutdown, or changes to `scripts/docker-dev.*`, `compose.dev.yml`, and `deploy/docker/`.
+description: Diagnose, change, and verify the cross-platform CampusOS Docker development workflow on Windows PowerShell and Linux/WSL2/Git Bash. Use for first setup, `deploy/docker/.env.dev.local`, `up` versus `rebuild`, source hot reload, Docker Hub proxy failures, LAN exposure of ports 3000-3003, container/platform logs, Compose health, shutdown, or changes to `scripts/docker-dev.*`, `compose.dev.yml`, and `deploy/docker/`.
 ---
 
 # Repository Skill bridge

@@ -23,6 +23,8 @@ func runStorage(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	switch args[0] {
+	case "layout":
+		return runStorageLayout(args[1:], stdout, stderr)
 	case "reconcile":
 		if err := runStorageReconcile(args[1:], stdout); err != nil {
 			fmt.Fprintf(stderr, "storage reconcile: %v\n", err)
@@ -40,6 +42,7 @@ func runStorage(args []string, stdout, stderr io.Writer) int {
 }
 
 func printStorageUsage(w io.Writer) {
+	fmt.Fprintln(w, "usage: campusosctl storage layout [--check] [--backup-output path] [--archive-sources]")
 	fmt.Fprintln(w, "usage: campusosctl storage reconcile [--root path] [--dsn url] [--dry-run] [--batch-size 200] [--checkpoint file] [--resume] [--max-differences 500] [--apply --actor operator --reason reason]")
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "The default is read-only. Reconciliation reads metadata in keyset batches and can persist a resumable checkpoint after each batch. --apply only expires stale reservations and marks ready metadata whose provider file is absent as missing; unknown files and ledger mismatches are never changed automatically.")

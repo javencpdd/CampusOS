@@ -1,19 +1,14 @@
 package stylepack
 
 import (
-	"os"
+	"github.com/campusos/CampusOS/pkg/storagepaths"
 	"path/filepath"
-	"strings"
 )
 
-const DefaultResourceDir = "data/resources"
+const DefaultResourceDir = storagepaths.DefaultResources
 
 func ResourceDir() string {
-	root := strings.TrimSpace(os.Getenv("RESOURCE_DIR"))
-	if root == "" {
-		return DefaultResourceDir
-	}
-	return root
+	return storagepaths.ResourceDir()
 }
 
 func SourceDir(pluginName, packName string) string {

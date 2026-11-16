@@ -25,6 +25,22 @@ class StorageBoundaries(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(next(r for r in rows if r['host_path'] == '/db')['class'], 'protected-data')
 
+    def test_bind_inventory_includes_workspace_and_backup_without_environment_contents(self):
+        containers = [
+            {'Name': '/campusos-dev-api-1', 'Config': {'Labels': {'com.docker.compose.project': 'campusos-dev'}, 'Env': ['DATABASE_DSN=secret-value']},
+             'Mounts': [{'Type': 'bind', 'Source': '/owned/checkout', 'Destination': '/workspace', 'RW': True}]},
+            {'Name': '/campusos-api', 'Config': {}, 'Mounts': [{'Type': 'bind', 'Source': '/owned/private-backups', 'Destination': '/app/backups/database', 'RW': True}]},
+            {'Name': '/unrelated', 'Config': {}, 'Mounts': [{'Type': 'bind', 'Source': '/other', 'Destination': '/workspace', 'RW': True}]},
+        ]
+        with patch.object(storage, 'docker', side_effect=['container-ids', json.dumps(containers), '']), patch('sys.stdout', new_callable=io.StringIO) as output:
+            storage.inventory()
+        data = json.loads(output.getvalue())
+        self.assertEqual(len(data['bind_mounts']), 2)
+        backups = [r for r in data['standard_storage_locations'] if r['class'] == 'protected-database-backup']
+        self.assertEqual({r['host_path'] for r in backups}, {'/owned/checkout/backups/database/dev', '/owned/private-backups'})
+        self.assertNotIn('secret-value', output.getvalue())
+        self.assertNotIn('/other', output.getvalue())
+
     def test_cache_cleanup_rejects_shared_builders_and_shell_input(self):
         for builder in ['default', 'desktop-linux', 'other-project', 'campusos-x;echo private']:
             with self.assertRaises(ValueError):

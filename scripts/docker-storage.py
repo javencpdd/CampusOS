@@ -3,6 +3,7 @@
 import argparse
 import json
 import subprocess
+from pathlib import PurePosixPath
 
 
 def docker(*args):
@@ -12,11 +13,32 @@ def docker(*args):
 def inventory():
     containers = docker('ps', '-aq').split()
     owners = {}
+    binds = []
+    locations = []
     if containers:
         for item in json.loads(docker('inspect', *containers)):
+            container = item['Name'].lstrip('/')
+            labels = item.get('Config', {}).get('Labels') or {}
+            campusos = container.startswith('campusos') or labels.get('com.docker.compose.project', '').startswith('campusos')
             for mount in item.get('Mounts', []):
                 if mount['Type'] == 'volume':
                     owners.setdefault(mount['Name'], []).append(item['Name'].lstrip('/'))
+                elif campusos and mount['Type'] == 'bind':
+                    destination = mount['Destination']
+                    source = mount['Source']
+                    binds.append({'container': container, 'host_path': source,
+                                  'container_path': destination, 'read_only': not mount.get('RW', True)})
+                    if destination == '/workspace':
+                        for relative, kind in [('data', 'protected-application-data'),
+                                               ('backups/database/dev', 'protected-database-backup')]:
+                            locations.append({'container': container,
+                                              'host_path': str(PurePosixPath(source.replace('\\', '/')) / relative),
+                                              'container_path': destination + '/' + relative,
+                                              'class': kind, 'evidence': 'standard-development-workspace-bind'})
+                    elif destination == '/app/backups/database':
+                        locations.append({'container': container, 'host_path': source,
+                                          'container_path': destination, 'class': 'protected-database-backup',
+                                          'evidence': 'dedicated-backup-bind'})
     names = docker('volume', 'ls', '-q').split()
     rows = []
     for item in json.loads(docker('volume', 'inspect', *names)) if names else []:
@@ -30,7 +52,9 @@ def inventory():
         rows.append({'volume': name, 'class': 'rebuildable-cache' if cache else 'protected-data',
                      'containers': owners.get(name, []), 'host_path': item['Mountpoint']})
     print(json.dumps({'volumes': sorted(rows, key=lambda r: r['volume']),
-                      'project_files': 'development: workspace/data; deployment: campusos-data volume',
+                      'bind_mounts': sorted(binds, key=lambda r: (r['container'], r['container_path'])),
+                      'standard_storage_locations': sorted(locations, key=lambda r: (r['container'], r['container_path'])),
+                      'project_files': 'development: workspace/data and host backups; deployment: campusos-data volume and dedicated backup bind. Custom effective roots: campusosctl storage layout.',
                       'note': 'No container reference does not mean disposable. No volume deletion is implemented.'},
                      ensure_ascii=False, indent=2))
 

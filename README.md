@@ -65,6 +65,8 @@ Linux、WSL2 或 Git Bash：
 
 常用开发入口统一为 `make docker-up`（仅基础设施）、`make docker-dev-up`（完整开发栈）和 `make docker-down`（停用并保留数据）。pgAdmin仅通过 `make docker-tools-up` 按需启动，默认只监听本机。旧 `docker-compose.yml` 仅供显式 legacy 兼容，不与开发库自动合并。
 
+数据所有权和配置/文件/密钥/备份分类见[数据存储与备份边界](docs/architecture/数据存储与备份边界.md)，可用 `bin/campusosctl storage layout --check` 只读核对路径。
+
 数据库使用独立命名卷，项目 `data/` 保存文件；两者必须一致备份。`python3 scripts/docker-storage.py inventory` 可只读查看卷归属，完整保留与备份流程见[Docker开发文档](docs-site/deployment/docker-development.md#数据卷清单与离线备份)。
 
 管理端 **系统与运维 → 数据库备份** 可选择手动、按间隔或每天覆盖备份，保存到宿主机 `backups/database/dev/`（开发）或 `deploy/`（正式）。新文件校验后才替换当前备份，并保留上一份成功版本。默认仅手动；备份覆盖全部 PostgreSQL 表，附件、插件文件与部署密钥须另行保管。操作与空库恢复见[备份恢复说明](docs-site/operations/recovery.md)。

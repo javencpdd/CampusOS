@@ -405,3 +405,7 @@ docker-storage:
 
 docker-dev-backup:
 	./scripts/docker-dev.sh backup
+
+.PHONY: storage-layout
+storage-layout:
+	./bin/campusosctl storage layout --check

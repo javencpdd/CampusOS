@@ -67,7 +67,7 @@ func (s *Server) runApplication(infra *infrastructureBootstrap) error {
 		backupDirectory = "backups/database"
 	}
 	backupContext, backupCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	backupService := dbbackup.NewPostgres(backupContext, infra.database, s.cfg.Database.DSN, backupDirectory, adminAuthority, s.reliability.Service())
+	backupService := dbbackup.NewPostgres(backupContext, infra.database, s.cfg.Database.DSN, backupDirectory, adminAuthority, s.reliability.Service(), s.cfg.CurrentStorageLayout())
 	backupCancel()
 	backupService.Start()
 	defer backupService.Close()

@@ -25,26 +25,23 @@ MODULES_DIR="${MODULES_DIR:-modules}"
 MODULE_DATA_DIR="${MODULE_DATA_DIR:-data/module_data}"
 RESOURCE_DIR="${RESOURCE_DIR:-data/resources}"
 
-# Private derivative keys and retirement markers have separate custody. Resolve
-# configurable source symlinks before staging; no valid configuration may put
-# this vault beneath a source tree or the backup output tree.
-python3 - "$OUTPUT_DIR" "$PLUGINS_DIR" "$PLUGIN_DATA_DIR" "$MODULES_DIR" "$MODULE_DATA_DIR" "$RESOURCE_DIR" <<'PYPRIVATE'
-import os, pathlib, sys
-value=os.environ.get('KNOWLEDGE_PRIVATE_KEY_DIR','')
-if value:
- vault=pathlib.Path(value).resolve()
- for source in sys.argv[1:]+['data','migrations']:
-  path=pathlib.Path(source).resolve()
-  if vault==path or vault.is_relative_to(path) or path.is_relative_to(vault):
-   raise SystemExit('private index key custody overlaps a backup path; backup refused')
-PYPRIVATE
+# Validate and capture the exact runtime-owned archive source map before any
+# dump or output-directory creation. The prebuilt CLI owns path/custody rules;
+# NUL framing preserves spaces without eval, shell interpolation or TSV parsing.
+layout_file="$(mktemp)"
+work_dir=""
+cleanup_backup() {
+  rm -f -- "$layout_file"
+  if [[ -n "$work_dir" ]]; then rm -rf -- "$work_dir"; fi
+}
+trap cleanup_backup EXIT
+"$ctl" storage layout --check --backup-output "$OUTPUT_DIR" --archive-sources >"$layout_file"
 
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUTPUT_DIR"
 # Keep staging on the output filesystem so the final hard-link publication is
 # atomic and refuses to replace any existing backup, even in the same second.
 work_dir="$(mktemp -d "$OUTPUT_DIR/.campusos-backup-$timestamp.XXXXXX")"
-trap 'rm -rf "$work_dir"' EXIT
 
 dump_database() {
   if command -v pg_dump >/dev/null 2>&1; then
@@ -78,16 +75,18 @@ stage_path() {
   fi
 }
 
-stage_path migrations migrations
-stage_path "$MODULES_DIR" modules
-stage_path "$PLUGINS_DIR" data/plugins
-stage_path "$PLUGIN_DATA_DIR" data/plugin_data
-stage_path "$MODULE_DATA_DIR" data/module_data
-stage_path "$RESOURCE_DIR" data/resources
-stage_path data/personal-space data/personal-space
-stage_path data/images data/images
-stage_path data/config data/config
-stage_path data/skills data/skills
+while IFS= read -r -d '' source_path && IFS= read -r -d '' archive_path; do
+  stage_path "$source_path" "$archive_path"
+  case "$archive_path" in
+    modules) MODULES_DIR="$source_path" ;;
+    data/plugins) PLUGINS_DIR="$source_path" ;;
+    data/plugin_data) PLUGIN_DATA_DIR="$source_path" ;;
+    data/module_data) MODULE_DATA_DIR="$source_path" ;;
+    data/resources) RESOURCE_DIR="$source_path" ;;
+    data/config) LOCAL_CONFIG_DIR="$source_path" ;;
+    data/config/branding) BRANDING_CONFIG_DIR="$source_path" ;;
+  esac
+done <"$layout_file"
 # Deployment keys and credentials in the root .env have separate custody. A
 # database/files backup is deliberately insufficient to recover encrypted data.
 # cp -a preserves source permissions; remove group/other access before packing.
@@ -109,6 +108,9 @@ plugin_data_dir=$PLUGIN_DATA_DIR
 modules_dir=$MODULES_DIR
 module_data_dir=$MODULE_DATA_DIR
 resource_dir=$RESOURCE_DIR
+local_config_dir=$LOCAL_CONFIG_DIR
+branding_config_dir=${BRANDING_CONFIG_DIR:-$(dirname "$RESOURCE_DIR")/config/branding}
+layout_contract=campusos.storage-layout/v1
 EOF
 
 (

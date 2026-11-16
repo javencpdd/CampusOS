@@ -66,7 +66,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  plugin    plugin scaffolding and inspection")
 	fmt.Fprintln(w, "  resource  resource package adoption and inspection")
 	fmt.Fprintln(w, "  identity  local system-account recovery commands")
-	fmt.Fprintln(w, "  storage   local user-storage reconciliation commands")
+	fmt.Fprintln(w, "  storage   local storage layout and user-storage reconciliation commands")
 	fmt.Fprintln(w, "  schedule  historical schedule adoption commands")
 	fmt.Fprintln(w, "  secret    local plugin Secret key rotation commands")
 	fmt.Fprintln(w, "  recovery  trusted offline backup verification, restore and authorization review")

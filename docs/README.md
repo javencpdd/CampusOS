@@ -1,6 +1,6 @@
 # CampusOS 文档门户
 
-> 更新时间：2026-10-29；运行版本标识：`v1.1.0-dev`；当前开发主线：`v1.2-dev`，整版 Final 未完成，尚未宣布正式发布。
+> 更新时间：2026-11-17；运行版本标识：`v1.1.0-dev`；当前开发主线：`v1.2-dev`，整版 Final 未完成，尚未宣布正式发布。
 > 仓库文档：架构、合同、Help、计划和可复验证据
 > 项目官网与官方文档：[docs-site](../docs-site/README.md)
 
@@ -25,6 +25,7 @@
 | 本机 Go/Node 开发 | [开发、验证与贡献指南](help/系统设计相关/开发运行与验证指南.md) |
 | Windows/Linux Docker 开发 | [Docker 开发](../docs-site/deployment/docker-development.md) |
 | 单主机部署、备份和迁移 | [Docker 部署](../docs-site/deployment/docker.md)、[备份恢复](help/系统设计相关/备份恢复说明.md) |
+| 数据目录、配置与备份范围 | [数据存储与备份边界](architecture/数据存储与备份边界.md)、[只读盘点](../docs-site/operations/data-layout.md) |
 | 后端模块或数据所有权 | [当前架构](architecture/当前架构概览.md)、[数据库 ER 图与关系说明](../migrations/er/current/CampusOS数据库实体关系说明.md)、[可靠命令与数据所有权](architecture/v0.11可靠命令事件与数据所有权.md) |
 | HTTP API | [API 与机器合同](api/README.md)、[接口约定](../docs-site/api/overview.md) |
 | Web/Admin 前端 | [官方完整入门](../docs-site/guide/getting-started.md)、[权限配置](../docs-site/guide/permission-configuration.md) |
@@ -36,7 +37,7 @@
 | 可靠任务与 Webhook | [可靠任务运维](../docs-site/operations/reliable-tasks.md)、[故障恢复](help/系统设计相关/v0.13可靠任务指标告警与故障恢复Runbook.md) |
 | NapCat指定群诊断 | [登录、群范围及单条发送/读回](help/系统设计相关/NapCat指定群接入诊断.md)；仅诊断工具；实际群发送/读回与完整QQ插件分别验收 |
 | QQ文档助手插件 | [QQ文档助手开发教程](../docs-site/plugins/qqbot-napcat-tutorial.md)；[源码与安装](../integrations/napcat-campusos/README.md)；[开发计划](项目计划书v1/项目计划v1.2/03-QQ文档助手插件开发计划.md)；公开文档导航，独立于CampusOS v5安装合同 |
-| Docker数据库更新与恢复 | [当前数据库管理](help/系统设计相关/数据库管理指南.md)、[本机更新记录](进度/v1.2-dev/v1.2.174-dev.md)；旧库与备份保留，当前35条迁移及默认数据独立验收 |
+| Docker数据库更新与恢复 | [当前数据库管理](help/系统设计相关/数据库管理指南.md)、[本机更新记录](进度/v1.2-dev/v1.2.174-dev.md)；旧库与备份保留，当前37条迁移，数据库导出与整站文件备份分开 |
 | 独立管理员首次初始化 | [Windows PowerShell与Linux交互命令](help/系统设计相关/v1.2独立管理员初始化与账号隔离.md)；按实际API配置选择凭证，Git不会同步机器配置或账号 |
 | 个人模型配置规划 | [个人模型连接与知识问答接入计划](项目计划书v1/项目计划v1.2/04-个人模型连接与知识问答接入计划.md)；API Key/地址及协议适配待实现，Coding Plan按供应商用途核验 |
 | Skill 使用和维护 | [仓库 Skills 索引](../skills/guides/README.md) |
@@ -74,7 +75,7 @@
 `openapi-v0.6-current.yaml`、`http-routes-v0.6.json` 等名称为兼容旧链接保留；文件内容由当前代码生成，
 不能根据文件名中的 `v0.6` 判断实现版本。
 
-当前数据库为冻结基线与前向迁移 `000001`–`000035`，当前投影为132表（130业务/系统受管表与2执行器表）、143外键；下一项结构变更从000036追加。旧
+当前数据库为冻结基线与前向迁移 `000001`–`000037`，当前投影为132表（130业务/系统受管表与2执行器表）、143外键；下一项结构变更从000038追加。旧
 `000001-000049` 历史测试链不支持据编号直接原地升级。静态旧表清单不能替代 Admin `/architecture`、`migrations/`、
 `make database-check` 和架构同步检查器；完整重构决策见
 [v1.0 数据库全面重构方案](项目计划书v1/项目计划v1.0/01-v1.0数据库全面重构方案.md)，索引与约束治理见

@@ -41,7 +41,6 @@ import (
 	"github.com/campusos/CampusOS/pkg/eventbus"
 	"github.com/campusos/CampusOS/pkg/observability"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"path/filepath"
 )
 
 type infrastructureBootstrap struct {
@@ -65,7 +64,7 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 		return nil, err
 	}
 	pool, databaseErr := database.New(s.cfg.Database.DSN)
-	recoveryState, releaseRecovery, recoveryErr := recovery.Startup(context.Background(), pool, filepath.Dir(s.cfg.Plugin.DataDir))
+	recoveryState, releaseRecovery, recoveryErr := recovery.Startup(context.Background(), pool, s.cfg.CurrentStorageLayout().RecoveryRoot())
 	if recoveryErr != nil {
 		if pool != nil {
 			pool.Close()
@@ -274,7 +273,7 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 		}
 		state, found := features.Registry().Get(personaldocuments.FeatureID)
 		return found && state.Enabled && state.DesiredEnabled
-	}}, privateIndexVaultFromEnvironment())
+	}}, privateIndexVaultFromEnvironment(s.cfg.CurrentStorageLayout()))
 	mutualAidModule := mutualaid.NewModule(mutualaid.ModuleConfig{
 		Enabled: func() bool { return features.Registry() != nil && features.Registry().Enabled(mutualaid.FeatureID) },
 	})

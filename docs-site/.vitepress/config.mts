@@ -170,6 +170,7 @@ export default defineConfig({
             text: "数据库迁移与 Schema 冗余",
             link: "/operations/database-migration-hygiene",
           },
+          { text: "数据布局与只读盘点", link: "/operations/data-layout" },
           { text: "备份、恢复与验收", link: "/operations/recovery" },
         ],
       },

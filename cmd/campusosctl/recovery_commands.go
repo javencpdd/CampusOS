@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/campusos/CampusOS/internal/operations/recovery"
+	"github.com/campusos/CampusOS/pkg/config"
 )
 
 func runRecovery(args []string, stdout, stderr io.Writer) int {
@@ -41,6 +42,19 @@ func runRecovery(args []string, stdout, stderr io.Writer) int {
 	if (action == "verify" || action == "extract" || action == "apply") && *archive == "" || action == "extract" && *destination == "" || action == "apply" && (!*confirm || *database == "") || action == "review" && (!*confirm || *epoch == "" || *inventory == "" || *actor == "" || *reason == "") {
 		fmt.Fprintln(stderr, "recovery.invalid_arguments")
 		return 2
+	}
+	layout := config.Load().CurrentStorageLayout()
+	if action == "apply" {
+		if e := layout.ValidateRestoreRoot(*root); e != nil {
+			fmt.Fprintln(stderr, e.Error())
+			return 1
+		}
+	}
+	if action == "review" {
+		if e := layout.ValidateRecoveryRoot(*root); e != nil {
+			fmt.Fprintln(stderr, e.Error())
+			return 1
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()

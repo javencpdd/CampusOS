@@ -11,6 +11,7 @@ import (
 
 	identityport "github.com/campusos/CampusOS/internal/modules/core/identity/port"
 	"github.com/campusos/CampusOS/internal/platform/reliability"
+	"github.com/campusos/CampusOS/pkg/storagepaths"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -46,11 +47,18 @@ type Service struct {
 	busy, closing bool
 }
 
-func NewPostgres(ctx context.Context, pool *pgxpool.Pool, dsn, directory string, admins identityport.AdminExecutionAuthorityReader, reliable *reliability.Service) *Service {
+func NewPostgres(ctx context.Context, pool *pgxpool.Pool, dsn, directory string, admins identityport.AdminExecutionAuthorityReader, reliable *reliability.Service, layouts ...storagepaths.Layout) *Service {
 	worker, cancel := context.WithCancel(context.Background())
 	s := &Service{admins: admins, reliable: reliable, now: time.Now, ctx: worker, cancel: cancel}
 	s.approvals, _ = admins.(identityport.AdminDatabaseBackupApprovalReader)
 	if pool == nil || s.approvals == nil || reliable == nil {
+		return s
+	}
+	layout := storagepaths.FromEnvironment()
+	if len(layouts) > 0 {
+		layout = layouts[0]
+	}
+	if layout.ValidateBackupDirectory(directory) != nil {
 		return s
 	}
 	d, e := NewPostgreSQLDumper(ctx, pool, dsn)

@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	defaultAssetRoot      = "data/personal-space"
+	defaultAssetRoot      = corestorage.DefaultRoot
 	legacyAssetRoot       = "data/images/richtext"
 	defaultAssetURLPrefix = "/api/v1/richtext/assets"
 	defaultMaxAssetBytes  = int64(5 * 1024 * 1024)

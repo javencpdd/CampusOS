@@ -16,8 +16,8 @@ owners and must not be used interchangeably.
 | `resources/<type>/<id>/` | Runtime-free Theme, Homepage, Space Style, Skill, Prompt, Persona and knowledge metadata packages. Each managed package uses `resource.json`. |
 | `personal-space/<user-id>/` | User Storage Core root for avatars, rich-text images, schedules, documents and authorized plugin user files. |
 | `images/` | Global local images without a user owner. |
-| `dist/` | Local release or packaging output. |
-| `config/` | Local runtime configuration. Do not commit secrets. |
+| `dist/` | Rebuildable local release/packaging output, outside ordinary whole-site data backup. |
+| `config/` | Ordinary local configuration. The managed Logo source follows `dirname(RESOURCE_DIR)/config/branding`; backups normalize it here without dropping this directory. Keep deployment secrets elsewhere. |
 | `skills/` | Legacy local/imported Skill storage. Repository development skills remain under the top-level `skills/`. |
 
 Compiled module descriptors live in the repository-level `modules/` directory
@@ -41,3 +41,5 @@ Validate this boundary with:
 make data-governance-check
 make architecture-check
 ```
+
+Use the prebuilt `bin/campusosctl storage layout --check` to inspect source/owner/archive mappings without creating directories or reading user files. `pkg/storagepaths` supplies the shared defaults and checks; snapshots must stay outside business/resource/key trees. Whole-site restoration requires the target paths to match its normalized data-root and startup barrier. See the [ownership and backup matrix](../docs/architecture/数据存储与备份边界.md).

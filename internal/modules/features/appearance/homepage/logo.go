@@ -15,6 +15,7 @@ import (
 
 	corestorage "github.com/campusos/CampusOS/internal/modules/core/userstorage"
 	"github.com/campusos/CampusOS/internal/modules/features/appearance/stylepack"
+	"github.com/campusos/CampusOS/pkg/storagepaths"
 )
 
 const (
@@ -212,7 +213,7 @@ func defaultLogoPath() string {
 }
 
 func managedLogoDir() string {
-	return filepath.Join(filepath.Dir(stylepack.ResourceDir()), "config", "branding")
+	return filepath.Join(storagepaths.LocalConfigDir(stylepack.ResourceDir()), "branding")
 }
 
 func safeManagedLogoName(value string) string {
