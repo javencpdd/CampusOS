@@ -1,7 +1,14 @@
 name: campusos-web
 
+x-campusos-logging: &campusos-logging
+  driver: local
+  options:
+    max-size: "${CAMPUSOS_DOCKER_LOG_MAX_SIZE:-10m}"
+    max-file: "${CAMPUSOS_DOCKER_LOG_MAX_FILES:-3}"
+
 services:
   web:
+    logging: *campusos-logging
     image: campusos-web:${CAMPUSOS_IMAGE_TAG:-1.1.0-dev}
     build:
       context: ../../..

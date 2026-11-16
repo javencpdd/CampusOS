@@ -10,13 +10,17 @@ WORKDIR /src
 COPY go.mod go.sum ./
 ARG GOPROXY=https://goproxy.cn|https://proxy.golang.org|direct
 ARG GOSUMDB=sum.golang.google.cn
-RUN GOPROXY="${GOPROXY}" GOSUMDB="${GOSUMDB}" go mod download
-COPY . .
+RUN --mount=type=cache,target=/go/pkg/mod GOPROXY="${GOPROXY}" GOSUMDB="${GOSUMDB}" go mod download
+COPY cmd/ ./cmd/
+COPY internal/ ./internal/
+COPY pkg/ ./pkg/
+COPY modules/ ./modules/
+COPY sdk/go/ ./sdk/go/
 ARG TARGETOS
 ARG TARGETARCH
-RUN CGO_ENABLED=0 GOOS="${TARGETOS:-linux}" GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS="${TARGETOS:-linux}" GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
     go build -trimpath -ldflags="-s -w" -o /out/campusos-server ./cmd/server
-RUN CGO_ENABLED=0 GOOS="${TARGETOS:-linux}" GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS="${TARGETOS:-linux}" GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
     go build -trimpath -ldflags="-s -w" -o /out/campusosctl ./cmd/campusosctl
 
 FROM ${API_RUNTIME_IMAGE} AS api

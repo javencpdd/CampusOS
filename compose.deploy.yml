@@ -2,23 +2,33 @@ name: campusos
 
 # One-click stack. Service definitions are reused from the independently
 # runnable component Compose files under deploy/docker/components/.
+x-campusos-logging: &campusos-logging
+  driver: local
+  options:
+    max-size: "${CAMPUSOS_DOCKER_LOG_MAX_SIZE:-10m}"
+    max-file: "${CAMPUSOS_DOCKER_LOG_MAX_FILES:-3}"
+
 services:
   postgres:
+    logging: *campusos-logging
     extends:
       file: deploy/docker/components/compose.infra.yml
       service: postgres
 
   redis:
+    logging: *campusos-logging
     extends:
       file: deploy/docker/components/compose.infra.yml
       service: redis
 
   nats:
+    logging: *campusos-logging
     extends:
       file: deploy/docker/components/compose.infra.yml
       service: nats
 
   api:
+    logging: *campusos-logging
     extends:
       file: deploy/docker/components/compose.api.yml
       service: api
@@ -31,6 +41,7 @@ services:
         condition: service_healthy
 
   web:
+    logging: *campusos-logging
     extends:
       file: deploy/docker/components/compose.web.yml
       service: web
@@ -39,6 +50,7 @@ services:
         condition: service_healthy
 
   admin:
+    logging: *campusos-logging
     extends:
       file: deploy/docker/components/compose.admin.yml
       service: admin
@@ -47,11 +59,13 @@ services:
         condition: service_healthy
 
   docs:
+    logging: *campusos-logging
     extends:
       file: deploy/docker/components/compose.docs.yml
       service: docs
 
   maintenance:
+    logging: *campusos-logging
     image: campusos-api:${CAMPUSOS_IMAGE_TAG:-1.1.0-dev}
     profiles: ["maintenance"]
     user: "10001:10001"
@@ -78,6 +92,7 @@ services:
       - backend
 
   pgadmin:
+    logging: *campusos-logging
     image: dpage/pgadmin4:latest
     profiles: ["tools"]
     restart: unless-stopped

@@ -605,3 +605,9 @@ CAMPUSOS_PLUGIN_UI_PARENTS="http://localhost:3000 http://localhost:3001 http://1
 标准 `.env.dev.local` 经 `docker-dev.* up` 注册后，可在管理端“系统与运维 → 运行配置”编辑常用运行项，选择仅保存或保存并重启 API。表单读取隐藏密钥；也可选择“打开配置文件”，验证当前管理员密码或MFA后编辑完整env，先应用到表单草稿，再确认保存。完整文件包含真实凭据，须私下编辑；上一份文件保存在私有 `.bak`，管理权限/验证/CSRF及必需意图审计通过后才写文件。API应用重启从同一文件读取白名单字段，解决容器环境快照的问题；数据库、端口、网络、挂载和主密钥仍走本机部署工具。未挂载Docker Socket、不重建镜像、不修改账号与业务数据；只在本次重启等待期间查询状态，不刷新整页。
 
 自定义 `CAMPUSOS_DOCKER_DEV_ENV` 默认关闭编辑，避免改错标准文件；原生可显式设置 `CAMPUSOS_MANAGED_ENV_FILE`。升级已有标准开发容器执行一次 `./scripts/docker-dev.sh up` 或 `.\scripts\docker-dev.ps1 up`。Linux实际保存/重启已验证，Windows仍需目标实机证据。
+
+## 构建输入与日志保留
+
+更新时间：2026-11-16（Asia/Shanghai）。`.cache`、本地日志、运行数据不进入镜像上下文；API仅复制Go构建输入，前端修改不再使Go构建层失效。Go依赖与编译结果使用BuildKit缓存，开发依赖卷继续复用。
+
+所有Compose入口使用`local`日志驱动，默认每份10MB、最多3份，可通过`CAMPUSOS_DOCKER_LOG_MAX_SIZE`及`CAMPUSOS_DOCKER_LOG_MAX_FILES`调整。开发文件日志另由容器内共享写入器限制：`CAMPUSOS_LOG_MAX_BYTES=10485760`、`CAMPUSOS_LOG_KEEP=3`，即活动文件加3份历史，stdout保留完整输出。首次接管已有超大日志时先保留为历史文件，随后按轮转顺序淘汰；不会清空数据库、业务审计或验收证据。配置和镜像需在`rebuild`后生效，不仅重启Docker守护进程。

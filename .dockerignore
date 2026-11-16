@@ -56,3 +56,7 @@ examples
 skills
 tests
 sh
+
+# Local verification artifacts and caches are not image inputs.
+.cache
+**/.cache

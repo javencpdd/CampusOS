@@ -26,6 +26,8 @@ RUN mkdir -p "$COREPACK_HOME" \
     && DEBIAN_FRONTEND=noninteractive apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl tini \
     && rm -rf /var/lib/apt/lists/*
+COPY deploy/docker/bounded-log.sh /usr/local/bin/campusos-bounded-log
+RUN chmod 0755 /usr/local/bin/campusos-bounded-log
 COPY deploy/docker/dev-frontend.sh /usr/local/bin/campusos-dev-frontend
 RUN chmod 0755 /usr/local/bin/campusos-dev-frontend
 ENTRYPOINT ["/usr/bin/tini", "--"]

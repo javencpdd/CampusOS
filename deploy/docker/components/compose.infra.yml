@@ -1,7 +1,14 @@
 name: campusos-infra
 
+x-campusos-logging: &campusos-logging
+  driver: local
+  options:
+    max-size: "${CAMPUSOS_DOCKER_LOG_MAX_SIZE:-10m}"
+    max-file: "${CAMPUSOS_DOCKER_LOG_MAX_FILES:-3}"
+
 services:
   postgres:
+    logging: *campusos-logging
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -20,6 +27,7 @@ services:
         aliases: ["postgres", "campusos-postgres"]
 
   redis:
+    logging: *campusos-logging
     image: redis:7-alpine
     restart: unless-stopped
     command:
@@ -40,6 +48,7 @@ services:
         aliases: ["redis", "campusos-redis"]
 
   nats:
+    logging: *campusos-logging
     image: nats:2-alpine
     restart: unless-stopped
     command: ["-js", "-sd", "/data"]

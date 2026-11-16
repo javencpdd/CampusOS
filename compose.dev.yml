@@ -1,7 +1,14 @@
 name: campusos-dev
 
+x-campusos-logging: &campusos-logging
+  driver: local
+  options:
+    max-size: "${CAMPUSOS_DOCKER_LOG_MAX_SIZE:-10m}"
+    max-file: "${CAMPUSOS_DOCKER_LOG_MAX_FILES:-3}"
+
 services:
   postgres:
+    logging: *campusos-logging
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-campusos}
@@ -18,6 +25,7 @@ services:
       retries: 20
 
   redis:
+    logging: *campusos-logging
     image: redis:7-alpine
     command:
       - sh
@@ -36,6 +44,7 @@ services:
       retries: 20
 
   nats:
+    logging: *campusos-logging
     image: nats:2-alpine
     command: ["-js", "-m", "8222", "-sd", "/data"]
     ports:
@@ -50,6 +59,7 @@ services:
       retries: 20
 
   api:
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
@@ -72,6 +82,8 @@ services:
       CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_DEV_POLL_INTERVAL: ${CAMPUSOS_DEV_POLL_INTERVAL:-1}
       CAMPUSOS_LOG_DIR: /workspace/.campusos/logs
+      CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
+      CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
       CAMPUSOS_MANAGED_ENV_FILE: ${CAMPUSOS_DEV_MANAGED_ENV_FILE:-}
       GOPROXY: ${DOCKER_BUILD_GOPROXY:-https://goproxy.cn|https://proxy.golang.org|direct}
       GOSUMDB: ${DOCKER_BUILD_GOSUMDB:-sum.golang.google.cn}
@@ -151,6 +163,7 @@ services:
       retries: 30
 
   plugin-ui:
+    logging: *campusos-logging
     depends_on:
       api:
         condition: service_healthy
@@ -179,6 +192,7 @@ services:
       retries: 30
 
   web:
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
@@ -191,6 +205,8 @@ services:
     environment:
       CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/web
       CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/web.log
+      CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
+      CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
       CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
       CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_API_PROXY_TARGET: http://api:8080
@@ -211,6 +227,7 @@ services:
       retries: 30
 
   admin:
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
@@ -223,6 +240,8 @@ services:
     environment:
       CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/admin
       CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/admin.log
+      CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
+      CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
       CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
       CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_API_PROXY_TARGET: http://api:8080
@@ -246,6 +265,7 @@ services:
       retries: 30
 
   docs:
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
@@ -255,6 +275,8 @@ services:
     environment:
       CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/docs
       CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/docs.log
+      CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
+      CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
       CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
       CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_DOCS_LAST_UPDATED: "false"
@@ -274,6 +296,7 @@ services:
       retries: 30
 
   pgadmin:
+    logging: *campusos-logging
     image: dpage/pgadmin4:latest
     profiles: ["tools"]
     environment:

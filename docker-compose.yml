@@ -1,7 +1,14 @@
 # version: '3.8'
 
+x-campusos-logging: &campusos-logging
+  driver: local
+  options:
+    max-size: "${CAMPUSOS_DOCKER_LOG_MAX_SIZE:-10m}"
+    max-file: "${CAMPUSOS_DOCKER_LOG_MAX_FILES:-3}"
+
 services:
   postgres:
+    logging: *campusos-logging
     image: postgres:16-alpine
     container_name: campusos-postgres
     ports:
@@ -19,6 +26,7 @@ services:
       retries: 5
 
   redis:
+    logging: *campusos-logging
     image: redis:7-alpine
     container_name: campusos-redis
     ports:
@@ -32,6 +40,7 @@ services:
       retries: 5
 
   nats:
+    logging: *campusos-logging
     image: nats:2-alpine
     container_name: campusos-nats
     ports:
@@ -45,6 +54,7 @@ services:
       retries: 5
 
   pgadmin:
+    logging: *campusos-logging
     image: dpage/pgadmin4:latest
     container_name: campusos-pgadmin
     restart: unless-stopped
