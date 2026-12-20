@@ -172,6 +172,7 @@ func (s *Service) Register(bus eventbus.EventBus) error {
 			})
 		}
 		s.reliability.RegisterHandler("webhook.delivery", s.handleQueuedDelivery)
+		return nil
 	}
 	if bus == nil {
 		return nil

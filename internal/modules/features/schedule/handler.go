@@ -140,6 +140,7 @@ func (h *Handler) ImportMe(c *gin.Context) {
 		response.Error(c, http.StatusUnauthorized, 20001, "unauthorized")
 		return
 	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, h.svc.cfg.MaxImportBytes+(64<<10))
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
 		response.ErrorDescriptor(c, apperror.AcademicTermInvalid, map[string]any{

@@ -31,7 +31,11 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response.data,
-  (error) => {
+  async (error) => {
+    // Binary exports still return the standard JSON envelope on failure.
+    if (error.response?.data instanceof Blob && error.response.data.size <= 65536 && error.response.data.type.includes("application/json")) {
+      try { error.response.data = JSON.parse(await error.response.data.text()); } catch { /* retain the original error */ }
+    }
     const requestPath = String(error.config?.url || "");
     const isBootstrapAuthRequest = [
       "/admin/identity/login",

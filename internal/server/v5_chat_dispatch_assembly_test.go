@@ -29,7 +29,7 @@ func TestV5ChatDispatcherAssemblyHasNoFakeRunner(t *testing.T) {
 	if err := app.Provide("identity.admin-execution-authority", v5DirectoryAssemblyAdmins{}); err != nil {
 		t.Fatal(err)
 	}
-	m := newPluginPlatformModule(owner, nil, features, nil, nil, nil, nil, &v5IdentityAssemblyStore{}, plugin.NewMemoryV5StateStore())
+	m := newPluginPlatformModule(owner, nil, features, nil, nil, nil, &v5IdentityAssemblyStore{}, plugin.NewMemoryV5StateStore())
 	if err := m.Register(app); err != nil {
 		t.Fatal(err)
 	}

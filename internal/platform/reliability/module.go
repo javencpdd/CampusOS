@@ -93,7 +93,6 @@ func (m *Module) Start(ctx context.Context) error {
 	} else if len(recovered) > 0 {
 		log.Printf("reliability marked %d interrupted operations as failed for explicit recovery", len(recovered))
 	}
-	m.service.Start(ctx)
 	return nil
 }
 

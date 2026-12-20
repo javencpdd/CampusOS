@@ -17,6 +17,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	switch args[0] {
+	case "database":
+		return runDatabase(args[1:], stdout, stderr)
+	case "database-backup":
+		return runDatabaseBackup(args[1:], stdout, stderr)
 	case "recovery":
 		return runRecovery(args[1:], stdout, stderr)
 	case "version":
@@ -64,8 +68,10 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  plugin    plugin scaffolding and inspection")
 	fmt.Fprintln(w, "  resource  resource package adoption and inspection")
 	fmt.Fprintln(w, "  identity  local system-account recovery commands")
-	fmt.Fprintln(w, "  storage   local user-storage reconciliation commands")
+	fmt.Fprintln(w, "  storage   local storage layout and user-storage reconciliation commands")
 	fmt.Fprintln(w, "  schedule  historical schedule adoption commands")
 	fmt.Fprintln(w, "  secret    local plugin Secret key rotation commands")
 	fmt.Fprintln(w, "  recovery  trusted offline backup verification, restore and authorization review")
+	fmt.Fprintln(w, "  database  resolve a private, pinned maintenance connection environment")
+	fmt.Fprintln(w, "  database-backup  verify/export extraction or offline empty-database recovery")
 }

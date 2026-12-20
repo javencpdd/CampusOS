@@ -43,7 +43,9 @@ const control = async path => {const r=await fetch(cfg.control+path,{method:'POS
 const check=name=>checks.push(name)
 const login=async(page)=>{
  await page.goto(origin+'/knowledge/private');await page.locator('input[type=email]').fill(cfg.email);await page.locator('input[type=password]').fill(cfg.password)
- await page.getByRole('main').getByRole('button',{name:'登录',exact:true}).click();await page.waitForURL(url=>url.pathname==='/');await page.goto(origin+'/knowledge/private');await page.getByRole('heading',{name:'我的私人知识',exact:true}).waitFor()
+ await page.getByRole('main').getByRole('button',{name:'登录',exact:true}).click()
+ await page.waitForURL(url=>url.pathname==='/knowledge/private')
+ await page.getByRole('heading',{name:'我的私人知识',exact:true}).waitFor()
 }
 const panel=page=>page.getByRole('region',{name:'有据问答',exact:true})
 const open=async page=>{await page.locator(`li[data-selection-id="${cfg.selectionID}"]`).getByRole('button',{name:'对这一项提问',exact:true}).click();await panel(page).getByLabel('问答问题',{exact:true}).fill(cfg.question)}

@@ -20,7 +20,7 @@ drop_to_developer "$@"
 
 if [[ -n "${CAMPUSOS_FRONTEND_LOG_FILE:-}" ]]; then
   mkdir -p "$(dirname "$CAMPUSOS_FRONTEND_LOG_FILE")"
-  exec > >(tee -a "$CAMPUSOS_FRONTEND_LOG_FILE") 2>&1
+  exec > >(/usr/local/bin/campusos-bounded-log "$CAMPUSOS_FRONTEND_LOG_FILE") 2>&1
 fi
 
 seed_dir="${CAMPUSOS_FRONTEND_SEED:?CAMPUSOS_FRONTEND_SEED is required}"

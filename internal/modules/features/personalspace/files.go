@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	defaultSpaceFileRoot       = "data/personal-space"
+	defaultSpaceFileRoot       = corestorage.DefaultRoot
 	legacySpaceFileRoot        = "data/images/personal-space"
 	defaultSpaceFileURLPrefix  = "/api/v1/spaces/files"
 	defaultSpaceFileQuotaBytes = corestorage.DefaultQuotaBytes

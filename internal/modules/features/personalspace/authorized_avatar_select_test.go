@@ -158,8 +158,12 @@ func mutateSelectedAvatar(t *testing.T, s *Service, owner, name, mode string) {
 	case "config":
 		s.fileStore.cfg.AvatarKeepLimit++
 	case "store":
-		copy := *s.fileStore
-		s.fileStore = &copy
+		store, err := NewLocalFileStore(s.fileStore.cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		store.quota = s.fileStore.quota
+		s.fileStore = store
 	default:
 		t.Fatal("unknown mutation", mode)
 	}

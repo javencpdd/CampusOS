@@ -40,7 +40,7 @@ func (s *Service) ApplyOwnSpaceSourceStylePack(ctx context.Context, name string,
 		if name == "" || slugStyleName(name) != name {
 			return StylePackage{}, nil, ErrInvalidStyleExport
 		}
-		root, err := filepath.Abs(stylepack.SourceDir("personal-space", name))
+		root, err := filepath.Abs(s.resources.SourceDir("personal-space", name))
 		if err != nil {
 			return StylePackage{}, nil, ErrInvalidStyleExport
 		}
@@ -52,7 +52,7 @@ func (s *Service) ApplyOwnSpaceSourceStylePack(ctx context.Context, name string,
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			currentRoot, err := filepath.Abs(stylepack.SourceDir("personal-space", name))
+			currentRoot, err := filepath.Abs(s.resources.SourceDir("personal-space", name))
 			if err != nil || root != currentRoot {
 				return identityport.ErrPolicyFactsChanged
 			}

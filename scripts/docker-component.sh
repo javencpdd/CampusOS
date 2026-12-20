@@ -8,9 +8,9 @@ TEMPLATE_DIR="$ROOT_DIR/deploy/docker/components"
 
 validate_component() {
   case "${1:-}" in
-    infra|api|web|admin|docs) ;;
+    infra|api|web|admin|docs|plugin-ui) ;;
     *)
-      echo "component must be one of: infra, api, web, admin, docs" >&2
+      echo "component must be one of: infra, api, web, admin, docs, plugin-ui" >&2
       return 2
       ;;
   esac
@@ -31,7 +31,7 @@ init_configs() {
   mkdir -p "$CONFIG_DIR"
   chmod 0700 "$CONFIG_DIR"
   local component target
-  for component in infra api web admin docs; do
+  for component in infra api web admin docs plugin-ui; do
     target="$(component_env_file "$component")"
     if [[ ! -f "$target" ]]; then
       cp "$TEMPLATE_DIR/.env.$component.example" "$target"
@@ -93,7 +93,7 @@ ensure_network() {
 ensure_component_networks() {
   local component="$1"
   local component_env="$2"
-  if [[ "$component" == "infra" || "$component" == "api" ]]; then
+  if [[ "$component" == "infra" || "$component" == "api" || "$component" == "plugin-ui" ]]; then
     ensure_network "$(read_env_setting CAMPUSOS_BACKEND_NETWORK campusos_backend "$component_env")" internal
   fi
   if [[ "$component" != "infra" ]]; then
@@ -161,6 +161,10 @@ case "$command" in
       up)
         ensure_component_networks "$component" "$component_env"
         ensure_component_volumes "$component" "$component_env"
+        if [[ "$component" == "api" ]]; then
+          compose_component "$component" build api
+          bash "$ROOT_DIR/scripts/docker-backup-dir.sh" "campusos-api:$(read_env_setting CAMPUSOS_IMAGE_TAG 1.1.0-dev "$component_env")"
+        fi
         compose_component "$component" up -d --build --wait \
           --wait-timeout "${CAMPUSOS_DOCKER_WAIT_TIMEOUT:-300}"
         compose_component "$component" ps
@@ -177,7 +181,7 @@ case "$command" in
     esac
     ;;
   *)
-    echo "Usage: $0 init | {config|build|up|ps|logs|down} {infra|api|web|admin|docs}" >&2
+    echo "Usage: $0 init | {config|build|up|ps|logs|down} {infra|api|web|admin|docs|plugin-ui}" >&2
     exit 2
     ;;
 esac

@@ -6,10 +6,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"time"
 
 	"github.com/campusos/CampusOS/internal/operations/recovery"
+	"github.com/campusos/CampusOS/pkg/config"
 )
 
 func runRecovery(args []string, stdout, stderr io.Writer) int {
@@ -42,6 +42,20 @@ func runRecovery(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "recovery.invalid_arguments")
 		return 2
 	}
+	deployment := config.Load()
+	layout := deployment.CurrentStorageLayout()
+	if action == "apply" {
+		if e := layout.ValidateRestoreRoot(*root); e != nil {
+			fmt.Fprintln(stderr, e.Error())
+			return 1
+		}
+	}
+	if action == "review" {
+		if e := layout.ValidateRecoveryRoot(*root); e != nil {
+			fmt.Fprintln(stderr, e.Error())
+			return 1
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	var a *recovery.Archive
@@ -63,7 +77,12 @@ func runRecovery(args []string, stdout, stderr io.Writer) int {
 		result = map[string]any{"status": "extracted", "archive_sha256": a.Digest}
 	}
 	if action == "apply" || action == "status" || action == "review" {
-		pool, e := recovery.OpenPool(ctx, os.Getenv("DATABASE_DSN"))
+		dsn, targetError := deployment.Database.MaintenanceDSN()
+		if targetError != nil {
+			fmt.Fprintln(stderr, targetError)
+			return 1
+		}
+		pool, e := recovery.OpenPool(ctx, dsn)
 		if e != nil {
 			fmt.Fprintln(stderr, "recovery.database_unavailable")
 			return 1

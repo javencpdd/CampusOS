@@ -43,10 +43,10 @@ func (r *spaceOwnerPGHook) Upsert(ctx context.Context, s *Space) error {
 	}
 	return nil
 }
-func spaceOwnerPG(t *testing.T, owner string, existing bool) (*Service, *PgRepository, *pgxpool.Pool, identityport.SessionPrincipalResolver, *auth.JWTClaims) {
+func spaceOwnerPG(t *testing.T, owner string, existing bool, resourceDirs ...string) (*Service, *PgRepository, *pgxpool.Pool, identityport.SessionPrincipalResolver, *auth.JWTClaims) {
 	t.Helper()
 	ctx := context.Background()
-	s, repo, users, pool, _, _ := filesPostgres(t, owner)
+	s, repo, users, pool, _, _ := filesPostgres(t, owner, resourceDirs...)
 	if !existing {
 		if _, err := pool.Exec(ctx, "DELETE FROM user_spaces WHERE user_id=$1", owner); err != nil {
 			t.Fatal(err)

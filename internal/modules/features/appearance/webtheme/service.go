@@ -26,7 +26,8 @@ type ConfigSource interface {
 }
 
 type Service struct {
-	config ConfigSource
+	config    ConfigSource
+	resources stylepack.SourceRepository
 }
 
 type Catalog struct {
@@ -59,7 +60,11 @@ type RuntimePackage struct {
 }
 
 func NewService(source ConfigSource) *Service {
-	return &Service{config: source}
+	return NewServiceWithResourceDir(source, stylepack.ResourceDir())
+}
+
+func NewServiceWithResourceDir(source ConfigSource, resourceDir string) *Service {
+	return &Service{config: source, resources: stylepack.NewSourceRepository(resourceDir)}
 }
 
 func (s *Service) Catalog() (*Catalog, error) {
@@ -73,7 +78,7 @@ func (s *Service) Catalog() (*Catalog, error) {
 	catalog.AllowUserSwitch = boolConfig(config, "allow_user_switch", true)
 	catalog.DefaultStylePack = stringConfig(config, "default_style_pack", "")
 
-	items, err := stylepack.ListSourcePacksStrict(PluginName)
+	items, err := s.resources.ListSourcePacksStrict(PluginName)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +162,7 @@ func (s *Service) load(name string) (*stylepack.Package, error) {
 	if !themeNamePattern.MatchString(name) {
 		return nil, ErrNotFound
 	}
-	pack, validation := stylepack.LoadDirStrict(stylepack.SourceDir(PluginName, name))
+	pack, validation := stylepack.LoadDirStrict(s.resources.SourceDir(PluginName, name))
 	if !validation.Valid || pack == nil || pack.Manifest.Name != name || pack.Manifest.Target != stylepack.TargetWeb {
 		return nil, fmt.Errorf("%w: %s", ErrNotFound, strings.Join(validation.Errors, "; "))
 	}

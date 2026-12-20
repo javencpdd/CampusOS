@@ -69,7 +69,7 @@ echo "==> go tests"
 run_go="${CAMPUSOS_SKILL_RUN_GO:-auto}"
 case "$run_go" in
   true|1|yes)
-    GOCACHE="${GOCACHE:-/tmp/campusos-go-cache}" go test ./...
+    GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./...
     ;;
   false|0|no)
     echo "skipped by CAMPUSOS_SKILL_RUN_GO=$run_go"
@@ -81,7 +81,7 @@ case "$run_go" in
         echo "run focused Windows tests for the touched package, and run the full gate in Docker/WSL2/Linux"
         ;;
       *)
-        GOCACHE="${GOCACHE:-/tmp/campusos-go-cache}" go test ./...
+        GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./...
         ;;
     esac
     ;;

@@ -5,8 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"github.com/campusos/CampusOS/pkg/config"
+	"github.com/campusos/CampusOS/pkg/database"
 	"io"
-	"os"
 	"strings"
 	"time"
 	"unicode"
@@ -57,9 +58,12 @@ func runSecretInspectKey(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	dsn := strings.TrimSpace(os.Getenv("DATABASE_DSN"))
-	if dsn == "" {
-		return errors.New("DATABASE_DSN is required")
+	dsn, targetError := config.Load().Database.MaintenanceDSN()
+	if errors.Is(targetError, database.ErrExplicitTarget) {
+		return errors.New("DATABASE_DSN is required, or provide an explicit DB_* deployment target")
+	}
+	if targetError != nil {
+		return targetError
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()

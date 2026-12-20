@@ -127,10 +127,10 @@ fi
 postgres_port="$(docker port "$container" 5432/tcp | awk -F: '/127\.0\.0\.1/ {print $NF; exit}')"
 [[ "$postgres_port" =~ ^[0-9]+$ ]] || { echo "isolated PostgreSQL is not loopback-bound" >&2; exit 1; }
 
-CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$postgres_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
   DB_USER=campusos DB_NAME="$database" DB_PASSWORD="$postgres_password" \
   bash scripts/migrate.sh up >"$work_dir/migration.log"
-CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$postgres_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
   DB_USER=campusos DB_NAME="$database" DB_PASSWORD="$postgres_password" \
   bash scripts/migrate.sh check >>"$work_dir/migration.log"
 migration_count="$(docker exec -e PGPASSWORD="$postgres_password" "$container" \

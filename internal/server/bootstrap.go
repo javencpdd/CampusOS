@@ -41,31 +41,37 @@ import (
 	"github.com/campusos/CampusOS/pkg/eventbus"
 	"github.com/campusos/CampusOS/pkg/observability"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"path/filepath"
 )
 
 type infrastructureBootstrap struct {
-	restoredInstance         bool
-	releaseRecovery          func()
-	runtime                  *platformruntime.Runtime
-	modules                  *platformmodule.Registry
-	bus                      eventbus.EventBus
-	memoryBus                *eventbus.MemoryEventBus
-	cache                    cache.Cache
-	metrics                  *observability.Collector
-	database                 *pgxpool.Pool
-	databaseErr              error
-	pluginRepo               plugin.PluginRepository
-	pluginAuthorizationStore plugin.AuthorizationStore
-	pluginSecretStore        plugin.SecretStore
+	restoredInstance bool
+	releaseRecovery  func()
+	runtime          *platformruntime.Runtime
+	outbox           *reliability.Service
+	modules          *platformmodule.Registry
+	bus              eventbus.EventBus
+	memoryBus        *eventbus.MemoryEventBus
+	cache            cache.Cache
+	metrics          *observability.Collector
+	database         *pgxpool.Pool
 }
 
 func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 	if err := validateDeployment(s.cfg); err != nil {
 		return nil, err
 	}
-	pool, databaseErr := database.New(s.cfg.Database.DSN)
-	recoveryState, releaseRecovery, recoveryErr := recovery.Startup(context.Background(), pool, filepath.Dir(s.cfg.Plugin.DataDir))
+	profileName := platformruntime.ProfileName(s.cfg.Database.RuntimeProfile())
+	var pool *pgxpool.Pool
+	if profileName == platformruntime.ProfilePostgreSQL {
+		var err error
+		pool, err = database.New(s.cfg.Database.DSN)
+		if err != nil {
+			// A persistent deployment must never turn a connection failure into
+			// a new, forgetful dataset. Do not expose a DSN parse error/credential.
+			return nil, fmt.Errorf("PostgreSQL is required; check DATABASE_DSN and database availability")
+		}
+	}
+	recoveryState, releaseRecovery, recoveryErr := recovery.Startup(context.Background(), pool, s.cfg.CurrentStorageLayout().RecoveryRoot())
 	if recoveryErr != nil {
 		if pool != nil {
 			pool.Close()
@@ -89,12 +95,10 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 		}
 		s.cfg = &copyConfig
 	}
-	profileName := platformruntime.ProfileMemory
-	if databaseErr != nil {
-		log.Printf("⚠️  PostgreSQL 连接失败，业务装配将使用内存 Adapter: %v", databaseErr)
-	} else {
-		profileName = platformruntime.ProfilePostgreSQL
+	if pool != nil {
 		log.Printf("✅ PostgreSQL 基础设施连接成功")
+	} else {
+		log.Printf("已显式选择内存运行模式，业务记录仅保留到进程结束")
 	}
 	addr := s.cfg.Redis.Addr
 	host := addr
@@ -128,12 +132,10 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 		featureStore = platformfeature.NewPostgreSQLStore(pool)
 	}
 	pluginRepo := plugin.PluginRepository(plugin.NewMemoryPluginRepository())
-	marketStore := plugin.MarketStore(plugin.NewMemoryMarketStore())
 	authorizationStore := plugin.AuthorizationStore(plugin.NewMemoryAuthorizationStore())
 	secretStore := plugin.SecretStore(plugin.NewMemorySecretStore())
 	if pool != nil {
 		pluginRepo = plugin.NewPgPluginRepository(pool)
-		marketStore = plugin.NewPgMarketStore(pool)
 		authorizationStore = plugin.NewPgAuthorizationStore(pool)
 		secretStore = authorizationStore.(plugin.SecretStore)
 	}
@@ -144,7 +146,7 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 	// profile, an absent database leaves this port unavailable rather than
 	// accepting an identity into a new, forgetful registry.
 	identityStore := plugin.NewPgPluginV5IdentityStore(pool)
-	plugins := newPluginPlatformModule(s, events, features, pluginRepo, marketStore, authorizationStore, secretStore, identityStore, plugin.NewPgV5StateStore(pool))
+	plugins := newPluginPlatformModule(s, events, features, pluginRepo, authorizationStore, secretStore, identityStore, plugin.NewPgV5StateStore(pool))
 	plugins.eventStore = plugin.NewPgV5EventStore(pool)
 	identityModule := identitycore.NewModule(identitycore.Config{
 		JWT:                   s.newJWTManager(),
@@ -159,6 +161,7 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 		AdminMFAOptional:      s.cfg.Auth.AdminMFADisabled,
 		BootstrapAdminSecret:  s.cfg.Auth.BootstrapAdminSecret,
 		AdminBootstrapSecret:  s.cfg.Auth.AdminBootstrapSecret,
+		EnsureDefaultAdmin:    pool != nil && !strings.EqualFold(strings.TrimSpace(s.cfg.Deployment.Environment), "test") && recoveryState == nil,
 		RefreshBodyCompat:     s.cfg.Auth.RefreshBodyCompat,
 		CookieSecure:          s.cfg.Deployment.Environment == "production",
 	})
@@ -180,8 +183,10 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 	communityModule := communitycore.NewModule()
 	academicTermModule := academicterm.NewModule()
 	storageModule := corestorage.NewModule(corestorage.ModuleConfig{Root: corestorage.DefaultRoot, QuotaBytes: corestorage.DefaultQuotaBytes})
-	appearanceModule := appearance.NewModule(appearance.ModuleConfig{FeatureRegistry: features.Registry})
+	resourceDir := s.cfg.CurrentStorageLayout().Resources
+	appearanceModule := appearance.NewModule(appearance.ModuleConfig{FeatureRegistry: features.Registry, ResourceDir: resourceDir})
 	spaceModule := space.NewModule(space.ModuleConfig{
+		ResourceDir: resourceDir,
 		FileStorageConfig: func() space.FileStorageConfig {
 			return space.FileStorageConfigFromPluginConfig(features.Registry().Config("personal-space"))
 		},
@@ -273,7 +278,7 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 		}
 		state, found := features.Registry().Get(personaldocuments.FeatureID)
 		return found && state.Enabled && state.DesiredEnabled
-	}}, privateIndexVaultFromEnvironment())
+	}}, privateIndexVaultFromEnvironment(s.cfg.CurrentStorageLayout()))
 	mutualAidModule := mutualaid.NewModule(mutualaid.ModuleConfig{
 		Enabled: func() bool { return features.Registry() != nil && features.Registry().Enabled(mutualaid.FeatureID) },
 	})
@@ -468,15 +473,21 @@ func (s *Server) startInfrastructure() (*infrastructureBootstrap, error) {
 	if err := appRuntime.Start(context.Background()); err != nil {
 		return nil, err
 	}
+	// Start polling after every module has registered its durable consumers.
+	outbox := reliabilityModule.Service()
+	outbox.Start(context.Background())
 	s.appContext = appRuntime.AppContext()
 	s.modules = appRuntime.Registry()
 	s.bus = events.EventBus()
 	bootstrapComplete = true
-	return &infrastructureBootstrap{restoredInstance: recoveryState != nil, releaseRecovery: releaseRecovery, runtime: appRuntime, modules: appRuntime.Registry(), bus: events.EventBus(), memoryBus: events.MemoryBus(), cache: appCache, metrics: metricsCollector, database: pool, databaseErr: databaseErr, pluginRepo: pluginRepo, pluginAuthorizationStore: authorizationStore, pluginSecretStore: secretStore}, nil
+	return &infrastructureBootstrap{restoredInstance: recoveryState != nil, releaseRecovery: releaseRecovery, runtime: appRuntime, outbox: outbox, modules: appRuntime.Registry(), bus: events.EventBus(), memoryBus: events.MemoryBus(), cache: appCache, metrics: metricsCollector, database: pool}, nil
 }
 func (b *infrastructureBootstrap) Stop() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	if err := b.outbox.Stop(ctx); err != nil {
+		log.Printf("Outbox shutdown exceeded its deadline: %v", err)
+	}
 	if err := b.runtime.Stop(ctx); err != nil {
 		log.Printf("⚠️  模块停止失败: %v", err)
 	}

@@ -115,7 +115,11 @@ func (p *MemoryPreferenceStore) Set(_ context.Context, user string, kind resourc
 	return nil
 }
 func NewFacade() *Facade {
-	root := stylepack.ResourceDir()
+	return NewFacadeWithResourceDir(stylepack.ResourceDir())
+}
+
+func NewFacadeWithResourceDir(resourceDir string) *Facade {
+	root := stylepack.NewSourceRepository(resourceDir).ResourceDir()
 	catalog := resource.NewFileRepository(root, nil)
 	return &Facade{Catalog: catalog, Validator: ValidatorAdapter{}, Preferences: NewMemoryPreferenceStore(), Policy: NewCompatibilityPolicy(root)}
 }

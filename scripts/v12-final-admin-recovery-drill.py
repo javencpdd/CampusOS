@@ -165,7 +165,7 @@ def main(work):
             raw = raw.replace(value.encode(), b'[redacted]')
         return raw
     env = {key: os.environ[key] for key in ('HOME', 'PATH') if key in os.environ}
-    env.update(GOCACHE='/tmp/campusos-go-cache', GOFLAGS='-buildvcs=false', GOMAXPROCS='2', CAMPUSOS_ENV='test',
+    env.update(GOCACHE=os.environ.get('GOCACHE', str(ROOT / '.cache/go-build')), GOFLAGS='-buildvcs=false', GOMAXPROCS='2', CAMPUSOS_ENV='test',
                CAMPUSOS_SKIP_DOTENV='true', DOCKER_HOST='unix:///var/run/docker.sock', DOCKER_CONFIG=str(work / 'docker-config'))
     nonce = secrets.token_hex(12)
     container = 'campusos-final-admin-recovery-' + nonce
@@ -354,9 +354,10 @@ def main(work):
         assert scope['HostConfig']['PortBindings']['5432/tcp'][0]['HostIp'] == '127.0.0.1'
         assert all(mount['Type'] == 'tmpfs' for mount in scope['Mounts'])
         pg_port = int(run('pg-port', ['docker', 'port', container, '5432/tcp']).strip().rsplit(':', 1)[1])
-        pg = {'PSQL_MODE': 'docker', 'POSTGRES_CONTAINER': container, 'DB_NAME': DB, 'DB_USER': 'campusos', 'DB_PASSWORD': values['database']}
+        pg = {'DB_HOST': '127.0.0.1', 'DB_PORT': str(pg_port), 'PSQL_MODE': 'docker', 'POSTGRES_CONTAINER': container, 'DB_NAME': DB, 'DB_USER': 'campusos', 'DB_PASSWORD': values['database']}
         run('migrate-up', ['bash', 'scripts/migrate.sh', 'up'], pg)
-        assert sql("SELECT count(*) FROM pg_tables WHERE schemaname='public';SELECT max(version)::int FROM schema_migrations;SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace;").splitlines() == ['132', '35', '143']
+        migration_version = int(max((ROOT / 'migrations').glob('*.up.sql')).name[:6])
+        assert sql("SELECT count(*) FROM pg_tables WHERE schemaname='public';SELECT max(version)::int FROM schema_migrations;SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace;").splitlines() == ['132', str(migration_version), '143']
         sql('CREATE DATABASE ' + UNIT + ' TEMPLATE ' + DB, 'postgres')
         before = {db: schema(db, 'schema-before') for db in (DB, UNIT)}
         unit = run('core-postgres', [str(native / 'identity.test'), '-test.v', '-test.run=^TestAdminLocalRecoveryPostgreSQL$', '-test.timeout=180s'], {'CAMPUSOS_ADMIN_LOCAL_RECOVERY_TEST_DATABASE_URL': dsn(UNIT)})
@@ -488,7 +489,7 @@ def main(work):
         assert shared.sources() == frozen, 'source changed during frozen target'
         assert all(sha(ROOT / path) == digest for path, digest in binaries.items()), 'prebuilt ELF changed'
         summary = {'schema': 'campusos.final-admin-recovery/v1', 'status': 'passed', 'implementation': 'passed', 'automation': 'passed', 'target_environment': 'Linux_normal_prebuilt_cmd_server_CLI_PG16_actual_SMTP_HTTP_PTY',
-            'checks': checks, 'http_checks': http_records, 'tty_checks': tty_records, 'source_sha256': frozen, 'binary_sha256': binaries, 'scope': {'container': container, 'container_id': cid, 'owner': nonce, 'postgres_image': image, 'pg_port': pg_port, 'main_database': DB, 'unit_database': UNIT, 'migration': 35, 'tables': 132, 'foreign_keys': 143},
+            'checks': checks, 'http_checks': http_records, 'tty_checks': tty_records, 'source_sha256': frozen, 'binary_sha256': binaries, 'scope': {'container': container, 'container_id': cid, 'owner': nonce, 'postgres_image': image, 'pg_port': pg_port, 'main_database': DB, 'unit_database': UNIT, 'migration': migration_version, 'tables': 132, 'foreign_keys': 143},
             'whole_schema_sha256': {db: hashlib.sha256(value.encode()).hexdigest() for db, value in before.items()}, 'actual_SMTP_messages': smtp.metadata, 'mocked_HTTP': False, 'manufactured_positive_Tickets': False, 'User_password_reset_requires_verified_not_system_managed': True, 'windows': 'deferred_not_run', 'commit_or_push': False}
     finally:
         try:

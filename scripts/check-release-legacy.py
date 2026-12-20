@@ -37,7 +37,7 @@ def main(work):
     (work/'source-freeze.json').write_text(json.dumps(frozen,ensure_ascii=False,indent=2)+'\n')
     nonce=secrets.token_hex(12);name='campusos-release-legacy-'+nonce;password=secrets.token_hex(24)
     env={k:os.environ[k] for k in ('HOME','PATH') if k in os.environ}
-    env.update(GOCACHE='/tmp/campusos-go-cache',GOFLAGS='-buildvcs=false',DOCKER_HOST='unix:///var/run/docker.sock',DOCKER_CONFIG=str(work/'docker-config'),
+    env.update(GOCACHE=os.environ.get('GOCACHE',str(ROOT/'.cache/go-build')),GOFLAGS='-buildvcs=false',DOCKER_HOST='unix:///var/run/docker.sock',DOCKER_CONFIG=str(work/'docker-config'),
                CAMPUSOS_SKIP_DOTENV='true',PSQL_MODE='docker',POSTGRES_CONTAINER=name,DB_USER='campusos',DB_PASSWORD=password,DB_HOST='127.0.0.1',DB_PORT='5432')
     commands=[];cleanup={'errors':[]};attempted=False;cid=None;port=None
     def run(label,args):
@@ -48,6 +48,9 @@ def main(work):
         assert result.returncode==0,label+' failed; inspect owned log'
         return result.stdout.decode()
     try:
+        cli=work/'campusosctl'
+        run('cli-build',['go','build','-o',str(cli),'./cmd/campusosctl'])
+        env['CAMPUSOSCTL']=str(cli)
         image=run('image',['docker','image','inspect','postgres:16-alpine','--format={{.Id}}']).strip()
         attempted=True
         # Pass the password by environment, never via retained command arguments.
@@ -62,6 +65,7 @@ def main(work):
         assert scope['HostConfig']['PortBindings']['5432/tcp'][0]['HostIp']=='127.0.0.1'
         assert all(m['Type']=='tmpfs' for m in scope['Mounts'])
         port=int(run('pg-port',['docker','port',name,'5432/tcp']).strip().rsplit(':',1)[1])
+        env['DB_PORT']=str(port)
         assert run('version',['docker','exec',name,'psql','-U','campusos','-d','postgres','-Atc','SHOW server_version_num;']).startswith('16')
         for gate in GATES:run(gate,['make',gate])
         assert module.sources()==frozen,'source changed during retained gates'
@@ -83,7 +87,7 @@ def main(work):
         assert not cleanup['errors'] and not cleanup['credentials_persisted']
         if attempted:assert cleanup['owned_container_removed'] and cleanup['owned_port_closed']
     report={'schema':'campusos.release-legacy/v1','status':'passed','gates':GATES,'source_sha256':frozen,'commands':commands,'cleanup':cleanup,
-            'frozen_baseline':'only000001-000003; full35 checked independently','inherited_DB_DSN_context':False,'shared_database_reset':False}
+            'frozen_baseline':'only000001-000003; full current chain checked independently','inherited_DB_DSN_context':False,'shared_database_reset':False}
     (work/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps({'status':'passed','gates':len(GATES),'report':str(work/'report.json')}))
 

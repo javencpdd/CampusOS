@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/campusos/CampusOS/internal/transport/threadfeature"
 	"github.com/campusos/CampusOS/pkg/apperror"
 	"github.com/gin-gonic/gin"
 )
@@ -70,7 +71,7 @@ func TestCurrentUserPrefersNicknameForMutualAidAuthor(t *testing.T) {
 	context.Set("username", "alice_handle")
 	context.Set("nickname", "爱丽丝")
 
-	userID, displayName, ok := currentUser(context)
+	userID, displayName, ok := threadfeature.CurrentUser(context)
 	if !ok || userID != "1001" || displayName != "爱丽丝" {
 		t.Fatalf("currentUser() = (%q, %q, %t), want current nickname", userID, displayName, ok)
 	}

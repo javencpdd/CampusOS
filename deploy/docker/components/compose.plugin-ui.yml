@@ -1,0 +1,38 @@
+name: campusos-plugin-ui
+
+services:
+  plugin-ui:
+    image: campusos-plugin-ui:${CAMPUSOS_IMAGE_TAG:-1.1.0-dev}
+    build:
+      context: ../../..
+      dockerfile: deploy/docker/Dockerfile
+      target: plugin-ui
+    init: true
+    restart: unless-stopped
+    read_only: true
+    mem_limit: ${CAMPUSOS_PLUGIN_UI_MEMORY:-128m}
+    cpus: "${CAMPUSOS_PLUGIN_UI_CPUS:-0.5}"
+    pids_limit: 128
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    environment:
+      CAMPUSOS_PLUGIN_UI_UPSTREAM: http://api-backend:3004
+    ports:
+      - "${PLUGIN_UI_BIND:-127.0.0.1}:${PLUGIN_UI_PORT:-3003}:3003"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks: [backend, edge]
+
+networks:
+  backend:
+    external: true
+    name: ${CAMPUSOS_BACKEND_NETWORK:-campusos_backend}
+  edge:
+    external: true
+    name: ${CAMPUSOS_EDGE_NETWORK:-campusos_edge}

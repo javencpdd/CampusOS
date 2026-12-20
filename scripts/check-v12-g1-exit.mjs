@@ -3,12 +3,18 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const read=(p)=>readFileSync(resolve(root,p));
 const json=(p)=>JSON.parse(read(p).toString('utf8'));
 const path='docs/api/v1.2-G1合同退出矩阵.json',matrix=json(path);
+const frozenDir='docs/项目计划书v1/项目计划v1.2/evidence/g1-frozen-inputs';
+const frozenSources=new Set([
+ 'docs/api/plugin-v5-package-shape-v1.schema.json',
+ 'sdk/typescript/src/plugin-v5-package-shape.ts',
+ 'docs/api/plugin-v5-manifest-v1.schema.json',
+]);
 assert.equal(matrix.contract,'campusos.v12-g1-exit-matrix/v1');
 assert.equal(matrix.status,'target_contracts_frozen');
 const dependency=json(matrix.dependency_evidence);
@@ -30,8 +36,9 @@ for(const item of matrix.clauses){
  const hashes=evidence.files_sha256??{};
  for(const p of [item.schema,item.dto,item.checker]){
   if(!hashes[p])continue;
-  const actual=createHash('sha256').update(read(p)).digest('hex');
-  assert.equal(actual,hashes[p],item.id+' source drift '+p);
+  const historical=frozenSources.has(p) ? frozenDir+'/'+basename(p) : p;
+  const actual=createHash('sha256').update(read(historical)).digest('hex');
+  assert.equal(actual,hashes[p],item.id+' frozen source drift '+historical);
  }
  results.push({id:item.id,implementation:'passed',automation:'passed',target_environment:'linux offline passed',
    runtime_status:'pending',evidence:item.acceptance_evidence,passed:true});

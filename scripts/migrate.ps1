@@ -8,62 +8,66 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-if ($env:CAMPUSOS_SKIP_DOTENV -ne "true" -and (Test-Path ".env")) {
-    Get-Content ".env" | ForEach-Object {
-        $line = $_.Trim()
-        if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
-            $parts = $line.Split("=", 2)
-            [Environment]::SetEnvironmentVariable($parts[0].Trim(), $parts[1].Trim(), "Process")
+function Read-DatabaseEnvironment {
+    $repoRoot = Split-Path -Parent $PSScriptRoot
+    $isNativeWindows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
+    $binaryName = if ($isNativeWindows) { "campusosctl.exe" } else { "campusosctl" }
+    $ctl = if ($env:CAMPUSOSCTL) { $env:CAMPUSOSCTL } else { Join-Path (Join-Path $repoRoot "bin") $binaryName }
+    $scratch = Join-Path ([IO.Path]::GetTempPath()) ("campusos-migrate-" + [guid]::NewGuid().ToString("N"))
+    New-Item -Path $scratch -ItemType Directory | Out-Null
+    try {
+        $protocol = $null
+        if (Test-Path -LiteralPath $ctl -PathType Leaf) {
+            $protocol = & $ctl database protocol
+            if ($LASTEXITCODE -ne 0) { $protocol = $null }
         }
+        if ($protocol -ne "campusos.database-environment/v1") {
+            if ($env:CAMPUSOSCTL -or -not (Get-Command go -ErrorAction SilentlyContinue)) {
+                throw "Current campusosctl required. Build ./cmd/campusosctl or set CAMPUSOSCTL."
+            }
+            $ctl = Join-Path $scratch $binaryName
+            Push-Location -LiteralPath $repoRoot
+            try {
+                & go build -o $ctl ./cmd/campusosctl
+                if ($LASTEXITCODE -ne 0) { throw "Could not build the maintenance CLI." }
+            }
+            finally {
+                Pop-Location
+            }
+            $protocol = & $ctl database protocol
+            if ($LASTEXITCODE -ne 0 -or $protocol -ne "campusos.database-environment/v1") {
+                throw "Rebuild the current campusosctl before running migrations."
+            }
+        }
+        $path = Join-Path $scratch "environment"
+        & $ctl database environment --file $path --client psql
+        if ($LASTEXITCODE -ne 0) { throw "Database target could not be resolved." }
+        $utf8 = [Text.UTF8Encoding]::new($false, $true)
+        $fields = $utf8.GetString([IO.File]::ReadAllBytes($path)).Split([char]0)
+        if ($fields.Length % 2 -ne 1 -or $fields[-1] -ne "") {
+            throw "Malformed private database environment."
+        }
+        $values = @{}
+        for ($i = 0; $i -lt $fields.Length - 1; $i += 2) {
+            if ($fields[$i] -cnotmatch '^[A-Z_][A-Z0-9_]*$' -or $values.ContainsKey($fields[$i])) {
+                throw "Malformed private database environment."
+            }
+            $values[$fields[$i]] = $fields[$i + 1]
+        }
+        return $values
+    }
+    finally {
+        Remove-Item -LiteralPath $scratch -Recurse -Force
     }
 }
 
-$MigrationsDir = if ($env:MIGRATIONS_DIR) { $env:MIGRATIONS_DIR } else { "migrations" }
-$DbHost = if ($env:DB_HOST) { $env:DB_HOST } else { "localhost" }
-$DbPort = if ($env:DB_PORT) { $env:DB_PORT } elseif ($env:POSTGRES_PORT) { $env:POSTGRES_PORT } else { "5432" }
-$DbUser = if ($env:DB_USER) { $env:DB_USER } else { "campusos" }
-$DbName = if ($env:DB_NAME) { $env:DB_NAME } else { "campusos" }
-$DbPassword = if ($env:DB_PASSWORD) { $env:DB_PASSWORD } elseif ($env:POSTGRES_PASSWORD) { $env:POSTGRES_PASSWORD } else { "campusos_dev" }
-$PostgresContainer = if ($env:POSTGRES_CONTAINER) { $env:POSTGRES_CONTAINER } else { "campusos-postgres" }
-$PsqlMode = if ($env:PSQL_MODE) { $env:PSQL_MODE } else { "auto" }
+$databaseEnv = Read-DatabaseEnvironment
+$MigrationsDir = $databaseEnv["MIGRATIONS_DIR"]
+$DbName = $databaseEnv["PGDATABASE"]
+$PostgresContainer = $databaseEnv["POSTGRES_CONTAINER"]
+$script:SelectedPsqlMode = $databaseEnv["PSQL_MODE"]
 $script:LockOwner = "$($env:COMPUTERNAME):$PID"
 $script:LockHeld = $false
-
-function Test-DockerContainerAvailable {
-    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-        return $false
-    }
-    $names = & docker ps --format "{{.Names}}" 2>$null
-    return ($LASTEXITCODE -eq 0 -and $names -contains $PostgresContainer)
-}
-
-function Select-PsqlMode {
-    switch ($PsqlMode) {
-        "host" {
-            if (-not (Get-Command psql -ErrorAction SilentlyContinue)) {
-                throw "psql not found on host. Install postgresql-client or use PSQL_MODE=docker."
-            }
-            return "host"
-        }
-        "docker" {
-            if (-not (Test-DockerContainerAvailable)) {
-                throw "docker postgres container '$PostgresContainer' is not running."
-            }
-            return "docker"
-        }
-        "auto" {
-            if (Get-Command psql -ErrorAction SilentlyContinue) {
-                return "host"
-            }
-            if (Test-DockerContainerAvailable) {
-                Write-Host "==> host psql not found; using docker exec $PostgresContainer psql"
-                return "docker"
-            }
-            throw "psql is unavailable and PostgreSQL container '$PostgresContainer' is not running."
-        }
-        default { throw "invalid PSQL_MODE '$PsqlMode' (expected auto, host, or docker)." }
-    }
-}
 
 function Split-PsqlArgs {
     param([string[]]$PsqlArgs)
@@ -85,33 +89,27 @@ function Split-PsqlArgs {
     [PSCustomObject]@{ Args = $argsList.ToArray(); File = $file }
 }
 
-$script:SelectedPsqlMode = Select-PsqlMode
-
 function Invoke-Psql {
     param([string[]]$PsqlArgs)
 
     if ($script:SelectedPsqlMode -eq "host") {
-        $oldPassword = $env:PGPASSWORD
-        $env:PGPASSWORD = $DbPassword
-        try {
-            & psql -h $DbHost -p $DbPort -U $DbUser -d $DbName -v ON_ERROR_STOP=1 @PsqlArgs
-            if ($LASTEXITCODE -ne 0) { throw "psql exited with code $LASTEXITCODE" }
-        }
-        finally {
-            $env:PGPASSWORD = $oldPassword
-        }
+        & psql -X --dbname $databaseEnv["CAMPUSOS_PG_CLIENT_DSN"] -v ON_ERROR_STOP=1 @PsqlArgs
+        if ($LASTEXITCODE -ne 0) { throw "psql exited with code $LASTEXITCODE" }
         return
     }
 
     $parsed = Split-PsqlArgs -PsqlArgs $PsqlArgs
     $dockerArgs = @(
-        "exec", "-i", "-e", "PGPASSWORD=$DbPassword", $PostgresContainer,
-        "psql", "-U", $DbUser, "-d", $DbName, "-v", "ON_ERROR_STOP=1"
+        "exec", "-i", "-e", "PGPASSWORD", $PostgresContainer,
+        "psql", "-X", "--dbname", $databaseEnv["CAMPUSOS_PG_CONTAINER_DSN"], "-v", "ON_ERROR_STOP=1"
     ) + $parsed.Args
 
     if ($parsed.File) {
         if (-not (Test-Path -LiteralPath $parsed.File)) { throw "SQL file not found: $($parsed.File)" }
-        Get-Content -Raw -LiteralPath $parsed.File | & docker @dockerArgs
+        # Windows PowerShell can otherwise decode with the ANSI code page and
+        # encode piped native stdin as ASCII, corrupting non-ASCII SQL values.
+        $OutputEncoding = [Text.UTF8Encoding]::new($false, $true)
+        Get-Content -Raw -Encoding UTF8 -LiteralPath $parsed.File | & docker @dockerArgs
     }
     else {
         & docker @dockerArgs
@@ -295,20 +293,34 @@ function Reset-Database {
     Invoke-Up
 }
 
-switch ($Action) {
-    "up" { Invoke-Up }
-    "down" { Invoke-Down }
-    "reset" { Reset-Database }
-    "status" {
-        Ensure-MigrationMetadata
-        Test-AppliedChecksums
-        Write-Host "==> schema_migrations"
-        Invoke-Psql @("-c", "SELECT version,name,left(checksum,12) AS checksum,execution_ms,executor,applied_at FROM public.schema_migrations ORDER BY version;")
+$priorEnvironment = @{}
+try {
+    foreach ($key in $databaseEnv.Keys) {
+        $priorEnvironment[$key] = [Environment]::GetEnvironmentVariable($key, "Process")
+        $value = $databaseEnv[$key]
+        if ($key.StartsWith("PG") -and $value -eq "") { $value = $null }
+        [Environment]::SetEnvironmentVariable($key, $value, "Process")
     }
-    "check" {
-        Assert-MigrationFiles
-        Ensure-MigrationMetadata
-        Test-AppliedChecksums
-        Write-Host "migration files and recorded checksums are valid."
+    switch ($Action) {
+        "up" { Invoke-Up }
+        "down" { Invoke-Down }
+        "reset" { Reset-Database }
+        "status" {
+            Ensure-MigrationMetadata
+            Test-AppliedChecksums
+            Write-Host "==> schema_migrations"
+            Invoke-Psql @("-c", "SELECT version,name,left(checksum,12) AS checksum,execution_ms,executor,applied_at FROM public.schema_migrations ORDER BY version;")
+        }
+        "check" {
+            Assert-MigrationFiles
+            Ensure-MigrationMetadata
+            Test-AppliedChecksums
+            Write-Host "migration files and recorded checksums are valid."
+        }
+    }
+}
+finally {
+    foreach ($key in $priorEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($key, $priorEnvironment[$key], "Process")
     }
 }

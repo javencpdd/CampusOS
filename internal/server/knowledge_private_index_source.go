@@ -9,6 +9,7 @@ import (
 	identityport "github.com/campusos/CampusOS/internal/modules/core/identity/port"
 	"github.com/campusos/CampusOS/internal/modules/features/knowledge"
 	"github.com/campusos/CampusOS/internal/modules/features/personaldocuments"
+	"github.com/campusos/CampusOS/pkg/storagepaths"
 	"github.com/jackc/pgx/v5"
 	"os"
 	"path/filepath"
@@ -178,7 +179,7 @@ func mapPrivateSourceError(e error) error {
 	}
 	return knowledge.ErrPrivateUnavailable
 }
-func privateIndexVaultFromEnvironment() *knowledge.PrivateVault {
+func privateIndexVaultFromEnvironment(layouts ...storagepaths.Layout) *knowledge.PrivateVault {
 	path := os.Getenv("KNOWLEDGE_PRIVATE_KEY_DIR")
 	if path == "" {
 		return nil
@@ -188,11 +189,14 @@ func privateIndexVaultFromEnvironment() *knowledge.PrivateVault {
 		return nil
 	}
 	excluded := []string{filepath.Join(wd, "data"), filepath.Join(wd, "backups"), filepath.Join(wd, "modules"), filepath.Join(wd, "migrations")}
-	for _, name := range []string{"PLUGINS_DIR", "PLUGIN_DATA_DIR", "MODULES_DIR", "MODULE_DATA_DIR", "RESOURCE_DIR"} {
-		if value := os.Getenv(name); value != "" {
-			excluded = append(excluded, value)
-		}
+	layout := storagepaths.FromEnvironment()
+	if len(layouts) > 0 {
+		layout = layouts[0]
 	}
+	for _, source := range layout.Sources() {
+		excluded = append(excluded, source.Path)
+	}
+	excluded = append(excluded, layout.DatabaseBackups)
 	v, e := knowledge.NewPrivateVault(path, excluded...)
 	if e != nil {
 		return nil

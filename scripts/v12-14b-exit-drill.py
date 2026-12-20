@@ -15,13 +15,14 @@ def sources():
  return {n:sha(REPO/n) for n in sorted(names) if n and (REPO/n).is_file() and not n.endswith('.md') and not n.startswith('docs/项目计划书v1/项目计划v1.2/evidence/')}
 def norm(s):return '\n'.join(x for x in s.splitlines() if not x.startswith(('\\restrict ','\\unrestrict ')))
 def main(work):
+ migration_version=int(max((REPO/'migrations').glob('*.up.sql')).name[:6])
  assert os.uname().sysname=='Linux' and work.is_relative_to(REPO/'.cache/v12-14b-exit') and sha(PRIOR)==PRIOR_SHA
  work.mkdir(parents=True,exist_ok=False);work.chmod(0o700)
  for name in ['native','runtime','keys']:(work/name).mkdir(mode=0o700)
  shutil.copytree(REPO/'web/dist',work/'web-dist')
  web_build={str(p.relative_to(REPO)):sha(p) for p in (work/'web-dist').rglob('*') if p.is_file()}
  frozen=sources();(work/'source-freeze.json').write_text(json.dumps(frozen,ensure_ascii=False,indent=2)+'\n')
- env={k:os.environ[k] for k in ['PATH','HOME'] if k in os.environ};env.update(GOCACHE=str(REPO/'.cache/v12-g0/go-cache'),GOMAXPROCS='2',GOTOOLCHAIN='auto',GOFLAGS='-buildvcs=false',CAMPUSOS_SKIP_DOTENV='true',CAMPUSOS_ENV='test',TMPDIR='/tmp')
+ env={k:os.environ[k] for k in ['PATH','HOME'] if k in os.environ};env.update(GOCACHE=os.environ.get('GOCACHE',str(REPO/'.cache/go-build')),GOMAXPROCS='2',GOTOOLCHAIN='auto',GOFLAGS='-buildvcs=false',CAMPUSOS_SKIP_DOTENV='true',CAMPUSOS_ENV='test',TMPDIR='/tmp')
  (work/'docker-config').mkdir(mode=0o700)
  env.update(DOCKER_HOST='unix:///var/run/docker.sock',DOCKER_CONFIG=str(work/'docker-config'))
  name='campusos-v14b-private-'+secrets.token_hex(6);password=secrets.token_hex(24);commands=[];started=False;port=None;report=None
@@ -37,16 +38,18 @@ def main(work):
   run('build-ai',['go','test','-race','-c','-o',str(work/'native/ai.test'),'./internal/modules/features/ai'])
   run('build-knowledge',['go','test','-race','-c','-o',str(work/'native/knowledge.test'),'./internal/modules/features/knowledge'])
   run('build-production-server',['go','build','-o',str(work/'native/server'),'./cmd/server'])
+  run('build-cli',['go','build','-o',str(work/'native/campusosctl'),'./cmd/campusosctl'])
+  env['CAMPUSOSCTL']=str(work/'native/campusosctl')
   binaries={str(p.relative_to(REPO)):sha(p) for p in (work/'native').iterdir()}
-  run('pg-start',['docker','run','--rm','--pull=never','-d','--name',name,'--tmpfs','/var/lib/postgresql/data:rw,size=768m','-e','POSTGRES_USER=campusos','-e','POSTGRES_DB='+DATABASE,'-e','POSTGRES_PASSWORD','-p','127.0.0.1::5432','postgres:16-alpine'],{'POSTGRES_PASSWORD':password});started=True
+  run('pg-start',['docker','run','--rm','--pull=never','-d','--name',name,'--label','campusos.final-ai.owner='+name,'--tmpfs','/var/lib/postgresql/data:rw,size=768m','-e','POSTGRES_USER=campusos','-e','POSTGRES_DB='+DATABASE,'-e','POSTGRES_PASSWORD','-p','127.0.0.1::5432','postgres:16-alpine'],{'POSTGRES_PASSWORD':password});started=True
   for _ in range(120):
-   if subprocess.run(['docker','exec',name,'pg_isready','-h','127.0.0.1','-U','campusos','-d',DATABASE],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
+   if subprocess.run(['docker','exec',name,'pg_isready','-h','127.0.0.1','-U','campusos','-d',DATABASE],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
    time.sleep(.25)
   else:raise AssertionError('owned PG deadline')
   port=int(run('pg-port',['docker','port',name,'5432/tcp']).strip().rsplit(':',1)[1])
   pg={'PSQL_MODE':'docker','POSTGRES_CONTAINER':name,'DB_USER':'campusos','DB_NAME':DATABASE,'DB_PASSWORD':password,'DB_HOST':'127.0.0.1','DB_PORT':str(port)}
   run('migrate-up',['bash','scripts/migrate.sh','up'],pg);run('migrate-check',['bash','scripts/migrate.sh','check'],pg);run('migrate-status',['bash','scripts/migrate.sh','status'],pg);run('database-entry',['bash','scripts/database-check.sh','all'],pg)
-  assert sql(DATABASE,"SELECT count(*) FROM pg_tables WHERE schemaname='public';SELECT max(version)::int FROM schema_migrations;SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace").splitlines()==['132','35','143']
+  assert sql(DATABASE,"SELECT count(*) FROM pg_tables WHERE schemaname='public';SELECT max(version)::int FROM schema_migrations;SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace").splitlines()==['132',str(migration_version),'143']
   dump=['docker','exec',name,'pg_dump','-U','campusos','-d',DATABASE,'--schema-only','--no-owner','--no-privileges'];before=run('schema-before',dump)
   unitDB='campusos_v12_14a_private_rag_unit';sql('postgres','CREATE DATABASE '+unitDB+' TEMPLATE '+DATABASE)
   privateDB='campusos_v12_13_private_rag_unit';sql('postgres','CREATE DATABASE '+privateDB+' TEMPLATE '+DATABASE)
@@ -58,15 +61,16 @@ def main(work):
   proof=json.loads((work/'runtime/rag-proof.json').read_text());assert proof['status']=='passed' and proof['check_count']==len(proof['checks'])>=11 and proof['actual_PG_Identity'] and proof['actual_production_modules'] and proof['actual_router'] and proof['normal_resident_private_indexer'] and proof['only_explicitly_approved_private_source_outbound'] and proof['external_plugins']==0 and proof['remote_model_calls']==proof['model_http_requests']
   run('database-exit',['bash','scripts/database-check.sh','all'],pg);after=run('schema-after',dump);assert norm(before)==norm(after),'whole Schema changed'
   assert sources()==frozen,'source changed during frozen target';assert all(sha(REPO/p)==h for p,h in (binaries|web_build).items())
-  report=dict(web_build_sha256=web_build,schema='campusos.v12-14b-managed-rag-target/v1',status='passed',stage='V12-14b',stage_status='in_progress_until_joint_seal',implementation='passed',automation='passed',target_environment='linux_production_modules_router_PG_Identity_shared_egress_remote_TLS_protocol_peer_and_real_built_Web',proof=proof,source_sha256=frozen,binary_sha256=binaries,dependency={str(PRIOR.relative_to(REPO)):PRIOR_SHA},schema_before_after_sha256=hashlib.sha256(norm(after).encode()).hexdigest(),public_tables=132,foreign_keys=143,migration_version=35,new_migrations=[],windows='deferred_by_user_not_run',commit_or_push=False,scope_limits=['single exact owner-selected private source; current-User public answer or private explicit one-use chat approval','index consent never grants model outbound; unsupported model-assisted steps denied','owned deterministic remote TLS peer tests protocol and security, not real model quality','buffered plain text/host citations; model cannot execute tools, choose endpoints or widen resource scope'])
+  report=dict(web_build_sha256=web_build,schema='campusos.v12-14b-managed-rag-target/v1',status='passed',stage='V12-14b',stage_status='in_progress_until_joint_seal',implementation='passed',automation='passed',target_environment='linux_production_modules_router_PG_Identity_shared_egress_remote_TLS_protocol_peer_and_real_built_Web',proof=proof,source_sha256=frozen,binary_sha256=binaries,dependency={str(PRIOR.relative_to(REPO)):PRIOR_SHA},schema_before_after_sha256=hashlib.sha256(norm(after).encode()).hexdigest(),public_tables=132,foreign_keys=143,migration_version=migration_version,new_migrations=[],windows='deferred_by_user_not_run',commit_or_push=False,scope_limits=['single exact owner-selected private source; current-User public answer or private explicit one-use chat approval','index consent never grants model outbound; unsupported model-assisted steps denied','owned deterministic remote TLS peer tests protocol and security, not real model quality','buffered plain text/host citations; model cannot execute tools, choose endpoints or widen resource scope'])
  finally:
   cleanup={'postgres_started':started,'errors':[],'credentials_persisted':False}
   if started:
+   assert run('pg-owner',['docker','inspect',name,'--format','{{index .Config.Labels "campusos.final-ai.owner"}}']).strip()==name
    for label,args in [('pg-server',['docker','logs',name]),('pg-stop',['docker','stop',name])]:
     try:run(label,args)
     except Exception as e:cleanup['errors'].append(str(e))
    for _ in range(30):
-    inspect=subprocess.run(['docker','inspect',name],stdout=subprocess.PIPE,stderr=subprocess.PIPE);healthy=subprocess.run(['docker','info','--format','{{.ServerVersion}}'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+    inspect=subprocess.run(['docker','inspect',name],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE);healthy=subprocess.run(['docker','info','--format','{{.ServerVersion}}'],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
     cleanup.update(docker_daemon_healthy=healthy,container_removed=healthy and inspect.returncode==1 and b'no such object' in inspect.stderr.lower())
     with socket.socket() as s:s.settimeout(.25);cleanup['loopback_port_closed']=port is not None and s.connect_ex(('127.0.0.1',port))!=0
     if cleanup['container_removed'] and cleanup['loopback_port_closed']:break

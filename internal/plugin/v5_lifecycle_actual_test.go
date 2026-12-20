@@ -417,7 +417,8 @@ func TestV5LifecycleActualPostgres(t *testing.T) {
 					}
 					checkCall(t, a, owner, "global-a", "owner-"+owner+"-a")
 				}
-				deny(t, b, "", "purge_release", plugin.ErrV5Conflict)
+				// Only the global current or desired release requires executable bytes.
+				deny(t, a, "", "purge_release", plugin.ErrV5Conflict)
 			})
 			if t.Failed() {
 				return

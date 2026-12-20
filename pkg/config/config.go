@@ -5,13 +5,17 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/campusos/CampusOS/pkg/database"
 )
 
 type Config struct {
+	Managed       ManagedConfig `json:"-"`
 	Server        ServerConfig
 	HostAPI       HostAPIConfig
 	Observability ObservabilityConfig
 	Database      DatabaseConfig
+	Storage       StorageConfig
 	Redis         RedisConfig
 	NATS          NATSConfig
 	JWT           JWTConfig
@@ -40,7 +44,29 @@ type ObservabilityConfig struct {
 }
 
 type DatabaseConfig struct {
-	DSN string
+	ConnectionError error `json:"-"`
+	ExplicitTarget  bool  `json:"-"`
+	Profile         string
+	DSN             string
+	BackupDirectory string
+}
+
+// StorageConfig contains deployment-owned paths, not per-user preferences.
+// The embedded module catalog and retained legacy data remain separate roots.
+type StorageConfig struct {
+	ResourceDir   string
+	PluginsDir    string
+	ModulesDir    string
+	ModuleDataDir string
+}
+
+// RuntimeProfile has a persistent default, including for programmatic Config
+// values. Memory storage must be selected explicitly for development or tests.
+func (c DatabaseConfig) RuntimeProfile() string {
+	if name := strings.ToLower(strings.TrimSpace(c.Profile)); name != "" {
+		return name
+	}
+	return "postgresql"
 }
 
 type RedisConfig struct {
@@ -78,9 +104,9 @@ type AuthConfig struct {
 	MFAIssuer                    string
 }
 
-// EmailConfig contains process-only email delivery settings. It is never
-// returned by an HTTP endpoint; the Admin surface exposes only provider health
-// and a redacted generic delivery error.
+// EmailConfig contains process-owned email delivery settings. The runtime
+// editor exposes an explicit ordinary-field catalog; SMTPPassword is never
+// returned over HTTP. Delivery health and failures remain redacted.
 type EmailConfig struct {
 	Provider     string
 	SMTPHost     string
@@ -93,12 +119,15 @@ type EmailConfig struct {
 }
 
 type PluginConfig struct {
-	DataDir          string
-	WasmImage        string
-	ContainerEnabled bool
-	UIListen         string
-	UIOrigin         string
-	UIParents        []string
+	CompanionToolsDir string
+	WebProxyProfiles  string
+	WebProxyProfile   string
+	DataDir           string
+	WasmImage         string
+	ContainerEnabled  bool
+	UIListen          string
+	UIOrigin          string
+	UIParents         []string
 }
 
 // DeploymentConfig makes local-provider safety explicit. v0.9 supports one
@@ -135,15 +164,47 @@ type WebhookConfig struct {
 }
 
 func Load() *Config {
-	fileEnv := loadDotEnv(".env")
+	return LoadDeployment(ReadDeploymentEnvironment(os.Getenv("CAMPUSOS_SKIP_DOTENV") == "true"))
+}
+
+func LoadDeployment(deployment DeploymentEnvironment) *Config {
+	managed := ManagedConfig{Path: strings.TrimSpace(os.Getenv("CAMPUSOS_MANAGED_ENV_FILE")), Values: map[string]string{}}
+	var overrides map[string]string
+	if managed.Path != "" {
+		doc, err := ReadRuntimeDocument(managed.Path)
+		managed.Error = err
+		if err == nil {
+			overrides = doc.Values
+		}
+	}
+	known := map[string]bool{}
+	for _, f := range RuntimeFields() {
+		known[f.Key] = true
+	}
 	get := func(key, fallback string) string {
-		return getEnvWithFile(fileEnv, key, fallback)
+		v := deployment.Value(key, fallback)
+		if override, ok := overrides[key]; ok {
+			v = override
+		}
+		if known[key] {
+			managed.Values[key] = v
+		}
+		return v
 	}
 	getInt := func(key string, fallback int) int {
-		return getEnvIntWithFile(fileEnv, key, fallback)
+		if n, err := strconv.Atoi(get(key, strconv.Itoa(fallback))); err == nil {
+			return n
+		}
+		return fallback
 	}
 	getBool := func(key string, fallback bool) bool {
-		return getEnvBoolWithFile(fileEnv, key, fallback)
+		switch strings.ToLower(strings.TrimSpace(get(key, strconv.FormatBool(fallback)))) {
+		case "1", "true", "yes", "on":
+			return true
+		case "0", "false", "no", "off":
+			return false
+		}
+		return fallback
 	}
 	environment := strings.ToLower(strings.TrimSpace(get("CAMPUSOS_ENV", "development")))
 	mfaActiveKeyID := ""
@@ -153,7 +214,12 @@ func Load() *Config {
 		mfaKeyRing = "development-v1:campusos-development-mfa-encryption-key-change-before-production"
 	}
 
-	return &Config{
+	connection, connectionError := database.ResolveConnection(get)
+	dsn := connection.DSN
+	if connectionError != nil {
+		dsn = "invalid-database-configuration"
+	}
+	cfg := &Config{
 		Server: ServerConfig{
 			Host: get("SERVER_HOST", "0.0.0.0"),
 			Port: get("SERVER_PORT", "8080"),
@@ -168,7 +234,17 @@ func Load() *Config {
 			PrometheusPath:    strings.TrimSpace(get("OBSERVABILITY_PROMETHEUS_PATH", "/metrics")),
 		},
 		Database: DatabaseConfig{
-			DSN: get("DATABASE_DSN", "postgres://campusos:campusos_dev@localhost:5432/campusos?sslmode=disable"),
+			Profile:         strings.ToLower(strings.TrimSpace(get("CAMPUSOS_DATABASE_PROFILE", "postgresql"))),
+			DSN:             dsn,
+			ConnectionError: connectionError,
+			ExplicitTarget:  get("DATABASE_DSN", "") != "" || get("DB_HOST", "") != "" || get("DB_PORT", "") != "" || get("DB_NAME", "") != "",
+			BackupDirectory: get("CAMPUSOS_DATABASE_BACKUP_DIR", "backups/database"),
+		},
+		Storage: StorageConfig{
+			ResourceDir:   get("RESOURCE_DIR", "data/resources"),
+			PluginsDir:    get("PLUGINS_DIR", "data/plugins"),
+			ModulesDir:    get("MODULES_DIR", "modules"),
+			ModuleDataDir: get("MODULE_DATA_DIR", "data/module_data"),
 		},
 		Redis: RedisConfig{
 			Addr:     get("REDIS_ADDR", "localhost:6379"),
@@ -211,12 +287,15 @@ func Load() *Config {
 			SMTPStartTLS: getBool("EMAIL_SMTP_STARTTLS", true),
 		},
 		Plugin: PluginConfig{
-			DataDir:          get("PLUGIN_DATA_DIR", "data/plugin_data"),
-			WasmImage:        strings.TrimSpace(get("CAMPUSOS_PLUGIN_WASM_IMAGE", "")),
-			ContainerEnabled: getBool("CAMPUSOS_PLUGIN_CONTAINER_ENABLED", false),
-			UIListen:         strings.TrimSpace(get("CAMPUSOS_PLUGIN_UI_LISTEN", "")),
-			UIOrigin:         strings.TrimSpace(get("CAMPUSOS_PLUGIN_UI_ORIGIN", "")),
-			UIParents:        strings.Fields(get("CAMPUSOS_PLUGIN_UI_PARENTS", "")),
+			CompanionToolsDir: get("CAMPUSOS_WEB_COMPANION_TOOLS_DIR", ".campusos/tools/web-companion"),
+			WebProxyProfiles:  get("CAMPUSOS_PLUGIN_WEB_PROXY_PROFILES", ""),
+			WebProxyProfile:   get("CAMPUSOS_PLUGIN_WEB_PROXY_PROFILE", ""),
+			DataDir:           get("PLUGIN_DATA_DIR", "data/plugin_data"),
+			WasmImage:         strings.TrimSpace(get("CAMPUSOS_PLUGIN_WASM_IMAGE", "")),
+			ContainerEnabled:  getBool("CAMPUSOS_PLUGIN_CONTAINER_ENABLED", false),
+			UIListen:          strings.TrimSpace(get("CAMPUSOS_PLUGIN_UI_LISTEN", "")),
+			UIOrigin:          strings.TrimSpace(get("CAMPUSOS_PLUGIN_UI_ORIGIN", "")),
+			UIParents:         strings.Fields(get("CAMPUSOS_PLUGIN_UI_PARENTS", "")),
 		},
 		Deployment: DeploymentConfig{
 			InstanceMode: strings.ToLower(get("CAMPUSOS_INSTANCE_MODE", "single")),
@@ -245,6 +324,8 @@ func Load() *Config {
 			AllowPrivateNetwork: getBool("WEBHOOK_ALLOW_PRIVATE_NETWORK", false),
 		},
 	}
+	cfg.Managed = managed
+	return cfg
 }
 
 func splitCSV(value string) []string {

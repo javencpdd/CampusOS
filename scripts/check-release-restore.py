@@ -23,6 +23,8 @@ import time
 import urllib.error
 import urllib.request
 
+from release_restore_docker import write_owned_restore_psql
+
 ROOT = Path(__file__).resolve().parent.parent
 OWNED = ROOT / '.cache/release-restore'
 PROFILE = ROOT / 'scripts/release-restore-profile.json'
@@ -337,15 +339,17 @@ def main(work, backend='native', browser=False):
             run('migration-check-' + db, ['bash', 'scripts/migrate.sh', 'check'], pg_env(db))
             run('schema-contract-' + db, ['bash', 'scripts/database-check.sh', 'all'], pg_env(db))
         counts = sql('schema-counts', SEED, "SELECT count(*) FROM schema_migrations; SELECT count(*) FROM pg_tables WHERE schemaname='public'; SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace;")
-        if counts.splitlines() != ['35', '132', '143']:
-            raise RuntimeError('current release requires reviewed35/132/143')
+        migration_count = len(list((ROOT / 'migrations').glob('*.up.sql')))
+        if counts.splitlines() != [str(migration_count), '132', '143']:
+            raise RuntimeError('current schema must match the migration chain, 132 tables and 143 foreign keys')
         before_schema = schema('schema-source', SEED)
         reference = 'campusos_release_restore_schema_reference'
         sql('schema-reference-create', 'postgres', 'CREATE DATABASE ' + reference + ';')
         sql('schema-reference-load', reference, before_schema)
         reference_schema = schema('schema-roundtrip-reference', reference)
-        checks.append('owned pinned PG16/loopback/tmpfs; current35/132/143 and full independent Schema roundtrip reference')
-        shutil.copytree(ROOT / 'migrations', source / 'migrations')
+        checks.append(f'owned pinned PG16/loopback/tmpfs; {migration_count} migrations/132 tables/143 FK and full independent Schema roundtrip reference')
+        for folder in ('migrations', 'modules'):
+            shutil.copytree(ROOT / folder, source / folder)
         if browser:
             names = subprocess.check_output(['git', 'ls-files', '-z', 'data/resources'], cwd=ROOT).decode().split('\0')
             for filename in names:
@@ -419,21 +423,14 @@ def main(work, backend='native', browser=False):
         checks.append('official v3 backup/private0600/strict verify/extract/exact files/no deployment keys; corrupt tail rejected')
         sql('post-backup-revocation', SEED, "UPDATE users SET auth_version=auth_version+1; UPDATE integration_credentials SET status='revoked';")
         shim = work / 'shims/psql'
-        shim.write_text('''#!/usr/bin/env python3
-import os,pathlib,subprocess,sys
-args=sys.argv[1:];data=None
-if '-f' in args:
- i=args.index('-f');data=pathlib.Path(args[i+1]).read_bytes();del args[i:i+2]
-if os.environ.get('PGDATABASE')!='campusos_v12_08b_backup_restored':raise SystemExit('owned restored database required')
-raise SystemExit(subprocess.run(['docker','exec','-i',os.environ['POSTGRES_CONTAINER'],'psql','-U','campusos','-d',os.environ['PGDATABASE']]+args,input=data).returncode)
-''')
-        shim.chmod(0o700)
+        write_owned_restore_psql(shim, docker_config=env['DOCKER_CONFIG'], image=image['id'],
+                                 database=TARGET, port=pg_port, ownership=LABEL + '=' + nonce)
         cli_env = pg_env(TARGET) | {'DATABASE_DSN': dsn(TARGET), 'PATH': str(work / 'shims') + ':' + env['PATH'],
                                   'CAMPUSOS_RECOVERY_DATA_ROOT': str(restored / 'data')}
         apply_args = ['bash', ROOT / 'scripts/restore.sh', 'apply', archive, '--confirm']
         for phase in ('first', 'second'):
             started = time.monotonic()
-            applied = json.loads(run(phase + '-apply', apply_args, cli_env))
+            applied = json.loads(run(phase + '-apply', apply_args, cli_env, cwd=restored))
             if applied['phase'] != 'quarantined' or not applied['egress_paused'] or applied['epoch'] in epochs:
                 raise RuntimeError('restore must allocate a fresh quarantined authentication epoch')
             epochs.append(applied['epoch'])
@@ -464,19 +461,19 @@ raise SystemExit(subprocess.run(['docker','exec','-i',os.environ['POSTGRES_CONTA
                 raise RuntimeError('old authority revived after official restore')
             start(phase + '-quarantine', TARGET, restored, blocked=True)
             stop_api()
-            snapshot = json.loads(run(phase + '-inventory-before', [native / 'campusosctl', 'recovery', 'status'], cli_env))
+            snapshot = json.loads(run(phase + '-inventory-before', [native / 'campusosctl', 'recovery', 'status'], cli_env, cwd=restored))
             # A real authority-version change makes this exact previously read
             # inventory stale. No policy or permission grant is weakened.
             sql(phase + '-inventory-drift', TARGET, "UPDATE admin_accounts SET version=version+1 WHERE id='adm.restore.operator';")
-            current = json.loads(run(phase + '-inventory-current', [native / 'campusosctl', 'recovery', 'status'], cli_env))
+            current = json.loads(run(phase + '-inventory-current', [native / 'campusosctl', 'recovery', 'status'], cli_env, cwd=restored))
             if snapshot['inventory_sha256'] == current['inventory_sha256']:
                 raise RuntimeError('inventory drift probe did not change current authority')
             review_args = [native / 'campusosctl', 'recovery', 'review', '--data-root', restored / 'data', '--epoch', applied['epoch'],
                            '--inventory-sha256', snapshot['inventory_sha256'], '--operator', 'owned-final',
                            '--reason', 'review exact owned inventory; retain plugin and egress quarantine', '--confirm-offline']
-            run(phase + '-stale-review-denied', review_args, cli_env, failure=True)
+            run(phase + '-stale-review-denied', review_args, cli_env, cwd=restored, failure=True)
             review_args[review_args.index('--inventory-sha256') + 1] = current['inventory_sha256']
-            reviewed = json.loads(run(phase + '-exact-review', review_args, cli_env))
+            reviewed = json.loads(run(phase + '-exact-review', review_args, cli_env, cwd=restored))
             if reviewed['phase'] != 'reviewed' or not reviewed['egress_paused']:
                 raise RuntimeError('exact review must preserve outbound quarantine')
             start(phase + '-reviewed', TARGET, restored)

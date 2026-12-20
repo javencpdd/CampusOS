@@ -6,12 +6,12 @@ cd "$root"
 mode="${1:-target}"
 work="${CAMPUSOS_V5_ECOSYSTEM_DIR:?set absolute new owned evidence directory}"
 case "$work" in "$root"/.cache/v12-08a-ecosystem/acceptance.*) ;; *) exit 2;; esac
-export GOCACHE="$root/.cache/v12-g0/go-cache" GOFLAGS=-buildvcs=false TMPDIR="$work/tmp"
+export GOCACHE="${GOCACHE:-$root/.cache/go-build}" GOFLAGS=-buildvcs=false TMPDIR="$work/tmp"
 mkdir -p "$work/tmp" "$work/home" "$work/native" "$work/input"
 native_path="$(dirname "$(command -v node)"):/usr/bin:/bin"
 docker_local(){ env -i PATH=/usr/bin:/bin HOME="$work/home" DOCKER_CONFIG="$work/home" /usr/bin/docker --host=unix:///var/run/docker.sock --config="$work/home" "$@"; }
 check(){ local name="$1"; shift; if "$@" >"$work/common-$name.log" 2>&1; then echo "$name" >>"$work/common-passed.txt"; else tail -n 20 "$work/common-$name.log" >&2; return 1; fi; }
-migrate_local(){ env -i PATH=/usr/bin:/bin HOME="$work/home" DOCKER_CONFIG="$work/home" DOCKER_HOST=unix:///var/run/docker.sock CAMPUSOS_SKIP_DOTENV=true MIGRATIONS_DIR=migrations PSQL_MODE=docker POSTGRES_CONTAINER="$owned" DB_HOST=127.0.0.1 DB_PORT=5432 DB_USER=campusos DB_NAME="${target_database:-campusos_v12_08a_exit}" DB_PASSWORD="$password" /bin/bash scripts/migrate.sh "$@"; }
+migrate_local(){ env -i PATH=/usr/bin:/bin HOME="$work/home" DOCKER_CONFIG="$work/home" DOCKER_HOST=unix:///var/run/docker.sock CAMPUSOS_SKIP_DOTENV=true CAMPUSOSCTL="$work/native/campusosctl" MIGRATIONS_DIR=migrations PSQL_MODE=docker POSTGRES_CONTAINER="$owned" DB_HOST=127.0.0.1 DB_PORT="$port" DB_USER=campusos DB_NAME="${target_database:-campusos_v12_08a_exit}" DB_PASSWORD="$password" /bin/bash scripts/migrate.sh "$@"; }
 schema(){ docker_local exec "$owned" pg_dump -U campusos -d campusos_v12_08a_exit --schema-only --no-owner --no-privileges | python3 -c 'import sys;sys.stdout.writelines(line for line in sys.stdin if not line.startswith(("\\restrict ","\\unrestrict ")))' >"$work/schema-$1.sql"; }
 if [[ "$mode" == build ]]; then
  python3 scripts/v12-08a-ecosystem-report.py freeze "$work"
@@ -78,16 +78,22 @@ elif [[ "$mode" == target || "$mode" == diagnose ]]; then
  docker_local info --format '{{.OSType}} cgroup={{.CgroupVersion}}' >>"$work/environment.txt"
  { docker_local ps --all --filter=label=campusos.container.worker=v5 --format '{{.Names}}'; docker_local ps --all --filter=label=campusos.wasm.worker=v5 --format '{{.Names}}'; } | sort >"$work/workers-before.txt"
  owned="campusos-v12-08a-ecosystem-$(date +%s)-$$"
- cleanup(){ docker_local logs "$owned" >"$work/pg-server.log" 2>&1; docker_local rm --force --volumes "$owned" >"$work/pg-cleanup.log" 2>&1; docker_local image rm "$(cat "$work/image-tag.txt")" >"$work/image-cleanup.log" 2>&1; }
+ cleanup(){
+  if [[ "$(docker_local inspect --format '{{index .Config.Labels "campusos.final-ecosystem.owner"}}' "$owned" 2>/dev/null)" == "$owned" ]]; then
+   docker_local logs "$owned" >"$work/pg-server.log" 2>&1
+   docker_local rm --force --volumes "$owned" >"$work/pg-cleanup.log" 2>&1
+  fi
+  docker_local image rm "$(cat "$work/image-tag.txt")" >"$work/image-cleanup.log" 2>&1
+ }
  trap cleanup EXIT
  password="$(python3 -c 'import secrets;print(secrets.token_hex(24))')"
- docker_local run --pull=never -d --name "$owned" --tmpfs /var/lib/postgresql/data -e POSTGRES_DB=campusos_v12_08a_exit -e POSTGRES_USER=campusos -e POSTGRES_PASSWORD="$password" -p 127.0.0.1::5432 postgres:16-alpine >"$work/pg-create.log"
+ env -i PATH=/usr/bin:/bin HOME="$work/home" DOCKER_CONFIG="$work/home" POSTGRES_PASSWORD="$password" /usr/bin/docker --host=unix:///var/run/docker.sock --config="$work/home" run --pull=never -d --name "$owned" --label "campusos.final-ecosystem.owner=$owned" --tmpfs /var/lib/postgresql/data -e POSTGRES_DB=campusos_v12_08a_exit -e POSTGRES_USER=campusos -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:16-alpine >"$work/pg-create.log"
  for attempt in $(seq 1 80); do if docker_local exec "$owned" pg_isready -h 127.0.0.1 -U campusos -d campusos_v12_08a_exit >/dev/null 2>&1; then break; fi; sleep .5; done
+ port="$(docker_local port "$owned" 5432/tcp | awk -F: '/127\.0\.0\.1/{print $NF;exit}')"
  migrate_local up >"$work/migration.log" 2>&1
  docker_local image inspect "$(cat "$work/image-tag.txt")" >"$work/image-before.json"
  schema before
  docker_local exec "$owned" psql -U campusos -d campusos_v12_08a_exit -At -c 'SHOW server_version_num' >"$work/pg-version.txt"
- port="$(docker_local port "$owned" 5432/tcp | awk -F: '/127\.0\.0\.1/{print $NF;exit}')"
  [[ "$port" =~ ^[0-9]+$ ]]
  # Separate database for a deterministic negative lock-order fixture. It never
  # manufactures observed ready or starts a guest; joint execution is below.

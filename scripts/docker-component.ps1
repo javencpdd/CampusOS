@@ -1,7 +1,7 @@
 param(
     [ValidateSet("init", "config", "build", "up", "ps", "logs", "down")]
     [string]$Command,
-    [ValidateSet("infra", "api", "web", "admin", "docs")]
+    [ValidateSet("infra", "api", "web", "admin", "docs", "plugin-ui")]
     [string]$Component = "infra"
 )
 
@@ -28,7 +28,7 @@ function Initialize-Configs {
         }
     }
     New-Item -ItemType Directory -Force -Path $ConfigDir | Out-Null
-    foreach ($Name in @("infra", "api", "web", "admin", "docs")) {
+    foreach ($Name in @("infra", "api", "web", "admin", "docs", "plugin-ui")) {
         $Target = Join-Path $ConfigDir "$Name.env"
         if (-not (Test-Path $Target)) {
             Copy-Item (Join-Path $TemplateDir ".env.$Name.example") $Target
@@ -149,7 +149,7 @@ switch ($Command) {
         }
     }
     "up" {
-        if ($Component -eq "infra" -or $Component -eq "api") {
+        if ($Component -eq "infra" -or $Component -eq "api" -or $Component -eq "plugin-ui") {
             Ensure-Network (Get-Setting "CAMPUSOS_BACKEND_NETWORK" "campusos_backend" $ComponentEnv) -InternalNetwork
         }
         if ($Component -ne "infra") {
@@ -161,6 +161,10 @@ switch ($Command) {
             Ensure-Volume (Get-Setting "CAMPUSOS_NATS_VOLUME" "campusos_nats-data" $ComponentEnv)
         } elseif ($Component -eq "api") {
             Ensure-Volume (Get-Setting "CAMPUSOS_DATA_VOLUME" "campusos_campusos-data" $ComponentEnv)
+        }
+        if ($Component -eq "api") {
+            Invoke-Compose @("build", "api")
+            & (Join-Path $PSScriptRoot "docker-backup-dir.ps1") -Image ("campusos-api:" + (Get-Setting "CAMPUSOS_IMAGE_TAG" "1.1.0-dev" $ComponentEnv))
         }
         Invoke-Compose @("up", "-d", "--build", "--wait", "--wait-timeout", "300")
         Invoke-Compose @("ps")

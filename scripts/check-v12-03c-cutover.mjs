@@ -24,7 +24,9 @@ assert.deepEqual(catalog.items.slice(4,6).map(x=>x.code),['ui.resource.selected.
 assert(catalog.items.slice(4,6).every(x=>x.scope_kind==='self'&&x.data_classification==='sensitive'&&x.consent_required===true));
 assert.deepEqual(catalog.items.slice(6,8).map(x=>x.code),['ai.chat.local.invoke','ai.chat.remote.invoke']);
 assert(catalog.items.slice(6,8).every(x=>x.scope_kind==='self'&&x.data_classification==='sensitive'&&x.consent_required===true));
-assert.deepEqual(catalog.items.slice(8).map(x=>x.code),['knowledge.public.search','knowledge.public.source.read','knowledge.public.answer']);
-assert(catalog.items.slice(8).every(x=>x.scope_kind==='collection'&&x.data_classification==='public'&&x.consent_required===false&&Array.isArray(x.available_public_collection_ids)&&x.available_public_collection_ids.length===0));
+assert.deepEqual(catalog.items.slice(8,11).map(x=>x.code),['community.article.compose','web.public.read','web.local.read']);
+assert(catalog.items.slice(8,11).every(x=>x.scope_kind==='self'&&x.data_classification==='sensitive'&&x.consent_required===true));
+assert.deepEqual(catalog.items.slice(11).map(x=>x.code),['knowledge.public.search','knowledge.public.source.read','knowledge.public.answer']);
+assert(catalog.items.slice(11).every(x=>x.scope_kind==='collection'&&x.data_classification==='public'&&x.consent_required===false&&Array.isArray(x.available_public_collection_ids)&&x.available_public_collection_ids.length===0));
 execFileSync(process.execPath,['scripts/check-v12-03c-native-dispatch.mjs'],{stdio:'inherit'});
 console.log('03c composed cutover: typed managed dispatch and independent metadata delivery; legacy production authority retired');

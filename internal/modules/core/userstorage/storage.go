@@ -8,11 +8,13 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/campusos/CampusOS/pkg/storagepaths"
 )
 
 const (
 	DefaultQuotaBytes = int64(50 * 1024 * 1024)
-	DefaultRoot       = "data/personal-space"
+	DefaultRoot       = storagepaths.DefaultUserFiles
 	LegacyRoot        = "data/images/personal-space"
 	FileDir           = "file"
 	ImageDir          = "img"

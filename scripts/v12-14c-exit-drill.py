@@ -29,14 +29,15 @@ def sources():
 def main(work):
     assert os.uname().sysname == 'Linux'
     assert work.is_relative_to(REPO / '.cache/v12-14c-exit')
-    work.mkdir(parents=True, exist_ok=False)
+    migration_version = int(max((REPO / 'migrations').glob('*.up.sql')).name[:6])
+    work.mkdir(parents=True, exist_ok=False, mode=0o700)
     runtime, native = work / 'runtime', work / 'native'
     runtime.mkdir(mode=0o700)
     native.mkdir()
     frozen = sources()
     (work / 'source-freeze.json').write_text(json.dumps(frozen, ensure_ascii=False, indent=2) + '\n')
     env = {k: os.environ[k] for k in ('PATH', 'HOME') if k in os.environ}
-    env.update(GOCACHE='/tmp/campusos-go-cache', GOMAXPROCS='2', GOFLAGS='-buildvcs=false', CAMPUSOS_SKIP_DOTENV='true')
+    env.update(GOCACHE=os.environ.get('GOCACHE', str(REPO / '.cache/go-build')), GOMAXPROCS='2', GOFLAGS='-buildvcs=false', CAMPUSOS_SKIP_DOTENV='true')
     (work/'docker-config').mkdir(mode=0o700)
     env.update(DOCKER_HOST='unix:///var/run/docker.sock',DOCKER_CONFIG=str(work/'docker-config'))
     commands, started, image_started, port, summary = [], False, False, None, None
@@ -62,6 +63,8 @@ def main(work):
         for package, name in [('./internal/modules/features/ai', 'ai.test'), ('./internal/modules/features/knowledge', 'knowledge.test'), ('./internal/server', 'server.test')]:
             run('build-' + name, ['go', 'test', '-tags=campusos_acceptance', '-race', '-c', '-o', str(native / name), package])
         run('build-production', ['go', 'build', '-o', str(native / 'server'), './cmd/server'])
+        run('build-cli', ['go', 'build', '-o', str(native / 'campusosctl'), './cmd/campusosctl'])
+        env['CAMPUSOSCTL'] = str(native / 'campusosctl')
         unit = run('native-directed', [str(native / 'ai.test'), '-test.run=^TestPluginText', '-test.v'])
         assert len(re.findall(r'^--- PASS: TestPluginText', unit, re.M)) == 2 and not any(x in unit for x in ('--- SKIP', '--- FAIL', 'DATA RACE'))
         toolchain = run('author-toolchain', ['go', 'env', 'GOROOT']).strip()
@@ -80,7 +83,7 @@ def main(work):
         binaries = {str(p.relative_to(REPO)): sha(p) for p in native.iterdir()}
         binaries[str((work / 'ai-knowledge-build/image/provider').relative_to(REPO))] = sha(work / 'ai-knowledge-build/image/provider')
         binaries[str((work / 'author-build/image/provider').relative_to(REPO))] = sha(work / 'author-build/image/provider')
-        run('pg-start', ['docker', 'run', '--rm', '--pull=never', '-d', '--name', container, '--tmpfs', '/var/lib/postgresql/data:rw,size=512m', '-e', 'POSTGRES_USER=campusos', '-e', 'POSTGRES_DB=' + DATABASE, '-e', 'POSTGRES_PASSWORD', '-p', '127.0.0.1::5432', 'postgres:16-alpine'], {'POSTGRES_PASSWORD': password})
+        run('pg-start', ['docker', 'run', '--rm', '--pull=never', '-d', '--name', container, '--label', 'campusos.final-ai.owner='+container, '--tmpfs', '/var/lib/postgresql/data:rw,size=512m', '-e', 'POSTGRES_USER=campusos', '-e', 'POSTGRES_DB=' + DATABASE, '-e', 'POSTGRES_PASSWORD', '-p', '127.0.0.1::5432', 'postgres:16-alpine'], {'POSTGRES_PASSWORD': password})
         started = True
         for _ in range(120):
             if subprocess.run(['docker', 'exec', container, 'pg_isready', '-h', '127.0.0.1', '-U', 'campusos', '-d', DATABASE], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
@@ -89,12 +92,12 @@ def main(work):
         else:
             raise AssertionError('PG startup deadline')
         port = int(run('pg-port', ['docker', 'port', container, '5432/tcp']).strip().rsplit(':', 1)[1])
-        pg_env = {'PSQL_MODE': 'docker', 'POSTGRES_CONTAINER': container, 'DB_USER': 'campusos', 'DB_NAME': DATABASE, 'DB_PASSWORD': password}
+        pg_env = {'DB_HOST': '127.0.0.1', 'DB_PORT': str(port), 'PSQL_MODE': 'docker', 'POSTGRES_CONTAINER': container, 'DB_USER': 'campusos', 'DB_NAME': DATABASE, 'DB_PASSWORD': password}
         for command in ('up', 'check', 'status'):
             run('migration-' + command, ['bash', 'scripts/migrate.sh', command], pg_env)
         run('database-before', ['bash', 'scripts/database-check.sh', 'all'], pg_env)
         facts = run('schema-facts', psql() + ['-c', "SELECT count(*) FROM pg_tables WHERE schemaname='public'; SELECT count(*),max(version)::int FROM schema_migrations;"])
-        assert facts.splitlines() == ['132', '35|35']
+        assert facts.splitlines() == ['132', f'{migration_version}|{migration_version}']
         dump = ['docker', 'exec', container, 'pg_dump', '-U', 'campusos', '-d', DATABASE, '--schema-only', '--no-owner', '--no-privileges']
         normalize = lambda s: '\n'.join(x for x in s.splitlines() if not x.startswith(('\\restrict ', '\\unrestrict ')))
         before = normalize(run('schema-before', dump))
@@ -116,11 +119,12 @@ def main(work):
         run('database-after', ['bash', 'scripts/database-check.sh', 'all'], pg_env)
         assert sources() == frozen, 'execution sources changed during acceptance'
         assert all(sha(REPO / p) == h for p, h in binaries.items()), 'binary changed'
-        summary = {'schema': 'campusos.v12-14c-exit/v1', 'stage': 'V12-14c', 'stage_status': 'completed_current_linux_scope', 'slice_status': 'full_stage_current_linux', 'implementation': 'passed', 'automation': 'passed', 'target_environment': 'passed_linux_production_AI_Port_PG16_actual_SDK_Container', 'proof': proof, 'source_sha256': frozen, 'binary_sha256': binaries, 'schema_sha256': hashlib.sha256(before.encode()).hexdigest(), 'public_tables': 132, 'migration': 35, 'windows': 'deferred_by_user_not_run', 'commit_or_push': False}
+        summary = {'schema': 'campusos.v12-14c-exit/v1', 'stage': 'V12-14c', 'stage_status': 'completed_current_linux_scope', 'slice_status': 'full_stage_current_linux', 'implementation': 'passed', 'automation': 'passed', 'target_environment': 'passed_linux_production_AI_Port_PG16_actual_SDK_Container', 'proof': proof, 'source_sha256': frozen, 'binary_sha256': binaries, 'schema_sha256': hashlib.sha256(before.encode()).hexdigest(), 'public_tables': 132, 'migration': migration_version, 'windows': 'deferred_by_user_not_run', 'commit_or_push': False}
     finally:
         errors = []
         if started:
             try:
+                assert run('pg-owner', ['docker','inspect',container,'--format','{{index .Config.Labels "campusos.final-ai.owner"}}']).strip() == container
                 run('pg-stop', ['docker', 'rm', '-f', '-v', container])
                 # Verify removal against a healthy daemon; command failure alone
                 # cannot be treated as evidence that the container disappeared.

@@ -5,13 +5,13 @@ description: Complete and locally commit one coherent CampusOS version-stage imp
 
 # CampusOS Dev Workflow
 
-> 更新时间：2026-09-01
+> 更新时间：2026-12-19
 
 ## Core Rule
 
 Complete one coherent CampusOS development task at a time for the active version stage. For each completed task:
 
-1. Identify the target stage from the explicit request and current plan status. `v0.14-dev` is the latest completed development stage; `v1.0` now has a formal plan but implementation must not start without an explicit implementation task.
+1. Identify the target stage from the explicit request and the active plan linked in `docs/README.md`.
 2. Read the matching plan and latest progress documents.
 3. Implement the scoped code or documentation change.
 4. Add or update one progress document under `docs/进度/<stage>/`.
@@ -29,10 +29,8 @@ drive, home directory, or operating system.
 Common version-stage paths:
 
 ```text
-docs/项目计划书v0/项目计划v0.14/
-docs/进度/v0.14-dev/
-docs/项目计划书v1/项目计划v1.0/
-docs/进度/v1.0-dev/
+docs/项目计划书v<major>/项目计划v<version>/
+docs/进度/<stage>/
 ```
 
 If a future stage does not have a directory yet, create it only when the task requires a progress document for that stage.
@@ -53,7 +51,7 @@ If the worktree is dirty, distinguish existing user changes from changes needed 
 Determine the stage in this order:
 
 1. Use the explicit user request when it names a stage, such as `v0.13-dev`.
-2. Use the latest active progress directory under `docs/进度/`.
+2. Read the active plan linked from `docs/README.md` and its matching progress directory.
 3. Use the matching directory under `docs/项目计划书v<major>/项目计划v<version>/`, but first confirm it is an active implementation authority rather than a historical or planning-only document.
 4. If still unclear, ask one concise question before editing.
 
@@ -124,7 +122,7 @@ python scripts/check-line-endings.py --include-untracked
 ```
 
 Run targeted and then broader tests according to the touched surface. Use a workspace-local `GOCACHE` on Windows and
-`/tmp/campusos-go-cache` on Linux. Do not treat a documentation-only change as authority to run stateful migrations.
+a disk-backed workspace cache on Linux. Do not treat a documentation-only change as authority to run stateful migrations.
 
 Add validation based on changed files:
 

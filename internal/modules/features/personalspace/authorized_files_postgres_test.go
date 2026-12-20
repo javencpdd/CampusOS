@@ -14,11 +14,12 @@ import (
 	"github.com/campusos/CampusOS/internal/modules/core/identity/portadapt"
 	identityrepo "github.com/campusos/CampusOS/internal/modules/core/identity/repository"
 	corestorage "github.com/campusos/CampusOS/internal/modules/core/userstorage"
+	"github.com/campusos/CampusOS/internal/modules/features/appearance/stylepack"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func filesPostgres(t *testing.T, owner string) (*Service, *PgRepository, *identityrepo.PgUserRepository, *pgxpool.Pool, string, string) {
+func filesPostgres(t *testing.T, owner string, resourceDirs ...string) (*Service, *PgRepository, *identityrepo.PgUserRepository, *pgxpool.Pool, string, string) {
 	t.Helper()
 	url := strings.TrimSpace(os.Getenv("CAMPUSOS_SPACE_FILES_TEST_DATABASE_URL"))
 	if url == "" {
@@ -43,7 +44,11 @@ func filesPostgres(t *testing.T, owner string) (*Service, *PgRepository, *identi
 		t.Fatal(err)
 	}
 	repo := NewPgRepository(pool)
-	s := NewService(repo, identityUserReader{reader: portadapt.NewRepositoryUserReader(users)})
+	resourceDir := stylepack.ResourceDir()
+	if len(resourceDirs) > 0 {
+		resourceDir = resourceDirs[0]
+	}
+	s := NewServiceWithResourceDir(repo, identityUserReader{reader: portadapt.NewRepositoryUserReader(users)}, resourceDir)
 	adapter, err := corestorage.NewLocalAdapterWithQuotaRepository(t.TempDir(), corestorage.DefaultQuotaBytes, corestorage.NewPgQuotaRepository(pool))
 	if err != nil {
 		t.Fatal(err)

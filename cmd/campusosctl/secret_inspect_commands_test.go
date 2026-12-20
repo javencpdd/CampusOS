@@ -31,7 +31,7 @@ func TestSecretInspectKeyOptionsRejectUnsafeInput(t *testing.T) {
 }
 
 func TestSecretInspectKeyNeedsDatabaseButNoKeyring(t *testing.T) {
-	t.Setenv("DATABASE_DSN", "")
+	clearMaintenanceConnectionEnvironment(t)
 	t.Setenv("CAMPUSOS_SECRET_ACTIVE_KEY_ID", "")
 	t.Setenv("CAMPUSOS_SECRET_ENCRYPTION_KEYS", "")
 	var stdout, stderr bytes.Buffer

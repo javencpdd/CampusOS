@@ -1,7 +1,17 @@
 name: campusos-dev
 
+x-campusos-logging: &campusos-logging
+  driver: local
+  options:
+    max-size: "${CAMPUSOS_DOCKER_LOG_MAX_SIZE:-10m}"
+    max-file: "${CAMPUSOS_DOCKER_LOG_MAX_FILES:-3}"
+
 services:
   postgres:
+    mem_limit: ${CAMPUSOS_POSTGRES_MEMORY:-1g}
+    cpus: "${CAMPUSOS_POSTGRES_CPUS:-2}"
+    pids_limit: 256
+    logging: *campusos-logging
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-campusos}
@@ -18,6 +28,10 @@ services:
       retries: 20
 
   redis:
+    mem_limit: ${CAMPUSOS_REDIS_MEMORY:-256m}
+    cpus: "${CAMPUSOS_REDIS_CPUS:-1}"
+    pids_limit: 128
+    logging: *campusos-logging
     image: redis:7-alpine
     command:
       - sh
@@ -36,6 +50,10 @@ services:
       retries: 20
 
   nats:
+    mem_limit: ${CAMPUSOS_NATS_MEMORY:-256m}
+    cpus: "${CAMPUSOS_NATS_CPUS:-1}"
+    pids_limit: 128
+    logging: *campusos-logging
     image: nats:2-alpine
     command: ["-js", "-m", "8222", "-sd", "/data"]
     ports:
@@ -44,12 +62,16 @@ services:
     volumes:
       - nats-data:/data
     healthcheck:
-      test: ["CMD", "nats-server", "--help"]
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8222/healthz"]
       interval: 5s
       timeout: 5s
       retries: 20
 
   api:
+    mem_limit: ${CAMPUSOS_API_MEMORY:-6g}
+    cpus: "${CAMPUSOS_API_CPUS:-4}"
+    pids_limit: 512
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
@@ -66,18 +88,24 @@ services:
         condition: service_healthy
     working_dir: /workspace
     environment:
+      CAMPUSOS_SKIP_DOTENV: "true"
       CAMPUSOS_ENV: ${CAMPUSOS_ENV:-development}
       CAMPUSOS_INSTANCE_MODE: ${CAMPUSOS_INSTANCE_MODE:-single}
       CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
       CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_DEV_POLL_INTERVAL: ${CAMPUSOS_DEV_POLL_INTERVAL:-1}
       CAMPUSOS_LOG_DIR: /workspace/.campusos/logs
+      CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
+      CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
+      CAMPUSOS_MANAGED_ENV_FILE: ${CAMPUSOS_DEV_MANAGED_ENV_FILE:-}
       GOPROXY: ${DOCKER_BUILD_GOPROXY:-https://goproxy.cn|https://proxy.golang.org|direct}
       GOSUMDB: ${DOCKER_BUILD_GOSUMDB:-sum.golang.google.cn}
       GOFLAGS: -buildvcs=false
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8080
-      DATABASE_DSN: postgres://${POSTGRES_USER:-campusos}:${POSTGRES_PASSWORD:-campusos_dev}@postgres:5432/${POSTGRES_DB:-campusos}?sslmode=disable
+
+      CAMPUSOS_DATABASE_BACKUP_DIR: /workspace/backups/database/dev
+      CAMPUSOS_DATABASE_PROFILE: postgresql
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${POSTGRES_USER:-campusos}
@@ -125,6 +153,9 @@ services:
       PLUGINS_DIR: data/plugins
       # Explicitly imported v5 packages only; trust is supplied by the operator.
       CAMPUSOS_PLUGIN_V5_TRUST_STORE: ${CAMPUSOS_PLUGIN_V5_TRUST_STORE:-}
+      CAMPUSOS_PLUGIN_WEB_PROXY_PROFILES: ${CAMPUSOS_PLUGIN_WEB_PROXY_PROFILES:-}
+      CAMPUSOS_PLUGIN_WEB_PROXY_PROFILE: ${CAMPUSOS_PLUGIN_WEB_PROXY_PROFILE:-}
+      CAMPUSOS_WEB_COMPANION_TOOLS_DIR: ${CAMPUSOS_WEB_COMPANION_TOOLS_DIR:-.campusos/tools/web-companion}
       CAMPUSOS_PLUGIN_UI_LISTEN: 0.0.0.0:3004
       CAMPUSOS_PLUGIN_UI_ORIGIN: "${CAMPUSOS_PLUGIN_UI_SCHEME:-http}://{isolation}.${CAMPUSOS_PLUGIN_UI_DOMAIN:-localhost}:${CAMPUSOS_DEV_PLUGIN_UI_PORT:-3003}"
       CAMPUSOS_PLUGIN_UI_PARENTS: ${CAMPUSOS_PLUGIN_UI_PARENTS:-http://localhost:3000 http://localhost:3001}
@@ -140,41 +171,44 @@ services:
       - go-build-cache:/go-cache/build
       - go-module-cache:/go-cache/modules
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/health"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/readyz"]
       interval: ${CAMPUSOS_DEV_API_HEALTHCHECK_INTERVAL:-5s}
       timeout: 5s
       start_period: 60s
       retries: 30
 
   plugin-ui:
-    depends_on:
-      api:
-        condition: service_healthy
+    mem_limit: ${CAMPUSOS_PLUGIN_UI_MEMORY:-128m}
+    cpus: "${CAMPUSOS_PLUGIN_UI_CPUS:-0.5}"
+    pids_limit: 128
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
-      target: plugin-ui-dev
-    working_dir: /workspace/plugins/campusos.pdf-viewer/frontend
-    command: ["/usr/local/bin/campusos-dev-frontend", "/usr/local/bin/campusos-dev-plugin-ui"]
+      target: plugin-ui
+    depends_on:
+      api:
+        condition: service_healthy
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
-      CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/plugins/campusos.pdf-viewer/frontend
-      CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
-      CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_PLUGIN_UI_PORT: 3003
       CAMPUSOS_PLUGIN_UI_UPSTREAM: http://api:3004
     ports:
       - "${CAMPUSOS_DEV_PLUGIN_UI_BIND:-127.0.0.1}:${CAMPUSOS_DEV_PLUGIN_UI_PORT:-3003}:3003"
-    volumes:
-      - .:/workspace
-      - plugin-ui-node-modules:/workspace/plugins/campusos.pdf-viewer/frontend/node_modules
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 5s
+      interval: 15s
       timeout: 5s
-      start_period: 60s
-      retries: 30
+      retries: 10
 
   web:
+    mem_limit: ${CAMPUSOS_WEB_MEMORY:-1g}
+    cpus: "${CAMPUSOS_WEB_CPUS:-2}"
+    pids_limit: 256
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
@@ -187,11 +221,13 @@ services:
     environment:
       CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/web
       CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/web.log
+      CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
+      CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
       CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
       CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_API_PROXY_TARGET: http://api:8080
-      CHOKIDAR_USEPOLLING: "true"
-      CHOKIDAR_INTERVAL: "500"
+      CHOKIDAR_USEPOLLING: "${CAMPUSOS_DEV_WATCH_POLLING:-false}"
+      CHOKIDAR_INTERVAL: "${CAMPUSOS_DEV_WATCH_INTERVAL:-1000}"
     ports:
       - "${CAMPUSOS_DEV_WEB_BIND:-127.0.0.1}:${CAMPUSOS_DEV_WEB_PORT:-3000}:3000"
     volumes:
@@ -207,6 +243,10 @@ services:
       retries: 30
 
   admin:
+    mem_limit: ${CAMPUSOS_ADMIN_MEMORY:-1g}
+    cpus: "${CAMPUSOS_ADMIN_CPUS:-2}"
+    pids_limit: 256
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
@@ -219,11 +259,13 @@ services:
     environment:
       CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/admin
       CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/admin.log
+      CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
+      CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
       CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
       CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_API_PROXY_TARGET: http://api:8080
-      CHOKIDAR_USEPOLLING: "true"
-      CHOKIDAR_INTERVAL: "500"
+      CHOKIDAR_USEPOLLING: "${CAMPUSOS_DEV_WATCH_POLLING:-false}"
+      CHOKIDAR_INTERVAL: "${CAMPUSOS_DEV_WATCH_INTERVAL:-1000}"
       VITE_WEB_URL: http://localhost:${CAMPUSOS_DEV_WEB_PORT:-3000}
       VITE_DOCS_URL: http://localhost:${CAMPUSOS_DEV_DOCS_PORT:-3002}
       VITE_GITHUB_URL: https://github.com/javencpdd/CampusOS
@@ -242,6 +284,10 @@ services:
       retries: 30
 
   docs:
+    mem_limit: ${CAMPUSOS_DOCS_MEMORY:-1g}
+    cpus: "${CAMPUSOS_DOCS_CPUS:-1}"
+    pids_limit: 256
+    logging: *campusos-logging
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
@@ -251,11 +297,13 @@ services:
     environment:
       CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/docs
       CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/docs.log
+      CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
+      CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
       CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
       CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
       CAMPUSOS_DOCS_LAST_UPDATED: "false"
-      CHOKIDAR_USEPOLLING: "true"
-      CHOKIDAR_INTERVAL: "500"
+      CHOKIDAR_USEPOLLING: "${CAMPUSOS_DEV_WATCH_POLLING:-false}"
+      CHOKIDAR_INTERVAL: "${CAMPUSOS_DEV_WATCH_INTERVAL:-1000}"
     ports:
       - "${CAMPUSOS_DEV_DOCS_BIND:-127.0.0.1}:${CAMPUSOS_DEV_DOCS_PORT:-3002}:3002"
     volumes:
@@ -270,6 +318,10 @@ services:
       retries: 30
 
   pgadmin:
+    mem_limit: ${CAMPUSOS_PGADMIN_MEMORY:-512m}
+    cpus: "${CAMPUSOS_PGADMIN_CPUS:-1}"
+    pids_limit: 256
+    logging: *campusos-logging
     image: dpage/pgadmin4:latest
     profiles: ["tools"]
     environment:
@@ -289,5 +341,4 @@ volumes:
   web-node-modules:
   admin-node-modules:
   docs-node-modules:
-  plugin-ui-node-modules:
   pgadmin-data:

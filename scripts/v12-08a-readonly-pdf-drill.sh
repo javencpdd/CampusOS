@@ -61,10 +61,10 @@ elif [[ "$mode" == target ]]; then
  password="$(python3 -c 'import secrets;print(secrets.token_hex(24))')"
  docker_local run --pull=never -d --name "$owned" --tmpfs /var/lib/postgresql/data -e POSTGRES_DB=campusos_v12_08a_readonly_pdf -e POSTGRES_USER=campusos -e POSTGRES_PASSWORD="$password" -p 127.0.0.1::5432 postgres:16-alpine >"$work/pg-create.log"
  for attempt in $(seq 1 80); do if docker_local exec "$owned" pg_isready -U campusos -d campusos_v12_08a_readonly_pdf >/dev/null 2>&1; then break; fi; sleep .5; done
+ port="$(docker_local port "$owned" 5432/tcp | awk -F: '/127\.0\.0\.1/{print $NF;exit}')"
  migrate_local up >"$work/migration.log" 2>&1
  schema before
  docker_local exec "$owned" psql -U campusos -d campusos_v12_08a_readonly_pdf -At -c 'SHOW server_version_num' >"$work/pg-version.txt"
- port="$(docker_local port "$owned" 5432/tcp | awk -F: '/127\.0\.0\.1/{print $NF;exit}')"
  [[ "$port" =~ ^[0-9]+$ ]]
  # Native API, gateway, static SPA servers and Chrome inherit this mount
  # namespace. Only owned runtime/evidence and private temporary data can write.

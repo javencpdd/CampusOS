@@ -36,6 +36,7 @@ def normalize(raw):
 
 
 def main(work):
+    migration_version = int(max((REPO / "migrations").glob("*.up.sql")).name[:6])
     assert os.uname().sysname == 'Linux'
     assert sha(PRIOR) == PRIOR_SHA, 'predecessor evidence changed'
     assert work.is_relative_to(REPO / '.cache/v12-11-exit'), 'owned work root required'
@@ -47,7 +48,7 @@ def main(work):
     frozen = source_map()
     (work / 'source-freeze.json').write_text(json.dumps(frozen, ensure_ascii=False, indent=2) + '\n')
     env = {key: os.environ[key] for key in ('PATH', 'HOME') if key in os.environ}
-    env.update(GOCACHE=str(REPO / '.cache/v12-g0/go-cache'), GOMAXPROCS='2', GOTOOLCHAIN='auto', GOFLAGS='-buildvcs=false', CAMPUSOS_SKIP_DOTENV='true', TMPDIR='/tmp')
+    env.update(GOCACHE=os.environ.get('GOCACHE', str(REPO / '.cache/go-build')), GOMAXPROCS='2', GOTOOLCHAIN='auto', GOFLAGS='-buildvcs=false', CAMPUSOS_SKIP_DOTENV='true', TMPDIR='/tmp')
     (work/'docker-config').mkdir(mode=0o700)
     env.update(DOCKER_HOST='unix:///var/run/docker.sock',DOCKER_CONFIG=str(work/'docker-config'))
     password = secrets.token_hex(24)
@@ -75,12 +76,14 @@ def main(work):
 
     def schema_facts(label):
         raw = run(label, psql() + ['-c', "SELECT count(*) FROM pg_tables WHERE schemaname='public'; SELECT count(*),max(version)::int FROM schema_migrations;"])
-        assert raw.splitlines() == ['132','35|35'], 'actual table/migration inventory drift'
-        return {'public_tables': 132, 'applied_migrations': 35, 'latest_migration': 35}
+        assert raw.splitlines() == ['132', f'{migration_version}|{migration_version}'], 'actual table/migration inventory drift'
+        return {'public_tables': 132, 'applied_migrations': migration_version, 'latest_migration': migration_version}
 
     try:
         for package, name in [('./internal/modules/features/knowledge', 'knowledge.test'), ('./internal/server', 'server.test')]:
             run('build-' + name, ['go', 'test', '-race', '-c', '-o', str(native / name), package])
+        run('build-cli', ['go', 'build', '-o', str(native / 'campusosctl'), './cmd/campusosctl'])
+        env['CAMPUSOSCTL'] = str(native / 'campusosctl')
         toolchain_root = run('author-toolchain-root',['go','env','GOROOT']).strip()
         author_env = {'CAMPUSOS_AUTHOR_GO': str(Path(toolchain_root)/'bin/go')}
         run('author-build', ['bash','scripts/build-v5-knowledge-reader.sh','--out',str(work/'author-build')], author_env)
@@ -94,17 +97,17 @@ def main(work):
         assert 'PASS\n' in unit and not any(value in unit for value in ('--- FAIL', '--- SKIP', 'DATA RACE'))
         unit_counts = {'top_level_pass': len(re.findall(r'^--- PASS:', unit, re.M)), 'all_pass': len(re.findall(r'--- PASS:', unit))}
         assert unit_counts['top_level_pass'] >= 40
-        run('pg-start', ['docker', 'run', '--rm', '--pull=never', '-d', '--name', container, '--tmpfs', '/var/lib/postgresql/data:rw,size=512m',
+        run('pg-start', ['docker', 'run', '--rm', '--pull=never', '-d', '--name', container, '--label', 'campusos.final-mcp.owner='+container, '--tmpfs', '/var/lib/postgresql/data:rw,size=512m',
                          '-e', 'POSTGRES_USER=campusos', '-e', 'POSTGRES_DB=' + DATABASE, '-e', 'POSTGRES_PASSWORD', '-p', '127.0.0.1::5432', 'postgres:16-alpine'], {'POSTGRES_PASSWORD': password})
         started = True
         for _ in range(120):
-            if subprocess.run(['docker', 'exec', container, 'pg_isready', '-h', '127.0.0.1', '-U', 'campusos', '-d', DATABASE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            if subprocess.run(['docker', 'exec', container, 'pg_isready', '-h', '127.0.0.1', '-U', 'campusos', '-d', DATABASE], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
                 break
             time.sleep(.25)
         else:
             raise AssertionError('owned PG startup deadline')
         port = int(run('pg-port', ['docker', 'port', container, '5432/tcp']).strip().rsplit(':', 1)[1])
-        pg_env = {'PSQL_MODE': 'docker', 'POSTGRES_CONTAINER': container, 'DB_USER': 'campusos', 'DB_NAME': DATABASE, 'DB_PASSWORD': password}
+        pg_env = {'DB_HOST': '127.0.0.1', 'DB_PORT': str(port), 'PSQL_MODE': 'docker', 'POSTGRES_CONTAINER': container, 'DB_USER': 'campusos', 'DB_NAME': DATABASE, 'DB_PASSWORD': password}
         run('migration-up', ['bash', 'scripts/migrate.sh', 'up'], pg_env)
         run('migration-check', ['bash', 'scripts/migrate.sh', 'check'], pg_env)
         run('migration-status', ['bash', 'scripts/migrate.sh', 'status'], pg_env)

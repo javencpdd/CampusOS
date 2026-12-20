@@ -1,6 +1,6 @@
 # 管理员 MFA 与恢复
 
-> 更新时间：2026-10-26 01:44（Asia/Shanghai）
+> 最新更新时间：2026-12-20（Asia/Shanghai）
 
 独立 Admin 的 TOTP、MFA 票据和会话与普通 User 分开存储和校验。User 的认证器、恢复码、邮件找回或管理员辅助 Case 不能作为独立 Admin 的恢复证明。
 
@@ -10,7 +10,7 @@
 
 在管理端使用本人 MFA 入口完成认证器注册与近期 Step-up。独立 Admin 本人接口为 `/api/v1/admin/identity/mfa/enroll`、`/confirm` 和 `/step-up`，必须使用当前本域会话及 Admin CSRF；确认注册后需用新的 TOTP 时间步完成 Step-up。
 
-`/mfa-policy` 页面保留的是 User 关联管理员策略兼容能力。其 `off`、宽限期或聚合覆盖率不能替代独立 Admin 的 TOTP 状态、当前角色与具体管理端点的权限/MFA 检查。
+管理端 `/mfa-policy` 页面从独立 Admin 的当前会话读取部署生效状态和本人认证器状态。部署者通过 `AUTH_ADMIN_MFA_REQUIRED` 设置敏感管理操作的二次验证要求。只有显式设置 `false` 才关闭该要求。配置变更后重新应用部署并刷新页面。
 
 ## 丢失认证器
 

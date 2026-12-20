@@ -246,17 +246,22 @@ func (r *Registry) stopLocked(ctx context.Context, ids []string) error {
 	return errors.Join(stopErrors...)
 }
 
-func (r *Registry) Snapshots(ctx context.Context) []Snapshot {
+func (r *Registry) Snapshots(ctx context.Context, selected ...string) []Snapshot {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	ids := make([]string, 0, len(r.entries))
-	for id := range r.entries {
-		ids = append(ids, id)
+	ids := append([]string(nil), selected...)
+	if len(ids) == 0 {
+		for id := range r.entries {
+			ids = append(ids, id)
+		}
 	}
 	sort.Strings(ids)
 	result := make([]Snapshot, 0, len(ids))
 	for _, id := range ids {
 		item := r.entries[id]
+		if item == nil {
+			continue
+		}
 		health := Health{Status: HealthUnknown}
 		if item.enabled && item.state == StateRunning {
 			if reporter, ok := item.module.(HealthReporter); ok {

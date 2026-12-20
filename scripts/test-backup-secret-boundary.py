@@ -28,7 +28,8 @@ class BackupSecretBoundary(unittest.TestCase):
     def setUpClass(cls):
         cls.tool_temp = tempfile.TemporaryDirectory(prefix="campusos-recovery-cli-")
         cls.ctl = Path(cls.tool_temp.name) / "campusosctl"
-        env = os.environ | {"GOCACHE": str(ROOT / ".cache/v12-g0/go-cache")}
+        env = os.environ.copy()
+        env.setdefault("GOCACHE", str(ROOT / ".cache/go-build"))
         subprocess.run(["go", "build", "-o", str(cls.ctl), "./cmd/campusosctl"], cwd=ROOT, env=env, check=True)
 
     @classmethod
@@ -45,7 +46,7 @@ class BackupSecretBoundary(unittest.TestCase):
         self.bin.mkdir()
         self.marker = self.root / "dotenv-loaded"
         self.psql_calls = self.root / "psql-calls"
-        self.env = os.environ.copy()
+        self.env = {k:v for k,v in os.environ.items() if not k.startswith(("PG", "DB_", "POSTGRES_")) and k != "DATABASE_DSN"}
         self.env.update(
             PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             CAMPUSOS_SKIP_DOTENV="false",
@@ -153,12 +154,12 @@ class BackupSecretBoundary(unittest.TestCase):
 
     def test_backup_excludes_root_dotenv_and_preserves_all_v5_bytes(self):
         archive = self.backup()
-        self.assertTrue(self.marker.exists(), "default trusted dotenv loading retained")
+        self.assertFalse(self.marker.exists(), "dotenv is configuration, never executable shell")
         self.assertEqual(stat.S_IMODE(archive.stat().st_mode), 0o600)
         outer = self.outer_bytes(archive)
         self.assertIn(b"format=campusos-single-node-v3\n", outer["metadata.txt"])
         self.assertIn(b"deployment_keys=separate_custody_required", outer["metadata.txt"])
-        self.assertIn(b"fixture dump for dotenv_database", outer["database.sql"])
+        self.assertIn(b"fixture dump for process_database", outer["database.sql"])
         with tarfile.open(fileobj=io.BytesIO(outer["files.tar.gz"]), mode="r:gz") as files:
             members = {
                 member.name.removeprefix("./"): files.extractfile(member).read()
@@ -170,6 +171,20 @@ class BackupSecretBoundary(unittest.TestCase):
         for payload in [*outer.values(), *members.values()]:
             self.assertNotIn(b"deployment-key-must-not-be-archived", payload)
             self.assertNotIn(b"dotenv-password-must-not-be-archived", payload)
+
+    def test_unexported_dotenv_fills_process_gaps_without_execution(self):
+        archive = self.backup(env=self.env | {"DB_NAME": "", "DB_PASSWORD": ""})
+        self.assertFalse(self.marker.exists())
+        self.assertIn(b"fixture dump for dotenv_database", self.outer_bytes(archive)["database.sql"])
+
+    def test_conflicting_database_targets_refuse_before_dump_or_archive(self):
+        output = self.root / "conflicting-target"
+        result = self.run_entry(BACKUP, output, env=self.env | {
+            "DATABASE_DSN": "postgres://user:fixture-only@different.invalid/other?sslmode=disable"
+        }, success=False)
+        self.assertIn("database.connection_conflict", result.stderr)
+        self.assertFalse(output.exists())
+        self.assertFalse(self.psql_calls.exists())
 
     def test_same_second_backups_have_distinct_names_and_do_not_overwrite(self):
         first = self.backup()
@@ -214,9 +229,37 @@ class BackupSecretBoundary(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600, name)
         self.assertFalse((destination / "files/.env").exists())
 
+    def test_custom_resource_branding_and_ordinary_config_are_both_archived(self):
+        resources = self.fixture / "external resources/public"
+        branding = resources.parent / "config/branding"
+        resources.mkdir(parents=True)
+        branding.mkdir(parents=True)
+        (resources / "ordinary.bin").write_bytes(b"custom public resource")
+        (branding / "logo.png").write_bytes(b"custom branding bytes")
+        env = self.env | {"RESOURCE_DIR": str(resources)}
+        result = self.run_entry(BACKUP, "backup with spaces", env=env)
+        archive = Path(result.stdout.strip().splitlines()[-1])
+        destination = self.root / "custom-extract"
+        self.run_entry(RESTORE, "extract", archive, destination, env=env)
+        self.assertEqual((destination / "files/data/config/branding/logo.png").read_bytes(), b"custom branding bytes")
+        self.assertEqual((destination / "files/data/resources/ordinary.bin").read_bytes(), b"custom public resource")
+        self.assertEqual((destination / "files/data/config/ordinary.json").read_bytes(), self.contents["data/config/ordinary.json"])
+
+    def test_backup_path_overlapping_user_data_is_refused_without_creating_output(self):
+        output = self.fixture / "data/personal-space/unsafe-backup"
+        result = self.run_entry(BACKUP, output, success=False)
+        self.assertIn("storage_layout.backup_overlaps_source", result.stderr)
+        self.assertFalse(output.exists())
+
+    def test_custom_private_custody_is_refused_before_dump(self):
+        resources = self.fixture / "external/public"
+        result = self.run_entry(BACKUP, "backups", env=self.env | {"RESOURCE_DIR": str(resources), "KNOWLEDGE_PRIVATE_KEY_DIR": str(resources / "private-keys")}, success=False)
+        self.assertIn("storage_layout.private_key_overlap", result.stderr)
+        self.assertFalse((self.fixture / "backups").exists())
+
     def test_apply_requires_confirmation_before_dotenv_or_target_writes(self):
         archive = self.backup()
-        self.marker.unlink()
+        self.marker.unlink(missing_ok=True)
         watched = self.fixture / "data/config/ordinary.json"
         watched.write_bytes(b"live data must remain unchanged")
         self.run_entry(RESTORE, "apply", archive, success=False)

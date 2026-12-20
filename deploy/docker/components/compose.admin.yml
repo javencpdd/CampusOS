@@ -1,7 +1,17 @@
 name: campusos-admin
 
+x-campusos-logging: &campusos-logging
+  driver: local
+  options:
+    max-size: "${CAMPUSOS_DOCKER_LOG_MAX_SIZE:-10m}"
+    max-file: "${CAMPUSOS_DOCKER_LOG_MAX_FILES:-3}"
+
 services:
   admin:
+    mem_limit: ${CAMPUSOS_ADMIN_MEMORY:-256m}
+    cpus: "${CAMPUSOS_ADMIN_CPUS:-1}"
+    pids_limit: 256
+    logging: *campusos-logging
     image: campusos-admin:${CAMPUSOS_IMAGE_TAG:-1.1.0-dev}
     build:
       context: ../../..

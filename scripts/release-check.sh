@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export GOCACHE="${GOCACHE:-/tmp/campusos-go-cache}"
+export GOCACHE="${GOCACHE:-$PWD/.cache/go-build}"
 VERSION="$(go run ./cmd/campusosctl version)"
 
 echo "==> contracts"
@@ -37,7 +37,8 @@ make data-governance-check
 make generated-files-check
 
 echo "==> Go tests"
-GOCACHE="${GOCACHE:-/tmp/campusos-go-cache}" go test ./... -count=1
+go vet ./...
+go test ./... -count=1
 
 echo "==> database"
 make release-database-check
@@ -51,6 +52,7 @@ fi
 echo "==> current v5 author packages (not runtime installation)"
 go test ./modules -count=1
 make plugin-v5-release-check
+make required-plugin-runtime-check
 
 echo "==> frontend builds"
 (cd web && pnpm lint && pnpm exec prettier --check src tests && pnpm build)
@@ -62,7 +64,7 @@ echo "==> TypeScript SDK"
 (cd sdk/typescript && pnpm build)
 
 echo "==> scripts and worktree whitespace"
-bash -n scripts/*.sh scripts/smoke/*.sh
+for script in scripts/*.sh scripts/smoke/*.sh; do bash -n "$script"; done
 git diff --check
 
 if [[ "${RUN_RESTORE_DRILL:-true}" == "true" ]]; then

@@ -8,6 +8,7 @@ import (
 	communitydomain "github.com/campusos/CampusOS/internal/modules/core/community/domain"
 	communityport "github.com/campusos/CampusOS/internal/modules/core/community/port"
 	"github.com/campusos/CampusOS/internal/modules/features/appearance/homepage"
+	"github.com/campusos/CampusOS/internal/modules/features/appearance/stylepack"
 	"github.com/campusos/CampusOS/internal/modules/features/appearance/webtheme"
 	platformfeature "github.com/campusos/CampusOS/internal/platform/feature"
 	platformmodule "github.com/campusos/CampusOS/internal/platform/module"
@@ -18,6 +19,7 @@ const ModuleID = "feature.appearance"
 
 type ModuleConfig struct {
 	FeatureRegistry func() *platformfeature.Registry
+	ResourceDir     string
 }
 
 // Module makes Appearance the only built-in feature composition point for
@@ -32,8 +34,13 @@ type Module struct {
 	themeHandler *webtheme.Handler
 }
 
-func NewModule(config ModuleConfig) *Module { return &Module{config: config} }
-func (m *Module) ID() string                { return ModuleID }
+func NewModule(config ModuleConfig) *Module {
+	if config.ResourceDir == "" {
+		config.ResourceDir = stylepack.ResourceDir()
+	}
+	return &Module{config: config}
+}
+func (m *Module) ID() string { return ModuleID }
 func (m *Module) Dependencies() []string {
 	return []string{"core.community", "core.feature-registry", reliability.ModuleID}
 }
@@ -54,13 +61,13 @@ func (m *Module) Register(app *platformmodule.AppContext) error {
 		return fmt.Errorf("community category catalog port has incompatible type %T", value)
 	}
 	m.features, m.categories = m.config.FeatureRegistry(), categories
-	m.facade = NewFacade()
+	m.facade = NewFacadeWithResourceDir(m.config.ResourceDir)
 	homepageConfig := featureConfigSection{registry: m.features, section: "homepage"}
 	webThemeConfig := featureConfigSection{registry: m.features, section: "web_theme"}
 	m.application = NewApplication(
 		m.facade,
-		homepage.NewService(homepageConfig, categoryCatalogAdapter{catalog: m.categories}),
-		webtheme.NewService(webThemeConfig),
+		homepage.NewServiceWithResourceDir(homepageConfig, categoryCatalogAdapter{catalog: m.categories}, m.config.ResourceDir),
+		webtheme.NewServiceWithResourceDir(webThemeConfig, m.config.ResourceDir),
 	)
 	value, ok = app.Lookup("platform.reliability.service")
 	if !ok {

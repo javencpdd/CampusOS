@@ -16,10 +16,9 @@ import (
 	platformfeature "github.com/campusos/CampusOS/internal/platform/feature"
 	platformmodule "github.com/campusos/CampusOS/internal/platform/module"
 	"github.com/campusos/CampusOS/internal/platform/reliability"
+	"github.com/campusos/CampusOS/internal/platform/security"
 	"github.com/campusos/CampusOS/internal/plugin"
 	plugincontainer "github.com/campusos/CampusOS/internal/plugin/container"
-	plugingrpc "github.com/campusos/CampusOS/internal/plugin/grpc"
-	"github.com/campusos/CampusOS/internal/plugin/hostapi"
 	pluginport "github.com/campusos/CampusOS/internal/plugin/port"
 	pluginwasm "github.com/campusos/CampusOS/internal/plugin/wasm"
 	modulecatalog "github.com/campusos/CampusOS/modules"
@@ -67,7 +66,7 @@ func (m *eventBusModule) Register(app *platformmodule.AppContext) error {
 func (m *eventBusModule) Start(context.Context) error {
 	natsBus, err := eventbus.NewNATSEventBus(m.cfg.NATS.URL)
 	if err != nil {
-		log.Printf("⚠️  NATS 连接失败，回退到内存事件总线: %v", err)
+		log.Print("兼容事件通知使用本进程总线，可靠事件继续由 Outbox 交付")
 		m.memory = eventbus.NewMemoryEventBus()
 		m.bus = m.memory
 		m.fallback = true
@@ -91,11 +90,19 @@ func (m *eventBusModule) publishPort() error {
 	return m.app.Provide("platform.memory-event-bus", m.memory)
 }
 
-func (m *eventBusModule) Stop(context.Context) error {
+func (m *eventBusModule) Stop(ctx context.Context) error {
 	if m.bus == nil {
 		return nil
 	}
-	err := m.bus.Close()
+	shutdown, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	var err error
+	if natsBus, ok := m.bus.(*eventbus.NATSEventBus); ok {
+		err = natsBus.Shutdown(shutdown)
+	}
+	if m.memory != nil {
+		err = errors.Join(err, m.memory.Shutdown(shutdown))
+	}
 	m.bus = nil
 	m.memory = nil
 	return err
@@ -107,6 +114,9 @@ func (m *eventBusModule) Health(context.Context) platformmodule.Health {
 	}
 	if m.fallback {
 		return platformmodule.Health{Status: platformmodule.HealthDegraded, Message: "using in-memory fallback"}
+	}
+	if natsBus, ok := m.bus.(*eventbus.NATSEventBus); ok && !natsBus.Connected() {
+		return platformmodule.Health{Status: platformmodule.HealthDegraded, Message: "compatibility notifications disconnected"}
 	}
 	return platformmodule.Health{Status: platformmodule.HealthHealthy}
 }
@@ -172,9 +182,7 @@ type pluginPlatformModule struct {
 	features           *featureRegistryModule
 	app                *platformmodule.AppContext
 	repository         plugin.PluginRepository
-	marketStore        plugin.MarketStore
 	authorizationStore plugin.AuthorizationStore
-	authorization      *plugin.AuthorizationService
 	secretStore        plugin.SecretStore
 	identityStore      plugin.PluginV5IdentityStore
 	stateStore         plugin.V5StateStore
@@ -184,10 +192,7 @@ type pluginPlatformModule struct {
 	v5Handler          *plugin.V5HTTPHandler
 	secrets            *plugin.SecretService
 	manager            *plugin.Manager
-	market             *plugin.MarketService
-	grpcRuntime        *plugingrpc.GRPCRuntime
 	handler            *plugin.Handler
-	hostAPI            *hostapi.HostAPIServer
 	cancel             context.CancelFunc
 	workerDone         chan struct{}
 	managed            *plugin.V5ManagedRuntime
@@ -198,12 +203,12 @@ type pluginPlatformModule struct {
 	eventWorkerDone    chan struct{}
 }
 
-func newPluginPlatformModule(owner *Server, events *eventBusModule, features *featureRegistryModule, repository plugin.PluginRepository, marketStore plugin.MarketStore, authorizationStore plugin.AuthorizationStore, secretStore plugin.SecretStore, identityStore plugin.PluginV5IdentityStore, states ...plugin.V5StateStore) *pluginPlatformModule {
+func newPluginPlatformModule(owner *Server, events *eventBusModule, features *featureRegistryModule, repository plugin.PluginRepository, authorizationStore plugin.AuthorizationStore, secretStore plugin.SecretStore, identityStore plugin.PluginV5IdentityStore, states ...plugin.V5StateStore) *pluginPlatformModule {
 	var state plugin.V5StateStore
 	if len(states) > 0 {
 		state = states[0]
 	}
-	return &pluginPlatformModule{owner: owner, events: events, features: features, repository: repository, marketStore: marketStore, authorizationStore: authorizationStore, secretStore: secretStore, identityStore: identityStore, stateStore: state}
+	return &pluginPlatformModule{owner: owner, events: events, features: features, repository: repository, authorizationStore: authorizationStore, secretStore: secretStore, identityStore: identityStore, stateStore: state}
 }
 
 func (m *pluginPlatformModule) ID() string { return modulePluginPlatform }
@@ -298,9 +303,21 @@ func (m *pluginPlatformModule) Start(ctx context.Context) error {
 	m.platform = plugin.NewV5Platform(m.stateStore, m.files, m.catalog, reliable, admins)
 	users, _ := m.app.Lookup("identity.user-reader")
 	m.platform.Users, _ = users.(identityport.UserReader)
-	m.v5Handler = &plugin.V5HTTPHandler{Platform: m.platform}
-	if m.owner.cfg.Plugin.UIListen != "" || m.owner.cfg.Plugin.UIOrigin != "" {
-		if m.owner.cfg.Plugin.UIListen == "" {
+	m.v5Handler = &plugin.V5HTTPHandler{Platform: m.platform, CompanionToolsDir: m.owner.cfg.Plugin.CompanionToolsDir, ValidatePublicImage: func(raw []byte) ([]byte, string, error) {
+		image, err := corestorage.OptimizeImageWithin(raw, 1280)
+		if err != nil {
+			return nil, "", err
+		}
+		return image.Data, image.MimeType, nil
+	}}
+	proxies, err := security.NewProxyRegistry(m.owner.cfg.Plugin.WebProxyProfiles)
+	if err != nil || !proxies.Has(m.owner.cfg.Plugin.WebProxyProfile) {
+		return errors.New("plugin web proxy profiles configuration is invalid")
+	}
+	m.v5Handler.WebProxies = proxies
+	m.v5Handler.WebProxyProfile = m.owner.cfg.Plugin.WebProxyProfile
+	if m.owner.cfg.Plugin.UIListen != "" || m.owner.cfg.Plugin.UIOrigin != "" || len(m.owner.cfg.Plugin.UIParents) > 0 {
+		if m.owner.cfg.Plugin.UIOrigin != "" && m.owner.cfg.Plugin.UIListen == "" {
 			return errors.New("plugin UI requires a dedicated listener")
 		}
 		m.owner.pluginUI, err = plugin.NewV5UIHost(m.platform, m.owner.cfg.Plugin.UIOrigin, m.owner.cfg.Plugin.UIParents)
@@ -479,47 +496,6 @@ type pluginCommunityGate struct{}
 
 func (pluginCommunityGate) Enabled(id string) bool { return id == "core.community" }
 
-// ensurePDFViewerDefaultGrants creates auditable, revocable administrator
-// grants for the compiled first-party reader. It is not an authorization
-// bypass: a later administrator denial/revocation immediately wins, and every
-// user still supplies their own consent for restricted file reads.
-func (m *pluginPlatformModule) ensurePDFViewerDefaultGrants(ctx context.Context) error {
-	if m.authorization == nil || !m.authorization.Available() {
-		return errors.New("plugin authorization service is unavailable")
-	}
-	if _, installed := m.manager.V4Release(plugin.PDFViewerV4PluginName); !installed {
-		// The host remains available when an administrator has not installed a
-		// release yet. Preview requests then safely fall back to the existing
-		// authenticated download path instead of making API startup fail.
-		return nil
-	}
-	version, err := m.authorization.ActiveVersion(ctx, plugin.PDFViewerV4PluginName)
-	if err != nil {
-		return err
-	}
-	for _, capability := range []string{"article_attachment.self.preview", "personal_space_file.self.read", "plugin_ui.surface.open", "plugin_record.self.read", "plugin_record.self.write"} {
-		// Set only the initial grant. An existing deny/revoke is a deliberate
-		// administrator decision and must never be overwritten at startup.
-		overview, err := m.authorization.Overview(ctx, plugin.PDFViewerV4PluginName, "")
-		if err != nil {
-			return err
-		}
-		found := false
-		for _, grant := range overview.AdminGrants {
-			if grant.CapabilityCode == capability {
-				found = true
-				break
-			}
-		}
-		if !found {
-			if _, err := m.authorization.SetAdminGrant(ctx, version.ID, capability, "granted", "系统首次注册第一方 PDF Viewer 的可撤销默认能力", map[string]interface{}{"scope": "self"}, "", nil); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
 func (m *pluginPlatformModule) Stop(ctx context.Context) error {
 	if m.cancel != nil {
 		m.cancel()
@@ -564,68 +540,6 @@ func (m *pluginPlatformModule) Stop(ctx context.Context) error {
 		m.files.Close()
 		m.files = nil
 	}
-	if m.hostAPI != nil {
-		m.hostAPI.Stop()
-		m.hostAPI = nil
-	}
-	return nil
-}
-
-func (m *pluginPlatformModule) startHostAPI() error {
-	if !m.owner.cfg.HostAPI.Enabled {
-		return nil
-	}
-	if m.app == nil {
-		return errors.New("plugin platform app context is unavailable")
-	}
-	usersValue, ok := m.app.Lookup("identity.user-reader")
-	if !ok {
-		return errors.New("identity user reader port is unavailable for Host API")
-	}
-	users, ok := usersValue.(identityport.UserReader)
-	if !ok {
-		return fmt.Errorf("identity user reader port has incompatible type %T", usersValue)
-	}
-	threadsValue, ok := m.app.Lookup("community.content-query")
-	if !ok {
-		return errors.New("community content query port is unavailable for Host API")
-	}
-	threads, ok := threadsValue.(communityport.ContentQuery)
-	if !ok {
-		return fmt.Errorf("community content query port has incompatible type %T", threadsValue)
-	}
-	postsValue, ok := m.app.Lookup("community.moderation-gateway")
-	if !ok {
-		return errors.New("community post reader port is unavailable for Host API")
-	}
-	posts, ok := postsValue.(hostapi.PostReader)
-	if !ok {
-		return fmt.Errorf("community post reader port has incompatible type %T", postsValue)
-	}
-	permissionValue, ok := m.app.Lookup("identity.authorization")
-	if !ok {
-		return errors.New("identity authorization port is unavailable for Host API")
-	}
-	permission, ok := permissionValue.(identityport.Authorization)
-	if !ok {
-		return fmt.Errorf("identity authorization port has incompatible type %T", permissionValue)
-	}
-	api := hostapi.NewHostAPIv2FromHostAPI(hostapi.NewHostAPIWithContentQuery(users, threads, posts, m.events.EventBus()))
-	api.SetPluginRepository(m.repository)
-	if store, err := hostapi.NewSQLiteKVStore(m.owner.cfg.Plugin.DataDir); err != nil {
-		log.Printf("⚠️ SQLite 插件 KV 初始化失败，回退到内存存储: %v", err)
-	} else {
-		api.SetStorageStore(store)
-	}
-	api.SetPermissionChecker(permission)
-	api.SetMarketService(m.market)
-	api.SetAuthorizationService(m.authorization)
-	server := hostapi.NewHostAPIServer(api, m.owner.cfg.HostAPI.Addr, m.manager.GetPlugin)
-	server.SetPluginAuthenticator(m.manager.AuthorizeHostAPI)
-	if err := server.Start(); err != nil {
-		return err
-	}
-	m.hostAPI = server
 	return nil
 }
 

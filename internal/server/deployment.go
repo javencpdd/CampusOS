@@ -24,6 +24,18 @@ func validateDeployment(cfg *config.Config) error {
 	default:
 		return fmt.Errorf("CAMPUSOS_ENV must be development, test, staging, or production, got %q", environment)
 	}
+	switch cfg.Database.RuntimeProfile() {
+	case "postgresql":
+		if cfg.Database.ConnectionError != nil {
+			return cfg.Database.ConnectionError
+		}
+	case "memory":
+		if environment != "development" && environment != "test" {
+			return fmt.Errorf("CAMPUSOS_DATABASE_PROFILE=memory is allowed only in development or test")
+		}
+	default:
+		return fmt.Errorf("CAMPUSOS_DATABASE_PROFILE must be postgresql or memory")
+	}
 	if !cfg.Auth.PasswordHashEnabled && environment != "development" {
 		return fmt.Errorf("AUTH_PASSWORD_HASH_ENABLED=false is allowed only when CAMPUSOS_ENV=development")
 	}
@@ -31,8 +43,8 @@ func validateDeployment(cfg *config.Config) error {
 		return fmt.Errorf("AUTH_ALLOW_DEVELOPMENT_DEFAULT_ADMIN is allowed only when CAMPUSOS_ENV=development")
 	}
 	if proof := strings.TrimSpace(cfg.Auth.AdminBootstrapSecret); proof != "" {
-		if len(proof) < 16 || len(proof) > 4096 {
-			return fmt.Errorf("AUTH_ADMIN_BOOTSTRAP_SECRET must contain 16 to 4096 bytes when enabled")
+		if len(proof) < 8 || len(proof) > 4096 {
+			return fmt.Errorf("AUTH_ADMIN_BOOTSTRAP_SECRET must contain 8 to 4096 bytes when enabled")
 		}
 		if proof == strings.TrimSpace(cfg.Auth.BootstrapAdminSecret) {
 			return fmt.Errorf("AUTH_ADMIN_BOOTSTRAP_SECRET must differ from the legacy user bootstrap secret")

@@ -34,6 +34,7 @@ contracts:
 contracts-check: plugin-v5-check v12-principal-contract-check v12-thread-policy-contract-check v12-thread-owner-read-contract-check v12-board-delegation-contract-check v12-plugin-v5-shape-contract-check v12-plugin-v5-consumes-contract-check v12-plugin-v5-provides-contract-check v12-plugin-v5-resource-install-contract-check v12-plugin-v5-config-contract-check v12-resource-policy-contract-check v12-identity-domains-contract-check v12-plugin-v5-manifest-contract-check v12-plugin-v5-dispatch-contract-check v12-plugin-v5-events-contract-check v12-scope-delegation-contract-check v12-integration-access-contract-check v12-g1-replacement-map-check v12-g1-exit-check
 	node scripts/check-v12-03b-installation-contract.mjs
 	node scripts/check-v12-integration-runtime-contract.mjs
+	node scripts/check-v12-g1-current-compat.mjs
 	go run ./cmd/campusos-contracts --check
 	go run ./cmd/campusos-capability-contract
 
@@ -113,6 +114,12 @@ v12-g1-exit-check:
 plugin-v5-check:
 	go run ./cmd/campusos-plugin-v5-check -root plugins
 
+.PHONY: qqbot-check
+qqbot-check:
+	node integrations/napcat-campusos/tools/catalog.mjs --check
+	node --test integrations/napcat-campusos/tests/*.test.mjs
+	python3 -m unittest scripts/test_napcat_group.py
+
 .PHONY: capability-contract-write
 capability-contract-write:
 	go run ./cmd/campusos-capability-contract --write
@@ -151,6 +158,7 @@ readme-check:
 	python3 skills/sources/campusos-readme-update/scripts/check_readme_links.py --root . README.md docs/README.md
 
 version-check:
+	python3 -m unittest scripts/test_version_sync.py
 	python3 scripts/check-version-sync.py
 
 architecture-check:
@@ -159,12 +167,16 @@ architecture-check:
 	python3 scripts/test-architecture-checks.py
 	python3 skills/sources/campusos-data-architecture-sync/scripts/check_architecture_sync.py --root .
 	python3 migrations/tools/generate_er.py --check
+	python3 scripts/generate-architecture-schema.py --check
+	python3 -m unittest scripts/test_architecture_schema.py
 
 database-er:
 	python3 migrations/tools/generate_er.py
+	python3 scripts/generate-architecture-schema.py
 
 database-er-check:
 	python3 migrations/tools/generate_er.py --check
+	python3 scripts/generate-architecture-schema.py --check
 
 reliability-check:
 	python3 scripts/check-reliability-boundaries.py
@@ -289,6 +301,13 @@ release-capacity-check:
 	python3 scripts/check-release-capacity.py $(if $(RELEASE_CAPACITY_WORK),--work "$(RELEASE_CAPACITY_WORK)")
 
 .PHONY: release-restore-check
+.PHONY: required-postgres-check required-plugin-runtime-check
+required-postgres-check:
+	python3 scripts/check-required-postgres.py
+
+required-plugin-runtime-check:
+	python3 scripts/check-required-postgres.py --plugin-runtime
+
 release-restore-check:
 	python3 scripts/check-release-restore.py $(if $(RELEASE_RESTORE_WORK),--work "$(RELEASE_RESTORE_WORK)")
 
@@ -332,15 +351,15 @@ migrate-check:
 
 # Docker
 docker-up:
-	./scripts/docker-up.sh
+	./scripts/docker-dev.sh infra-up
 
 docker-infra-up: docker-up
 
 docker-tools-up:
-	docker compose up -d pgadmin
+	./scripts/docker-dev.sh tools-up
 
 docker-down:
-	docker compose down
+	./scripts/docker-dev.sh down
 
 docker-dev-build:
 	./scripts/docker-dev.sh build
@@ -387,3 +406,14 @@ docs-dev:
 
 docs-build:
 	cd docs-site && pnpm build
+
+# Read-only data/cache inventory; business volumes are never pruned.
+docker-storage:
+	python3 scripts/docker-storage.py inventory
+
+docker-dev-backup:
+	./scripts/docker-dev.sh backup
+
+.PHONY: storage-layout
+storage-layout:
+	./bin/campusosctl storage layout --check

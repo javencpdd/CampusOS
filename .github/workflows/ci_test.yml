@@ -59,6 +59,10 @@ jobs:
       - name: Check Git attributes, UTF-8 and line endings
         run: python scripts/check-line-endings.py
 
+      - name: Test Linux admin bootstrap command with isolated fixtures
+        if: runner.os == 'Linux'
+        run: python -m unittest scripts/test_bootstrap_admin.py -v
+
   backend:
     name: Backend Test
     runs-on: ubuntu-latest
@@ -98,6 +102,9 @@ jobs:
       - name: Download Go modules
         run: go mod download
 
+      - name: Test migration timing across wall-clock rollback
+        run: python3 -m unittest scripts/test_migration_timing.py -v
+
       - name: Run database migrations
         run: make migrate-up
 
@@ -111,8 +118,14 @@ jobs:
           export POSTGRES_CONTAINER
           make database-check
 
+      - name: Run Go vet
+        run: go vet ./...
+
       - name: Run Go tests
         run: go test ./... -v -count=1
+
+      - name: Run required PostgreSQL tests
+        run: make required-postgres-check
 
       # contracts-check also validates the v1.2 Principal SDK Schema.
       - name: Setup pnpm for contract checks

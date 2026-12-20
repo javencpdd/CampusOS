@@ -6,6 +6,25 @@ import (
 	"testing"
 )
 
+func TestDatabaseProfileLoadsPersistentDefaultAndExplicitDeploymentChoice(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("CAMPUSOS_MANAGED_ENV_FILE", "")
+	t.Setenv("CAMPUSOS_DATABASE_PROFILE", "")
+	if Load().Database.RuntimeProfile() != "postgresql" || (DatabaseConfig{}).RuntimeProfile() != "postgresql" {
+		t.Fatal("database profile default is not persistent")
+	}
+	if err := os.WriteFile(".env", []byte("CAMPUSOS_DATABASE_PROFILE=memory\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if Load().Database.RuntimeProfile() != "memory" {
+		t.Fatal("explicit deployment-file memory profile was ignored")
+	}
+	t.Setenv("CAMPUSOS_DATABASE_PROFILE", " PostgreSQL ")
+	if Load().Database.RuntimeProfile() != "postgresql" {
+		t.Fatal("process environment did not override the deployment file")
+	}
+}
+
 func TestLoadAIConfig(t *testing.T) {
 	t.Setenv("AI_ENABLED", "true")
 	t.Setenv("AI_PROVIDER", "openai-compatible")
@@ -42,6 +61,7 @@ func TestLoadAIConfigFallsBackOnInvalidIntegers(t *testing.T) {
 }
 
 func TestLoadReadsDotEnvFile(t *testing.T) {
+	isolateDatabaseDeploymentEnvironment(t)
 	tmp := t.TempDir()
 	oldWD, err := os.Getwd()
 	if err != nil {
@@ -57,6 +77,7 @@ func TestLoadReadsDotEnvFile(t *testing.T) {
 	content := []byte(`
 # local development database
 DATABASE_DSN=postgres://campusos:campusos_dev@localhost:5433/campusos?sslmode=disable
+CAMPUSOS_DATABASE_BACKUP_DIR=private-backups/database
 SERVER_PORT="18080"
 AI_MAX_CONCURRENT=7
 `)
@@ -65,12 +86,16 @@ AI_MAX_CONCURRENT=7
 	}
 
 	t.Setenv("DATABASE_DSN", "")
+	t.Setenv("CAMPUSOS_DATABASE_BACKUP_DIR", "")
 	t.Setenv("SERVER_PORT", "")
 	t.Setenv("AI_MAX_CONCURRENT", "")
 
 	cfg := Load()
 	if cfg.Database.DSN != "postgres://campusos:campusos_dev@localhost:5433/campusos?sslmode=disable" {
 		t.Fatalf("expected DATABASE_DSN from .env, got %q", cfg.Database.DSN)
+	}
+	if cfg.Database.BackupDirectory != "private-backups/database" {
+		t.Fatal("backup directory not loaded from deployment file")
 	}
 	if cfg.Server.Port != "18080" {
 		t.Fatalf("expected SERVER_PORT from .env, got %q", cfg.Server.Port)
@@ -81,6 +106,7 @@ AI_MAX_CONCURRENT=7
 }
 
 func TestLoadEnvironmentOverridesDotEnvFile(t *testing.T) {
+	isolateDatabaseDeploymentEnvironment(t)
 	tmp := t.TempDir()
 	oldWD, err := os.Getwd()
 	if err != nil {

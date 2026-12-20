@@ -10,7 +10,7 @@
         </p>
       </div>
       <el-tag type="info" effect="plain"
-        >当前迁移 000001 - 000035（v1.1 基线 + v1.2
+        >当前迁移 000001 - 000037（v1.1 基线 + v1.2
         授权审计/插件版本/配置仓储/身份委托/管理身份域/管理员会话/MFA
         恢复/准入解耦/管理域授权/FK 索引补齐/帖子与管理权限事实版本/v5包身份账本/安装/独立元数据队列/受管AI模型）</el-tag
       >
@@ -30,8 +30,8 @@
       <el-tab-pane label="数据库关系" name="database">
         <section class="toolbar-band">
           <div>
-            <strong>ER 逻辑关系图</strong>
-            <p>点击任意表卡片查看用途、关键字段和迁移来源。</p>
+            <strong>Chen 经典 ER 逻辑关系图</strong>
+            <p>矩形表示实体、椭圆表示属性、菱形表示联系。领域筛选可选实体，图中保留所选实体的跨域关联。</p>
           </div>
           <el-radio-group v-model="domainFilter" aria-label="数据库领域筛选">
             <el-radio-button label="all">全部</el-radio-button>
@@ -42,47 +42,13 @@
         </section>
 
         <div class="database-layout">
-          <section class="relation-board" aria-label="数据库逻辑关系图">
-            <article
-              v-for="relation in visibleRelations"
-              :key="relation.id"
-              class="relation-lane"
-            >
-              <button
-                class="table-node"
-                :class="`domain-${tableByName(relation.source).domain}`"
-                type="button"
-                :aria-pressed="selectedTable === relation.source"
-                @click="selectedTable = relation.source"
-              >
-                <span class="node-domain">{{
-                  domainLabel(tableByName(relation.source).domain)
-                }}</span>
-                <strong>{{ relation.source }}</strong>
-                <small>{{ tableByName(relation.source).title }}</small>
-              </button>
-              <div class="relation-link">
-                <span>{{ relation.sourceCardinality }}</span>
-                <i></i>
-                <em>{{ relation.label }}</em>
-                <i></i>
-                <span>{{ relation.targetCardinality }}</span>
-              </div>
-              <button
-                class="table-node"
-                :class="`domain-${tableByName(relation.target).domain}`"
-                type="button"
-                :aria-pressed="selectedTable === relation.target"
-                @click="selectedTable = relation.target"
-              >
-                <span class="node-domain">{{
-                  domainLabel(tableByName(relation.target).domain)
-                }}</span>
-                <strong>{{ relation.target }}</strong>
-                <small>{{ tableByName(relation.target).title }}</small>
-              </button>
-            </article>
-          </section>
+          <ChenDiagram
+            :focus="selectedTable"
+            :entities="databaseTables"
+            :options="visibleTables"
+            :relations="chenRelations"
+            @select="selectEntity"
+          />
 
           <aside class="table-inspector" aria-live="polite">
             <div class="inspector-heading">
@@ -97,9 +63,15 @@
             </div>
             <p class="table-purpose">{{ currentTable.purpose }}</p>
             <el-descriptions :column="1" border size="small">
-              <el-descriptions-item label="关键字段">
+              <el-descriptions-item label="标识符">
+                {{ schemaFacts[currentTable.name].primaryKey.join(' + ') }}
+              </el-descriptions-item>
+              <el-descriptions-item label="实体类型">
+                {{ weakEntities[currentTable.name] ? '弱实体，依赖 ' + weakEntities[currentTable.name].owner + ' 标识' : '实体' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="全部字段">
                 <div class="field-list">
-                  <code v-for="field in currentTable.fields" :key="field">{{
+                  <code v-for="field in schemaFacts[currentTable.name].columns" :key="field" :class="{ 'is-key': schemaFacts[currentTable.name].primaryKey.includes(field) }">{{
                     field
                   }}</code>
                 </div>
@@ -296,6 +268,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import ChenDiagram from "../components/ChenDiagram.vue";
+import { buildChenRelations, schemaFacts, weakEntities } from "../chen-model";
 import {
   Connection,
   DataAnalysis,
@@ -3022,10 +2996,12 @@ const relations: Relation[] = [
 ];
 
 const storageRows = [
+  {path:"backups/database/dev 或 deploy/",category:"数据库导出备份",type:"primary",purpose:"PostgreSQL 全表在线导出，独立于命名卷和普通 data 文件。",contents:["database-backup.tar 与 database-backup.previous.tar", "私有 policy.json/status.json，默认仅手动", "候选校验后原子替换，目录0700/文件0600"],note:"独立Admin按当前权限审批定时策略；此归档不含附件/插件文件或部署密钥。仅可信离线CLI向空库导入并完成认证隔离/复核。"},
+ {path:"受管部署 .env / .env.dev.local 及同名 .bak",category:"运行配置",type:"primary",purpose:"当前部署文件是唯一事实源；仅独立Admin按白名单编辑，SMTP凭据不回传。",contents:["同目录原子替换，备份仅保留上一份，文件0600", "配置及备份均含部署秘密，位于普通业务备份集合外，不能作为静态资源提供"],note:"CAMPUSOS_MANAGED_ENV_FILE由部署者指定；API重启仅读取白名单字段，不覆盖数据库、监听端口、加密密钥或Compose网络。权限迁移000036不存储配置值。"},
  {path:"PostgreSQL ai_model_* / 独立AI密钥",category:"受管模型与预算",type:"primary",purpose:"持久模型绑定、AEAD凭据密文、请求单位预算与执行事件，无Prompt或答案。",contents:["主密钥AI_ENCRYPTION_KEYS由部署单独托管，不进入应用备份","恢复隔离停用Profile并推进绑定；只结算未决请求，不重放、不清零预算"],note:"本地模型由运维预先运行；网关固定loopback端点，不安装模型或启动守护进程。缺钥/错钥失败关闭。"},
  {path:"KNOWLEDGE_PRIVATE_KEY_DIR（外置目录）",category:"私人索引密钥",type:"primary",purpose:"Linux0700目录/0600每选择密钥和不可复用的退役标记，位于所有应用备份来源之外。",contents:["每次本人选择独立AES-GCM密钥；数据库/WAL/应用备份只含密文", "撤回先fsync退役标记并删钥，旧数据库恢复不能恢复已撤回密钥", "退役标记永久保留；不保存正文或owner名称，密钥不进入应用备份"],note:"未配置/权限不足/缺钥/Windows未验收时禁止私人索引；丢钥需本人重新选择重建，不从旧备份恢复授权或退役密钥。"},
  { path: "PostgreSQL / plugin_v5_event_deliveries", category: "v5 事件证据", type: "primary", purpose: "独立于Core Outbox的元数据投递及重试证据。", contents: ["白名单资源引用、状态、修订与5分钟期限", "实例代次、单赢家租约、5次尝试与死信"], note: "禁止正文/Prompt/Secret或请求自证提交；备份与v5目录一同保留，重启后旧凭据和发布不恢复。" },
- { path: "PLUGIN_DATA_DIR/v5/", category: "v5 受管插件文件", type: "primary", purpose: "完整签名包、按owner与代次隔离的私有准备配置及数据。", contents: ["packages/<sha256>.tar.gz：不可变完整包，不解压到宿主源码", "prepared/<publisher>/<key>/system|user-ID/<generation>.json：私有配置快照，不经HTTP公开", "data/<publisher>/<key>/system|user-ID：初始私有数据视图，卸载默认保留", "checkpoints/<publisher>/<key>/system|user-ID/<operation-ID>.json：摘要固定的版本/配置/有界私有文件检查点，无Grant或Consent", "restored-data/<publisher>/<key>/system|user-ID/<generation>/：独立恢复视图，真实ready后与版本原子切换数据库指针"], note: "与000026/27数据库作为同一备份集合；显式owner purge清理本owner的配置、原数据、恢复视图和检查点；release GC须无current/desired/回退检查点的已安装引用；插件检查点不恢复Grant/Consent；整库恢复另须新认证代次、废止旧凭据及按盘点指纹授权重核；不自动恢复插件授权或出站。" },
+ { path: "PLUGIN_DATA_DIR/v5/", category: "v5 受管插件文件", type: "primary", purpose: "完整签名包、按owner与代次隔离的私有准备配置及数据。", contents: ["packages/<sha256>.tar.gz：不可变完整包，不解压到宿主源码", "prepared/<publisher>/<key>/system|user-ID/<generation>.json：私有配置快照，不经HTTP公开", "data/<publisher>/<key>/system|user-ID：初始私有数据视图，卸载默认保留", "checkpoints/<publisher>/<key>/system|user-ID/<operation-ID>.json：摘要固定的版本/配置/有界私有文件检查点，无Grant或Consent", "restored-data/<publisher>/<key>/system|user-ID/<generation>/：独立恢复视图，真实ready后与版本原子切换数据库指针", "repository/：临时插件仓压缩备份，也随插件数据根保管"], note: "与000026/27数据库作为同一备份集合；显式owner purge清理本owner的配置、原数据、恢复视图和检查点；release GC须无current/desired/回退检查点的已安装引用；插件检查点不恢复Grant/Consent；整库恢复另须新认证代次、废止旧凭据及按盘点指纹授权重核；不自动恢复插件授权或出站。" },
  { path: "data/.campusos-recovery.json", category: "恢复启动围栏", type: "primary", purpose: "SQL/文件恢复前先持久设置隔离，失败后保留；与DB认证代次/复核指纹逐项一致才可启动。", contents: ["仅代次、归档/盘点摘要及状态，不含密钥", "普通备份不带入旧标记，每次恢复新生成"], note: "恢复API保持停止；只有可信本地运维可按当前盘点明确复核。插件与出站仍须独立重新批准。" },
  { path: "部署环境 / .env（普通备份集合外）", category: "独立部署密钥", type: "primary", purpose: "由可信运维独立保管Secret与MFA解密材料及认证配置。", contents: ["v3普通备份不归档根.env；仅备份数据库密文与受管数据", "部署密钥不得放入data/config等普通数据目录；密钥材料另行安全恢复"], note: "缺失或错误密钥不能解密恢复的Secret。v3 apply先完整校验，恢复后生成新认证代次并隔离；本地运维按当前授权盘点指纹复核后才允许启动；旧v1/v2可能含明文密钥，须按敏感备份保管。" },
   {
@@ -3069,21 +3045,16 @@ const storageRows = [
     note: "模块随主程序构建；Core 不可停用，Built-in Feature 由 /features 管理。",
   },
   {
-    path: "plugins/<plugin>/ + plugins/.installed/<key>/<version>-<digest>/",
-    category: "v4 外部插件包",
+    path: "plugins/<plugin>/（源码）与遗留 .installed/",
+    category: "插件源码与历史发布目录",
     type: "warning",
-    purpose:
-      "受版本控制的 v4 源码包与经摘要校验后可被运行时发现的不可变发布包。",
-    contents: [
-      "源码：plugin.yaml、config/、frontend/user、frontend/admin、tests/",
-      ".installed/：已校验 dist、Manifest 与 checksum；静态网关仅服务此目录",
-      ".staging/：原子安装临时目录，不是执行入口",
-    ],
-    note: "v4 运行时绝不直接执行源码、staging 或用户空间内容；插件不得提交平台 migration 或自行创建平台表。data/plugins 是旧运行时目录，不是 v4 源码/自动发现入口。",
+    purpose: "当前 v5 源码用于独立构建签名，不由宿主直接执行；旧 .installed 仅作历史资料。",
+    contents: ["源码：plugin.yaml、frontend/、backend/、tests/", "v5 完整包显式导入 PLUGIN_DATA_DIR/v5/packages，当前发布身份和配置在 PostgreSQL", "旧 .installed/.staging 不构成当前发现或授权入口"],
+    note: "不把源码、构建缓存与已审批的发布包混作同一个事实源；插件不得提交平台 migration。",
   },
   {
-    path: "data/plugin_data/<plugin>/",
-    category: "外部插件数据",
+    path: "data/plugin_data/<legacy-plugin>/",
+    category: "遗留插件数据",
     type: "warning",
     purpose: "旧 External Plugin 的 SQLite KV、私有运行数据和版本快照。",
     contents: [
@@ -3091,7 +3062,7 @@ const storageRows = [
       "version-snapshots/",
       "插件私有缓存和可恢复运行状态",
     ],
-    note: "v4 用户配置位于个人空间的 plugins/<key>/config，受平台文件服务和用户安装关系管理；此旧目录仍应与发布包、用户配置及 data/plugins 分开备份。",
+    note: "当前 v5 配置以 PostgreSQL plugin_v5_configurations 为准；旧个人空间 JSON/v1 SQLite 不作为新配置来源。整棵插件数据根仍纳入停写备份，不能据旧目录名删除数据。",
   },
   {
     path: "data/module_data/<feature>/",
@@ -3118,18 +3089,18 @@ const storageRows = [
     note: "资源包不能包含 plugin.yaml、go.mod、后台进程或数据库迁移；入口、路径与 checksum 必须通过校验。",
   },
   {
-    path: "data/images/、data/config/、data/dist/、data/skills/",
+    path: "data/images/、data/config/ 与独立的构建/历史目录",
     category: "系统本地数据",
     type: "info",
     purpose:
       "全局非用户图片、本地配置、构建/发布产物和本地 runtime skills 的预留边界。",
     contents: [
       "images/：非个人空间全局图片",
-      "config/：本地配置，不提交密钥",
-      "dist/：本地发布或构建产物",
+      "config/：普通配置；Logo 另按 dirname(RESOURCE_DIR)/config/branding 取实际源，归档到 data/config/branding",
+      "dist/：本地发布或构建产物，不属于整站业务数据归档",
       "skills/：本地 runtime/imported skills",
     ],
-    note: "实际启用路径可能受 .env 中的目录变量覆盖。",
+    note: "pkg/storagepaths 与本地 CLI storage layout 说明实际根及归档映射。静态页面不读取磁盘或文件内容；备份/恢复拒绝不安全交叉或失配目标。",
   },
   {
     path: ".campusos/logs/",
@@ -3138,11 +3109,13 @@ const storageRows = [
     purpose:
       "原生和 Docker 开发启动脚本写入 API、Web、Admin 和 Docs 的本地输出。",
     contents: ["api.log", "web.log", "admin.log", "docs.log"],
-    note: "Docker stdout 通过 tee 同步到固定来源供管理端实时 follow；这不是集中日志系统。",
+    note: "开发输出按容量和历史份数轮转；文件日志不是数据库审计表，不据此自动删除审计或队列。",
   },
 ];
 
 const migrations = [
+  {version: "000037", file: "000037_database_backup_permissions.up.sql", title: "数据库备份权限", scope: "独立Admin", summary: "新增备份状态读取、策略/手动执行、全部表导出权限；策略和状态私有落盘，默认仅手动，无新表；非种子授权拒绝回退，保留归档。", tables: ["permission_definitions", "admin_role_permissions"]},
+  {version: "000036", file: "000036_runtime_config_permissions.up.sql", title: "受管运行配置权限", scope: "独立Admin", summary: "只增加脱敏读取与高风险保存/重启权限；默认授予security_admin，无新表。存在非种子授权时拒绝回退；保留配置文件与备份。", tables: ["permission_definitions", "admin_role_permissions"]},
   {version: "000035", file: "000035_ai_managed_gateway.up.sql", title: "v1.2 受管 AI 模型与执行", scope: "内置文本模型", summary: "六表持久Profile/Secret/Binding/请求预算/执行/顺序事件；独立Admin管理权限。非空拒绝down，保留非复用版本序列。", tables: ["ai_model_profiles", "ai_model_secrets", "ai_model_bindings", "ai_model_budgets", "ai_model_runs", "ai_model_run_events"]},
  {version:"000034",file:"000034_knowledge_private_index.up.sql",title:"v1.2 私人来源与加密索引任务",scope:"Knowledge 本人逐项选择",summary:"默认不入库、每选择AEAD密文与外置密钥、耐久任务及非复用租约围栏；撤回/源失效删钥和级联清理。非空拒绝down。",tables:["knowledge_private_sources","knowledge_private_tasks"]},
  {version:"000033",file:"000033_knowledge_index_execution.up.sql",title:"v1.2 公开知识索引执行与投影",scope:"Knowledge 有界分页对账",summary:"独立任务租约/有限重试/持久断点和公开文本投影；来源/规则修订与Profile指纹、原子整页提交、周期消失目标清理。非空拒绝down，保留版本序列高水位，不改旧表。",tables:["knowledge_index_jobs","knowledge_index_documents"]},
@@ -3405,6 +3378,12 @@ const migrations = [
 const tableByName = (name: string) =>
   databaseTables.find((table) => table.name === name) || databaseTables[0];
 const currentTable = computed(() => tableByName(selectedTable.value));
+const chenRelations = buildChenRelations(databaseTables, relations);
+function selectEntity(name: string) {
+  if (!databaseTables.some(table => table.name === name)) return;
+  if (!visibleTables.value.some(table => table.name === name)) domainFilter.value = 'all';
+  selectedTable.value = name;
+}
 
 const visibleTables = computed(() => {
   if (domainFilter.value === "all") return databaseTables;
@@ -3422,23 +3401,7 @@ const visibleTables = computed(() => {
   );
 });
 
-const visibleRelations = computed(() => {
-  if (domainFilter.value === "all") return relations;
-  if (domainFilter.value === "identity")
-    return relations.filter((relation) =>
-      relation.domains.some(
-        (domain) => domain === "identity" || domain === "community",
-      ),
-    );
-  if (domainFilter.value === "space")
-    return relations.filter((relation) => relation.domains.includes("space"));
-  return relations.filter((relation) =>
-    relation.domains.some(
-      (domain) =>
-        domain === "plugin" || domain === "integration" || domain === "system",
-    ),
-  );
-});
+
 
 const domainLabel = (domain: Domain) =>
   ({
@@ -3522,7 +3485,7 @@ watch(domainFilter, () => {
 }
 .database-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.8fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin-top: 16px;
 }
@@ -3620,8 +3583,9 @@ watch(domainFilter, () => {
   line-height: 1.25;
   text-overflow: ellipsis;
 }
+.field-list .is-key { font-weight: 700; text-decoration: underline; }
 .table-inspector {
-  position: sticky;
+  position: static;
   top: 12px;
   align-self: start;
   padding: 18px;

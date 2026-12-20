@@ -291,6 +291,28 @@ set_developer_identity() {
 set_developer_identity
 
 compose() {
+  # Only the standard local file is mounted at this stable container path.
+  # Custom env files must not accidentally edit another deployment's config.
+  local managed_env_path=""
+  if [[ "$ENV_FILE" == "$LOCAL_ENV_FILE" ]]; then
+    managed_env_path="/workspace/deploy/docker/.env.dev.local"
+  fi
+  export CAMPUSOS_DEV_MANAGED_ENV_FILE="$managed_env_path"
+  if [[ -z "${CAMPUSOS_DEV_WATCH_POLLING:-}" ]]; then
+    local polling
+    polling="$(read_env_setting CAMPUSOS_DEV_WATCH_POLLING '')"
+    if [[ -z "$polling" ]]; then
+      case "$(uname -s)" in
+        Linux)
+          local watch_limit=0
+          [[ ! -r /proc/sys/fs/inotify/max_user_watches ]] || read -r watch_limit </proc/sys/fs/inotify/max_user_watches
+          if [[ -n "${WSL_DISTRO_NAME:-}" ]] || (( watch_limit < 131072 )); then polling=true; else polling=false; fi
+          ;;
+        *) polling=true ;;
+      esac
+    fi
+    export CAMPUSOS_DEV_WATCH_POLLING="$polling"
+  fi
   local args=(docker compose --env-file "$ENV_FILE")
   if [[ -n "${CAMPUSOS_DOCKER_PROJECT:-}" ]]; then
     args+=(--project-name "$CAMPUSOS_DOCKER_PROJECT")
@@ -385,6 +407,7 @@ start_infrastructure() {
 
 start_stack() {
   local build_mode="${1:-no-build}"
+  local selection="${2:-full}"
   local up_args=(up -d)
   NATIVE_HANDOFF=false
   stop_native_dev
@@ -393,14 +416,23 @@ start_stack() {
   fi
   if [[ "$build_mode" == "build" ]]; then
     echo "Rebuilding Docker development application images before startup."
-    up_args+=(--build --force-recreate)
+    local builder
+    builder="$(read_env_setting CAMPUSOS_DOCKER_BUILDER '')"
+    if [[ -n "$builder" ]]; then
+      compose build --builder "$builder" api web admin docs plugin-ui
+      up_args+=(--no-build --force-recreate)
+    else
+      up_args+=(--build --force-recreate)
+    fi
   else
     echo "Starting with existing Docker development images (no registry-backed rebuild)."
     echo "Use '$0 rebuild' after dependency, Dockerfile, Compose build, or container entry-script changes."
     up_args+=(--no-build)
   fi
   up_args+=(--wait --wait-timeout "${CAMPUSOS_DOCKER_WAIT_TIMEOUT:-600}")
-  if [[ "$build_mode" == "build" ]]; then
+  if [[ "$selection" == "core" ]]; then
+    up_args+=(plugin-ui api web)
+  elif [[ "$build_mode" == "build" ]]; then
     up_args+=(plugin-ui api web admin docs)
   fi
   compose "${up_args[@]}"
@@ -409,6 +441,10 @@ start_stack() {
 
 run_migrations() {
   local action="${1:-up}"
+  case "$action" in
+    up | down | reset | status | check) ;;
+    *) echo "Usage: $0 migrate [up|down|reset|status|check]" >&2; return 2 ;;
+  esac
   local postgres_container
   postgres_container="$(compose ps -q postgres)"
   if [[ -z "$postgres_container" ]]; then
@@ -416,8 +452,25 @@ run_migrations() {
     return 1
   fi
 
+  # Preserve the host maintenance path used by native development with a
+  # shared Docker database. Docker-only hosts use the same migration script
+  # inside the selected project's API image.
+  if [[ -z "${CAMPUSOSCTL:-}" ]] && ! command -v go >/dev/null 2>&1 &&
+    [[ ! -x "$ROOT_DIR/bin/campusosctl" ||
+      "$("$ROOT_DIR/bin/campusosctl" database protocol 2>/dev/null)" != campusos.database-environment/v1 ]]; then
+    compose run --rm --no-deps --pull never -T --entrypoint bash \
+      -e PSQL_MODE=host -e "CAMPUSOS_RESET_CONFIRM=${CAMPUSOS_RESET_CONFIRM:-}" \
+      api -c 'exec ./deploy/docker/dev-api.sh bash ./scripts/migrate.sh "$1"' campusos-migrate "$action"
+    return
+  fi
+
   CAMPUSOS_SKIP_DOTENV=true \
+    CAMPUSOS_ENV="$(read_env_setting CAMPUSOS_ENV development)" \
+    CAMPUSOS_DATABASE_PROFILE=postgresql \
     MIGRATIONS_DIR="$ROOT_DIR/migrations" \
+    DATABASE_DSN= \
+    DB_HOST=127.0.0.1 \
+    DB_PORT="$(read_env_setting CAMPUSOS_DEV_POSTGRES_PORT 55432)" \
     DB_USER="$(read_env_setting POSTGRES_USER campusos)" \
     DB_NAME="$(read_env_setting POSTGRES_DB campusos)" \
     DB_PASSWORD="$(read_env_setting POSTGRES_PASSWORD campusos_dev)" \
@@ -467,7 +520,12 @@ case "$command" in
     ;;
   build)
     check_docker
-    compose build api web admin docs plugin-ui
+    builder="$(read_env_setting CAMPUSOS_DOCKER_BUILDER '')"
+    if [[ -n "$builder" ]]; then
+      compose build --builder "$builder" api web admin docs plugin-ui
+    else
+      compose build api web admin docs plugin-ui
+    fi
     ;;
   up)
     validate_env
@@ -478,6 +536,28 @@ case "$command" in
     validate_env
     check_docker
     start_stack build
+    ;;
+  core-up)
+    validate_env
+    check_docker
+    start_stack no-build core
+    ;;
+  tools-up)
+    validate_env
+    check_docker
+    compose up -d --no-build --wait pgadmin
+    ;;
+  backup)
+    validate_env
+    check_docker
+    compose run --rm --no-deps --entrypoint bash --user "$CAMPUSOS_DEV_UID:$CAMPUSOS_DEV_GID" api -c './deploy/docker/backup-preflight.sh' || {
+      echo 'Prepare the current Linux CLI with: go build -o bin/campusosctl ./cmd/campusosctl (inside the API shell); rebuild the API image if Python is missing.' >&2
+      exit 2
+    }
+    stop_native_dev
+    stop_application_services
+    compose run --rm --no-deps --entrypoint bash --user "$CAMPUSOS_DEV_UID:$CAMPUSOS_DEV_GID" api -c 'CAMPUSOS_SKIP_DOTENV=true ./scripts/backup.sh backups'
+    echo 'Backup verified. Applications remain stopped; run up when maintenance is complete.'
     ;;
   infra-up)
     validate_env
@@ -516,7 +596,7 @@ case "$command" in
     # below individual Go package directories.
     compose run --rm --no-deps \
       api bash -c \
-      'mkdir -p /tmp/campusos-go-test/plugin_data /tmp/campusos-go-test/module_data && PLUGINS_DIR=/workspace/data/plugins PLUGIN_DATA_DIR=/tmp/campusos-go-test/plugin_data MODULE_DATA_DIR=/tmp/campusos-go-test/module_data RESOURCE_DIR=/workspace/data/resources GOFLAGS=-buildvcs=false go test ./... -count=1'
+      'mkdir -p /tmp/campusos-go-test/plugin_data /tmp/campusos-go-test/module_data && CAMPUSOS_MANAGED_ENV_FILE= PLUGINS_DIR=/workspace/data/plugins PLUGIN_DATA_DIR=/tmp/campusos-go-test/plugin_data MODULE_DATA_DIR=/tmp/campusos-go-test/module_data RESOURCE_DIR=/workspace/data/resources GOFLAGS=-buildvcs=false go test ./... -count=1'
     ;;
   shell)
     compose exec api bash
@@ -540,7 +620,7 @@ case "$command" in
     compose down --volumes --remove-orphans
     ;;
   *)
-    echo "Usage: $0 {setup [--start]|config|build|up|rebuild|infra-up|migrate [action]|lan-check|ps|logs [service]|test|shell|down|stop-apps|stop-native|reset --confirm}" >&2
+    echo "Usage: $0 {setup [--start]|config|build|up|rebuild|infra-up|core-up|tools-up|backup|migrate [action]|lan-check|ps|logs [service]|test|shell|down|stop-apps|stop-native|reset --confirm}" >&2
     exit 2
     ;;
 esac

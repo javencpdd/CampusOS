@@ -1,0 +1,8 @@
+# Optional dedicated CampusOS builder. Never changes the shared engine GC.
+[worker.oci]
+  gc = true
+  [[worker.oci.gcpolicy]]
+    all = true
+    keepDuration = "10h"
+    reservedSpace = "2GB"
+    maxUsedSpace = "10GB"

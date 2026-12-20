@@ -36,6 +36,7 @@ import (
 	"github.com/campusos/CampusOS/internal/transport/httpapi"
 	"github.com/campusos/CampusOS/pkg/auth"
 	"github.com/campusos/CampusOS/pkg/config"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -589,13 +590,14 @@ func TestAIManagedGatewayPostgres(t *testing.T) {
 		t.Fatal("external plugin installed")
 	}
 	check("no_Prompt_answer_raw_error_or_plaintext_secret_in_DB_required_audits_Outbox_or_Admin_HTTP_zero_external_plugins")
-	run := func(label string, args []string, extra ...string) {
+	run := func(directory, label string, args []string, extra ...string) {
 		t.Helper()
 		f, e := os.Create(filepath.Join(root, label+".log"))
 		if e != nil {
 			t.Fatal(e)
 		}
 		cmd := exec.CommandContext(ctx, args[0], args[1:]...)
+		cmd.Dir = directory
 		cmd.Env = append(os.Environ(), extra...)
 		cmd.Stdout, cmd.Stderr = f, f
 		e = cmd.Run()
@@ -604,21 +606,29 @@ func TestAIManagedGatewayPostgres(t *testing.T) {
 			t.Fatal(label, e)
 		}
 	}
-	down := exec.CommandContext(ctx, "bash", filepath.Join(repo, "scripts/migrate.sh"), "down")
-	f, e := os.Create(filepath.Join(root, "managed-down-refused.log"))
+	// Migration 35 is no longer the last migration. Exercise its populated
+	// rollback guard on the current schema inside an explicitly rolled-back
+	// transaction, without applying the unrelated later DOWN migrations.
+	downSQL, e := os.ReadFile(filepath.Join(repo, "migrations/000035_ai_managed_gateway.down.sql"))
 	if e != nil {
 		t.Fatal(e)
 	}
-	down.Stdout, down.Stderr = f, f
-	e = down.Run()
-	f.Close()
-	if e == nil {
-		t.Fatal("populated managed migration down succeeded")
+	tx, e := pool.Begin(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, downErr := tx.Exec(ctx, string(downSQL), pgx.QueryExecModeSimpleProtocol)
+	if e = tx.Rollback(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if downErr == nil || !strings.Contains(downErr.Error(), "managed AI data exists; rollback must not discard secrets, budgets or event history") {
+		t.Fatal("populated migration 35 must refuse rollback", downErr)
 	}
 	check("populated_migration_35_rollback_refuses_without_secret_budget_or_history_loss")
 	// Full v3 backup plus official offline apply/review on a different owned DB.
 	backupFacts := inventory()
-	run("managed-backup", []string{"bash", filepath.Join(repo, "scripts/backup.sh"), filepath.Join(root, "backups")})
+	stop()
+	run(root, "managed-backup", []string{"bash", filepath.Join(repo, "scripts/backup.sh"), filepath.Join(root, "backups")})
 	archives, e := filepath.Glob(filepath.Join(root, "backups/campusos-backup-*.tar.gz"))
 	if e != nil || len(archives) != 1 {
 		t.Fatal("v3 backup")
@@ -663,7 +673,6 @@ func TestAIManagedGatewayPostgres(t *testing.T) {
 	}
 	gz.Close()
 	af.Close()
-	stop()
 	restoredDSN := os.Getenv("CAMPUSOS_AI_RESTORE_DSN")
 	rpc, e := pgxpool.ParseConfig(restoredDSN)
 	if e != nil || rpc.ConnConfig.Host != "127.0.0.1" || rpc.ConnConfig.Database != "campusos_v12_14a_restore" {
@@ -673,8 +682,13 @@ func TestAIManagedGatewayPostgres(t *testing.T) {
 	if e = os.MkdirAll(restoredRoot, 0700); e != nil {
 		t.Fatal(e)
 	}
-	run("managed-restore", []string{os.Getenv("CAMPUSOSCTL"), "recovery", "apply", "--archive", archives[0], "--data-root", filepath.Join(restoredRoot, "data"), "--migrations", filepath.Join(repo, "migrations"), "--database", "campusos_v12_14a_restore", "--confirm-offline"}, "DATABASE_DSN="+restoredDSN)
-	run("managed-inventory", []string{os.Getenv("CAMPUSOSCTL"), "recovery", "status"}, "DATABASE_DSN="+restoredDSN)
+	restoreEnvironment := []string{
+		"DATABASE_DSN=" + restoredDSN,
+		"DB_NAME=campusos_v12_14a_restore",
+		"PLUGIN_DATA_DIR=" + filepath.Join(restoredRoot, "data/plugin_data"),
+	}
+	run(restoredRoot, "managed-restore", []string{os.Getenv("CAMPUSOSCTL"), "recovery", "apply", "--archive", archives[0], "--data-root", filepath.Join(restoredRoot, "data"), "--migrations", filepath.Join(repo, "migrations"), "--database", "campusos_v12_14a_restore", "--confirm-offline"}, restoreEnvironment...)
+	run(restoredRoot, "managed-inventory", []string{os.Getenv("CAMPUSOSCTL"), "recovery", "status"}, restoreEnvironment...)
 	raw, e := os.ReadFile(filepath.Join(root, "managed-inventory.log"))
 	if e != nil {
 		t.Fatal(e)
@@ -688,7 +702,7 @@ func TestAIManagedGatewayPostgres(t *testing.T) {
 	if json.Unmarshal(raw, &inv) != nil || inv.SHA == "" || !bytes.Contains(raw, []byte("managed_ai")) {
 		t.Fatal("AI authority missing from recovery inventory")
 	}
-	run("managed-review", []string{os.Getenv("CAMPUSOSCTL"), "recovery", "review", "--data-root", filepath.Join(restoredRoot, "data"), "--epoch", inv.State.Epoch, "--inventory-sha256", inv.SHA, "--operator", "owned14-local", "--reason", "reviewed retained budgets; AI remains paused", "--confirm-offline"}, "DATABASE_DSN="+restoredDSN)
+	run(restoredRoot, "managed-review", []string{os.Getenv("CAMPUSOSCTL"), "recovery", "review", "--data-root", filepath.Join(restoredRoot, "data"), "--epoch", inv.State.Epoch, "--inventory-sha256", inv.SHA, "--operator", "owned14-local", "--reason", "reviewed retained budgets; AI remains paused", "--confirm-offline"}, restoreEnvironment...)
 	if e = os.Chdir(restoredRoot); e != nil {
 		t.Fatal(e)
 	}

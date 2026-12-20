@@ -281,7 +281,11 @@ func TestAIPluginExitPostgres(t *testing.T) {
 		return s
 	}
 	exitProof := runPluginAIKnowledgeExit(t, s, pool, private, admin, user, root, fixture, &checks, restart)
-	proof := map[string]any{"status": "passed", "checks": checks, "check_count": len(checks), "production_AI_Port": true, "normal_production_graph": true, "actual_PostgreSQL": true, "actual_Container": true, "SDK_only_author_build": true, "package_digest": p.Digest, "image": manifest.Backend.Artifact.Image, "synthetic_consumer": false, "model_or_RAG": false, "http_or_browser": false, "schema_changed": false, "migration": 35}
+	var migrationVersion int
+	if err := pool.QueryRow(t.Context(), "SELECT max(version)::int FROM schema_migrations").Scan(&migrationVersion); err != nil {
+		t.Fatal(err)
+	}
+	proof := map[string]any{"status": "passed", "checks": checks, "check_count": len(checks), "production_AI_Port": true, "normal_production_graph": true, "actual_PostgreSQL": true, "actual_Container": true, "SDK_only_author_build": true, "package_digest": p.Digest, "image": manifest.Backend.Artifact.Image, "synthetic_consumer": false, "model_or_RAG": false, "http_or_browser": false, "schema_changed": false, "migration": migrationVersion}
 	proof["full_exit"] = exitProof
 	proof["check_count"] = len(checks)
 	proof["model_or_RAG"] = true

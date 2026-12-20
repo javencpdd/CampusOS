@@ -227,7 +227,7 @@ func Quarantine(ctx context.Context, c *pgxpool.Conn, state State) error {
 		}
 	}
 	audit, _ := json.Marshal(map[string]any{"action": "whole_restore.quarantine", "epoch": state.Epoch, "archive_sha256": state.ArchiveSHA, "at": time.Now().UTC()})
-	_, e = tx.Exec(ctx, `INSERT INTO instance_recovery_epochs(singleton,epoch,archive_sha256,phase,egress_paused,audit) VALUES(true,$1,$2,'quarantined',true,jsonb_build_array($3::jsonb)) ON CONFLICT(singleton) DO UPDATE SET epoch=excluded.epoch,archive_sha256=excluded.archive_sha256,phase='quarantined',inventory_sha256='',reviewed_by='',review_reason='',rotated_at=now(),reviewed_at=NULL,egress_paused=true,audit=instance_recovery_epochs.audit||excluded.audit`, state.Epoch, state.ArchiveSHA, audit)
+	_, e = tx.Exec(ctx, `INSERT INTO instance_recovery_epochs(singleton,epoch,archive_sha256,phase,egress_paused,audit) VALUES(true,$1,$2,'quarantined',true,jsonb_build_array($3::jsonb)) ON CONFLICT(singleton) DO UPDATE SET epoch=excluded.epoch,archive_sha256=excluded.archive_sha256,phase='quarantined',inventory_sha256='',reviewed_by='',review_reason='',rotated_at=now(),reviewed_at=NULL,egress_paused=true,audit=instance_recovery_epochs.audit||excluded.audit`, state.Epoch, state.ArchiveSHA, string(audit))
 	if e != nil {
 		return e
 	}
@@ -323,7 +323,7 @@ func Review(ctx context.Context, pool *pgxpool.Pool, root, epoch, expected, acto
 		return s, nil
 	}
 	audit, _ := json.Marshal(map[string]any{"action": "whole_restore.review", "epoch": epoch, "inventory_sha256": actual, "operator": actor, "reason": reason, "at": time.Now().UTC()})
-	_, e = tx.Exec(ctx, `UPDATE instance_recovery_epochs SET phase='reviewed',inventory_sha256=$1,reviewed_by=$2,review_reason=$3,reviewed_at=now(),audit=audit||jsonb_build_array($4::jsonb) WHERE singleton`, actual, actor, reason, audit)
+	_, e = tx.Exec(ctx, `UPDATE instance_recovery_epochs SET phase='reviewed',inventory_sha256=$1,reviewed_by=$2,review_reason=$3,reviewed_at=now(),audit=audit||jsonb_build_array($4::jsonb) WHERE singleton`, actual, actor, reason, string(audit))
 	if e != nil {
 		return nil, e
 	}

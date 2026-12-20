@@ -46,7 +46,7 @@ def main(work,baseline):
    if subprocess.run(['docker','exec',container,'pg_isready','-h','127.0.0.1','-U','campusos','-d',DATABASE],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
    time.sleep(.25)
   else:raise AssertionError('PG startup timeout')
-  port=int(run('pg-port',['docker','port',container,'5432/tcp']).strip().rsplit(':',1)[1]);pg={'PSQL_MODE':'docker','POSTGRES_CONTAINER':container,'DB_USER':'campusos','DB_NAME':DATABASE,'DB_PASSWORD':password}
+  port=int(run('pg-port',['docker','port',container,'5432/tcp']).strip().rsplit(':',1)[1]);pg={'DB_HOST': '127.0.0.1', 'DB_PORT': str(port), 'PSQL_MODE':'docker','POSTGRES_CONTAINER':container,'DB_USER':'campusos','DB_NAME':DATABASE,'DB_PASSWORD':password}
   for action in ('up','check','status'):run('migration-'+action,['bash','scripts/migrate.sh',action],pg)
   if not baseline:run('database-entry',['bash','scripts/database-check.sh','all'],pg)
   facts=run('actual-schema-entry',psql()+['-c',"SELECT count(*) FROM pg_tables WHERE schemaname='public'; SELECT count(*),max(version)::int FROM schema_migrations;"]);assert facts.splitlines()==['132','35|35']

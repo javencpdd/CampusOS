@@ -15,6 +15,7 @@ import (
 
 	corestorage "github.com/campusos/CampusOS/internal/modules/core/userstorage"
 	"github.com/campusos/CampusOS/internal/modules/features/appearance/stylepack"
+	"github.com/campusos/CampusOS/pkg/storagepaths"
 )
 
 const (
@@ -62,7 +63,7 @@ func (s *Service) LogoInfo() LogoInfo {
 		SizeBytes: 0,
 	}
 	if s == nil || s.config == nil {
-		populateLogoMetadata(&info, defaultLogoPath())
+		populateLogoMetadata(&info, s.defaultLogoPath())
 		return info
 	}
 	raw := s.config.Config()
@@ -80,7 +81,7 @@ func (s *Service) LogoInfo() LogoInfo {
 		}
 	}
 	if !info.Custom {
-		populateLogoMetadata(&info, defaultLogoPath())
+		populateLogoMetadata(&info, s.defaultLogoPath())
 	}
 	return info
 }
@@ -124,7 +125,7 @@ func (s *Service) SaveLogo(_ context.Context, reader io.Reader) (*LogoInfo, erro
 
 	version := strconv.FormatInt(time.Now().UTC().UnixNano(), 10)
 	fileName := "logo-" + version + optimized.Extension
-	logoDir := managedLogoDir()
+	logoDir := s.managedLogoDir()
 	if err := os.MkdirAll(logoDir, 0o755); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrLogoStoreFailed, err)
 	}
@@ -167,7 +168,7 @@ func (s *Service) ResetLogo(_ context.Context) (*LogoInfo, error) {
 		return nil, fmt.Errorf("%w: %v", ErrLogoStoreFailed, err)
 	}
 	if previous != "" {
-		_ = os.Remove(filepath.Join(managedLogoDir(), previous))
+		_ = os.Remove(filepath.Join(s.managedLogoDir(), previous))
 	}
 	info := s.LogoInfo()
 	return &info, nil
@@ -175,18 +176,18 @@ func (s *Service) ResetLogo(_ context.Context) (*LogoInfo, error) {
 
 func (s *Service) LogoAsset(_ context.Context) (*LogoAsset, error) {
 	info := s.LogoInfo()
-	path := defaultLogoPath()
+	path := s.defaultLogoPath()
 	version := "default"
 	if s != nil && s.config != nil && info.Custom {
 		fileName := safeManagedLogoName(stringConfig(s.config.Config(), logoFileConfigKey, ""))
 		if fileName != "" {
-			path = filepath.Join(managedLogoDir(), fileName)
+			path = filepath.Join(s.managedLogoDir(), fileName)
 			version = stringConfig(s.config.Config(), logoVersionConfigKey, "custom")
 		}
 	}
 	data, err := os.ReadFile(path)
 	if err != nil && info.Custom {
-		path, version = defaultLogoPath(), "default"
+		path, version = s.defaultLogoPath(), "default"
 		data, err = os.ReadFile(path)
 	}
 	if err != nil {
@@ -207,12 +208,16 @@ func logoURL(version string) string {
 	return LogoURL + "?v=" + version
 }
 
-func defaultLogoPath() string {
-	return filepath.Join(stylepack.ResourceDir(), "branding", "default-logo.png")
+func (s *Service) defaultLogoPath() string {
+	resources := stylepack.SourceRepository{}
+	if s != nil {
+		resources = s.resources
+	}
+	return filepath.Join(resources.ResourceDir(), "branding", "default-logo.png")
 }
 
-func managedLogoDir() string {
-	return filepath.Join(filepath.Dir(stylepack.ResourceDir()), "config", "branding")
+func (s *Service) managedLogoDir() string {
+	return filepath.Join(storagepaths.LocalConfigDir(s.resources.ResourceDir()), "branding")
 }
 
 func safeManagedLogoName(value string) string {

@@ -7,7 +7,6 @@ import (
 
 	platformmodule "github.com/campusos/CampusOS/internal/platform/module"
 	"github.com/campusos/CampusOS/internal/platform/reliability"
-	"github.com/campusos/CampusOS/pkg/eventbus"
 	"github.com/campusos/CampusOS/pkg/observability"
 )
 
@@ -34,7 +33,7 @@ func NewModule(metrics *observability.Collector, config ...Config) *Module {
 	return module
 }
 func (m *Module) ID() string             { return ModuleID }
-func (m *Module) Dependencies() []string { return []string{"core.event-bus", reliability.ModuleID} }
+func (m *Module) Dependencies() []string { return []string{reliability.ModuleID} }
 func (m *Module) Register(app *platformmodule.AppContext) error {
 	if app == nil {
 		return errors.New("webhook module app context is required")
@@ -51,14 +50,6 @@ func (m *Module) Start(context.Context) error {
 	if !ok {
 		return fmt.Errorf("webhook store adapter has incompatible type %T", storeValue)
 	}
-	busValue, ok := m.app.Lookup("platform.event-bus")
-	if !ok {
-		return errors.New("webhook event bus port is unavailable")
-	}
-	bus, ok := busValue.(eventbus.EventBus)
-	if !ok || bus == nil {
-		return fmt.Errorf("webhook event bus port has incompatible type %T", busValue)
-	}
 	reliabilityValue, ok := m.app.Lookup("platform.reliability.service")
 	if !ok {
 		return errors.New("webhook reliability port is unavailable")
@@ -69,7 +60,7 @@ func (m *Module) Start(context.Context) error {
 	}
 	m.service = NewService(store, m.metrics, reliable)
 	m.service.SetEgressPolicy(m.config.EgressPolicy)
-	if err := m.service.Register(bus); err != nil {
+	if err := m.service.Register(nil); err != nil {
 		return err
 	}
 	m.handler = NewHandler(m.service)

@@ -10,7 +10,7 @@ const coreViewLoaders = [
   () => import('@/modules/secondhand/pages/SecondhandDetailView.vue'),
   () => import('@/modules/secondhand/pages/SecondhandEditorView.vue'),
   () => import('@/modules/space/pages/PublicSpaceView.vue'),
-  () => import('@/modules/plugin-center/pages/PluginCenterView.vue'),
+  () => import('@/modules/plugin-center/pages/PluginV5CenterView.vue'),
   () => import('@/modules/identity/pages/AccountSecurityView.vue'),
 ]
 

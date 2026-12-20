@@ -1,8 +1,8 @@
-# CampusOS AI Gateway 说明
+# CampusOS AI Gateway 说明（历史最小内核参考）
 
-> 最初交付：v0.4-dev；按 v1.1.0-dev 代码复核：2026-09-26
+> 最初交付：v0.4-dev；内核快照复核：2026-09-26；最新更新时间：2026-11-17（Asia/Shanghai）
 > 当前实现：`internal/modules/features/ai/` 的 `integration.ai` Feature；配置在 `pkg/config` 和 `.env.example`
-> 边界：仅 OpenAI-compatible ChatCompletion、受控管理员状态/日志接口；知识库、RAG、Agent 和代码执行器仍未实现。
+> 本文保留旧最小内核的配置和日志背景，不代表当前功能全集。v1.2 当前受管模型、问答和插件接入见[受管 AI](../../../docs-site/guide/managed-ai.md)、[有据问答](../../../docs-site/guide/cited-rag.md)及[插件双向接入](../../../docs-site/guide/plugin-ai-knowledge.md)。
 
 ## 1. 当前定位
 
@@ -99,7 +99,7 @@ AI Gateway 已接入服务启动流程。管理员可通过 API 查看当前状�
 }
 ```
 
-PostgreSQL 可用时，调用日志会写入 `ai_call_logs`；服务回退到内存模式时，日志只保存在内存中，服务重启后会丢失。
+历史最小内核可用 PostgreSQL 保存 `ai_call_logs`。当前默认 postgresql 模式在连接失败时停止启动，不自动回退；原生开发/测试显式选择 memory 时，内存记录在进程退出后丢失。
 
 `ai_call_logs` 当前保存：
 

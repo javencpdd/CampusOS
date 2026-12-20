@@ -140,7 +140,7 @@ fi
 
 echo "==> creating isolated v0.13 capacity database"
 docker exec -e PGPASSWORD="$DB_PASSWORD" "$POSTGRES_CONTAINER" createdb -U "$DB_USER" "$drill_db"
-PSQL_MODE=docker DB_NAME="$drill_db" DB_PASSWORD="$DB_PASSWORD" POSTGRES_CONTAINER="$POSTGRES_CONTAINER" \
+CAMPUSOS_SKIP_DOTENV=true DATABASE_DSN= PSQL_MODE=docker DB_NAME="$drill_db" DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" POSTGRES_CONTAINER="$POSTGRES_CONTAINER" \
   ./scripts/migrate.sh up >"$work_dir/migrations.log"
 
 echo "==> building isolated CampusOS API"

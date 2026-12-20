@@ -39,7 +39,7 @@ def main(work):
     frontend = {str(p.relative_to(ROOT)): sha(p) for base in ['web/dist', 'admin/dist'] for p in (ROOT / base).rglob('*') if p.is_file()}
     assert frontend and (ROOT/'web/dist/index.html').is_file() and (ROOT/'admin/dist/index.html').is_file()
     env = {k: os.environ[k] for k in ('PATH', 'HOME') if k in os.environ}
-    env.update(GOCACHE='/tmp/campusos-go-cache', GOFLAGS='-buildvcs=false', CAMPUSOS_SKIP_DOTENV='true',
+    env.update(GOCACHE=os.environ.get('GOCACHE', str(ROOT / '.cache/go-build')), GOFLAGS='-buildvcs=false', CAMPUSOS_SKIP_DOTENV='true',
                DOCKER_HOST='unix:///var/run/docker.sock', DOCKER_CONFIG=str(work/'docker-config'))
     nonce = secrets.token_hex(12)
     container = 'campusos-final-identity-' + nonce
@@ -78,9 +78,10 @@ def main(work):
         assert not scope['Mounts'] or all(m['Type']=='tmpfs' for m in scope['Mounts'])
         assert sql('postgres','SHOW server_version_num;').startswith('16')
         port=int(run('pg-port',['docker','port',container,'5432/tcp']).strip().rsplit(':',1)[1])
-        pg={'PSQL_MODE':'docker','POSTGRES_CONTAINER':container,'DB_NAME':databases[0],'DB_USER':'campusos','DB_PASSWORD':password}
+        pg={'DB_HOST': '127.0.0.1', 'DB_PORT': str(port), 'PSQL_MODE':'docker','POSTGRES_CONTAINER':container,'DB_NAME':databases[0],'DB_USER':'campusos','DB_PASSWORD':password}
         run('migrate-up',['bash','scripts/migrate.sh','up'],pg)
-        assert sql(databases[0],"SELECT count(*) FROM pg_tables WHERE schemaname='public';SELECT max(version)::int FROM schema_migrations;SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace;").splitlines()==['132','35','143']
+        migration_version = int(max((ROOT / 'migrations').glob('*.up.sql')).name[:6])
+        assert sql(databases[0],"SELECT count(*) FROM pg_tables WHERE schemaname='public';SELECT max(version)::int FROM schema_migrations;SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace;").splitlines()==['132',str(migration_version),'143']
         for db in databases[1:]:sql('postgres','CREATE DATABASE '+db+' TEMPLATE '+databases[0]+';')
         schemas={db:dump(db,'before') for db in databases}
         run('legacy-author-fixture',['docker','exec','-i',container,'psql','-U','campusos','-d','campusos_v12_02b_author_write','-v','ON_ERROR_STOP=1'],data=(ROOT/'scripts/fixtures/v12-02b-business-actor-legacy.sql').read_bytes())
@@ -133,7 +134,7 @@ def main(work):
         if attempted:assert cleanup['owned_container_removed'] and cleanup['owned_port_closed']
     report={'schema':'campusos.final-identity-matrix/v1','status':'passed','implementation':'passed','automation':'passed','target_environment':'Linux_PG16_normal_cmd_server_actual_Admin_User_browsers',
         'checks':checks,'required_count':len(checks),'source_sha256':frozen,'binary_sha256':binary,'frontend_sha256':frontend,'whole_schema_sha256':{db:hashlib.sha256(s.encode()).hexdigest() for db,s in schemas.items()},
-        'databases':databases,'public_tables':132,'foreign_keys':143,'migration':35,'commands':commands,'cleanup':cleanup,'windows':'deferred_not_run','commit_or_push':False}
+        'databases':databases,'public_tables':132,'foreign_keys':143,'migration':migration_version,'commands':commands,'cleanup':cleanup,'windows':'deferred_not_run','commit_or_push':False}
     (work/'target.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps({'status':'passed','checks':len(checks),'work':str(work.relative_to(ROOT))}))
 
