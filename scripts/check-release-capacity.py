@@ -248,9 +248,10 @@ def main(work):
         run('schema-contract', ['bash', 'scripts/database-check.sh', 'all'], pg_env)
         before_schema = schema('schema-before')
         counts = sql('schema-counts', "SELECT count(*) FROM schema_migrations; SELECT count(*) FROM pg_tables WHERE schemaname='public'; SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace;")
-        if counts.splitlines() != ['35', '132', '143']:
-            raise RuntimeError('current schema requires reviewed 35/132/143')
-        checks.append('owned pinned PG16 actual identity/tmpfs/loopback and current35 migrations/132tables/143FK')
+        migration_count = len(list((ROOT / 'migrations').glob('*.up.sql')))
+        if counts.splitlines() != [str(migration_count), '132', '143']:
+            raise RuntimeError('current schema must match the migration chain, 132 tables and 143 foreign keys')
+        checks.append(f'owned pinned PG16 actual identity/tmpfs/loopback and {migration_count} migrations/132tables/143FK')
         sql('capacity-seed', """
 INSERT INTO users(id,username,nickname,email) VALUES(9800001,'capacity-author','Capacity Author','capacity@example.test');
 INSERT INTO categories(id,name,slug) VALUES(9800010,'Capacity Board','capacity-owned');

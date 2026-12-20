@@ -124,7 +124,15 @@ try {
  await page.getByRole('button', { name:'撤销集成', exact:true }).click(); await page.getByText('该集成已永久撤销，所有关联凭据失效。', { exact:true }).waitFor()
  r = await machine(lastIssue.token, '/integration/identity/me'); assert.ok(r.status === 401)
  checks.push('permanent principal revocation invalidates remaining current credential')
- await page.setViewportSize({ width:390,height:844 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2))
+ await page.setViewportSize({ width:390,height:844 });
+ const viewport = await page.evaluate(() => ({
+  width: innerWidth,
+  scrollWidth: document.documentElement.scrollWidth,
+  overflowing: [...document.querySelectorAll('body *')]
+   .filter(el => el.getBoundingClientRect().right > innerWidth + 2)
+   .slice(0, 12).map(el => ({ tag: el.tagName, class: el.getAttribute('class'), right: el.getBoundingClientRect().right })),
+ }));
+ assert.ok(viewport.scrollWidth <= viewport.width + 2, JSON.stringify(viewport))
  checks.push('mobile management view has no horizontal overflow')
  await page.reload(); await page.getByRole('heading', { name:'机器集成凭据', exact:true }).waitFor(); assert.ok(await page.getByTestId('one-time-token').count() === 0)
  checks.push('actual reload fetches safe metadata and cannot redisplay any issued secret')

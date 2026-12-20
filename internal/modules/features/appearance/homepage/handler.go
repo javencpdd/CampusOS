@@ -196,6 +196,7 @@ type uploadedStylePackFile interface {
 }
 
 func openUploadedStylePack(c *gin.Context) (uploadedStylePackFile, int64, bool) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, stylepack.MaxPackageBytes+(64<<10))
 	fileHeader, err := c.FormFile("file")
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, 10001, "style pack zip file is required")

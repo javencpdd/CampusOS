@@ -280,7 +280,7 @@ try {
     { kind: "install", version: "3.0.0-dev.3", idempotency_key: "without-mfa" },
   );
   assert.equal(r.status, 403);
-  await ap.getByRole("button", { name: "确认管理员身份", exact: true }).click();
+  await ap.getByRole("button", { name: "管理员认证", exact: true }).click();
   const dialog = ap.getByRole("dialog", { name: "确认管理员身份" });
   await dialog.waitFor();
   await dialog
@@ -314,7 +314,7 @@ try {
     await ap.reload({ waitUntil: "domcontentloaded" });
     assert.equal((await renewedSession).status(), 200);
     await ap
-      .getByRole("button", { name: "确认管理员身份", exact: true })
+      .getByRole("button", { name: "管理员认证", exact: true })
       .click();
     const renewedMFA = ap.getByRole("dialog", { name: "确认管理员身份" });
     let currentStep = Math.floor(Date.now() / 30000);
@@ -331,6 +331,7 @@ try {
     await renewedMFA.waitFor({ state: "hidden" });
     lastAdminStep = currentStep;
   }
+  await ap.getByText("导入新插件", { exact: true }).click();
   for (const p of cfg.packages) {
     await ap.getByLabel("包文件", { exact: true }).setInputFiles(p.archive);
     await ap
@@ -350,15 +351,26 @@ try {
   check(
     "built Admin imports detached signatures and immutable packages through real HTTP",
   );
+  const pluginCoordinate = (key) => {
+    const pkg = cfg.packages.find((p) => p.key === key);
+    assert.ok(pkg, `missing signed package ${key}`);
+    return `campusos/${key}@${pkg.version}`;
+  };
   const select = async (key) => {
-    await ap
+    const entry = ap
       .getByRole("navigation", { name: "插件版本" })
-      .getByRole("button")
-      .filter({ hasText: "campusos/" + key + "@" })
-      .click();
-    await ap
-      .getByRole("heading", { name: new RegExp("campusos/" + key + "@") })
-      .waitFor();
+      .locator(`[data-coordinate="${pluginCoordinate(key)}"]`);
+    await entry.click();
+    await entry.and(ap.locator('[aria-pressed="true"]')).waitFor();
+    await ap.getByRole("region", { name: "插件生命周期" }).waitFor();
+  };
+  const selectUser = async (key) => {
+    const entry = up
+      .getByRole("navigation", { name: "可用插件" })
+      .locator(`[data-coordinate="${pluginCoordinate(key)}"]`);
+    await entry.click();
+    await entry.and(up.locator('[aria-pressed="true"]')).waitFor();
+    await up.getByRole("region", { name: "本人插件安装" }).waitFor();
   };
   async function adminCommand(button) {
     const sent = ap.waitForResponse(
@@ -375,6 +387,7 @@ try {
   for (const key of ["full-config", "pdf-viewer"]) {
     await select(key);
     await adminCommand("安装");
+    await ap.getByRole("button", { name: "前往审批设置", exact: true }).click();
     await ap
       .getByLabel("审批原因", { exact: true })
       .fill("已核对当前版本用途与声明上限");
@@ -405,7 +418,7 @@ try {
   check(
     "UI readiness does not fabricate backend Runner observation; approval attribution persisted",
   );
-  await ap.getByRole("button", { name: "打开隔离界面", exact: true }).click();
+  await ap.getByRole("button", { name: "打开插件管理界面", exact: true }).click();
   await ap
     .frameLocator("iframe")
     .getByText("PDF 插件设置已连接；配置由 CampusOS 宿主校验和保存。", {
@@ -415,7 +428,7 @@ try {
   check(
     "actual v5 Admin iframe and finite config.read Bridge on dedicated origin",
   );
-  await ap.getByRole("button", { name: "关闭隔离界面", exact: true }).click();
+  await ap.getByRole("button", { name: "关闭插件管理界面", exact: true }).click();
   let activationOperation;
   for (let attempt = 0; attempt < 30; attempt++) {
     activationOperation = ok(
@@ -479,6 +492,7 @@ try {
     ).status,
     409,
   );
+  await ap.getByText("最近操作与排查", { exact: true }).click();
   await ap.getByRole("button", { name: "查询操作状态", exact: true }).click();
   await ap.getByText("done", { exact: true }).waitFor();
   assert.equal(
@@ -644,13 +658,13 @@ try {
   };
   await login(up, cfg.alice);
   await up.goto(web.origin + "/plugins");
-  await up
-    .getByLabel("可用插件")
-    .getByRole("button")
-    .filter({ hasText: "campusos/full-config@" })
-    .click();
+  await selectUser("full-config");
+  const userInstall = up.waitForResponse(
+    (res) => res.request().method() === "POST" && res.url().includes("/full-config/commands"),
+  );
   await up.getByRole("button", { name: "安装到我的账号", exact: true }).click();
-  await up.getByRole("status").filter({ hasText: "操作已提交" }).waitFor();
+  assert.equal((await userInstall).status(), 200);
+  await up.getByText("已安装到本人账号。", { exact: true }).waitFor();
   await up.goto(web.origin + "/plugin-config");
   await up
     .getByLabel("插件版本列表")
@@ -697,11 +711,7 @@ try {
     "separate user and system configuration stay independent in actual PostgreSQL",
   );
   await up.goto(web.origin + "/plugins");
-  await up
-    .getByLabel("可用插件")
-    .getByRole("button")
-    .filter({ hasText: "campusos/full-config@" })
-    .click();
+  await selectUser("full-config");
   const userEnabled = up.waitForResponse(
     (res) =>
       res.request().method() === "POST" &&
@@ -1209,11 +1219,8 @@ try {
     "elapsed real Grant expiry rejects a previously valid UI lease and opaque resource invocation",
   );
   await up.goto(web.origin + "/plugins");
-  await up
-    .getByLabel("可用插件")
-    .getByRole("button")
-    .filter({ hasText: "campusos/pdf-viewer@" })
-    .click();
+  await selectUser("pdf-viewer");
+  await up.getByText("撤回同意与卸载", { exact: true }).click();
   const removed = up.waitForResponse(
     (res) =>
       res.request().method() === "POST" &&

@@ -63,9 +63,9 @@ JS
  pg_attempted=true
  docker_local run --pull=never -d --name "$owned" --tmpfs /var/lib/postgresql/data -e POSTGRES_DB=campusos_v12_08a_author -e POSTGRES_USER=campusos -e POSTGRES_PASSWORD="$password" -p 127.0.0.1::5432 postgres:16-alpine >"$work/pg-create.log"
  for attempt in $(seq 1 80); do if docker_local exec "$owned" pg_isready -U campusos -d campusos_v12_08a_author >/dev/null 2>&1; then break; fi; sleep 0.5; done
+ port="$(docker_local port "$owned" 5432/tcp | awk -F: '/127\.0\.0\.1/{print $NF;exit}')"
  migrate_local up >"$work/migration.log" 2>&1
  schema before
- port="$(docker_local port "$owned" 5432/tcp | awk -F: '/127\.0\.0\.1/{print $NF;exit}')"
  [[ "$port" =~ ^[0-9]+$ ]]
  (cd internal/plugin; env -i PATH=/usr/bin:/bin HOME="$work/home" TMPDIR="$work/tmp" GORACE=halt_on_error=1 CAMPUSOS_V5_AUTHOR_DATABASE_URL="postgres://campusos:$password@127.0.0.1:$port/campusos_v12_08a_author?sslmode=disable" CAMPUSOS_V5_AUTHOR_ARTIFACTS="$work" "$work/native/plugin.test" -test.run '^TestV5AuthorContainerActualPostgres$' -test.v -test.count=1 -test.timeout=180s) >"$work/native/actual.log" 2>"$work/native/actual.stderr"
  go tool test2json -t <"$work/native/actual.log" >"$work/native/actual.jsonl"

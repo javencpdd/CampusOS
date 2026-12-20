@@ -5,6 +5,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/campusos/CampusOS/pkg/database"
 )
 
 type Config struct {
@@ -13,6 +15,7 @@ type Config struct {
 	HostAPI       HostAPIConfig
 	Observability ObservabilityConfig
 	Database      DatabaseConfig
+	Storage       StorageConfig
 	Redis         RedisConfig
 	NATS          NATSConfig
 	JWT           JWTConfig
@@ -41,8 +44,29 @@ type ObservabilityConfig struct {
 }
 
 type DatabaseConfig struct {
+	ConnectionError error `json:"-"`
+	ExplicitTarget  bool  `json:"-"`
+	Profile         string
 	DSN             string
 	BackupDirectory string
+}
+
+// StorageConfig contains deployment-owned paths, not per-user preferences.
+// The embedded module catalog and retained legacy data remain separate roots.
+type StorageConfig struct {
+	ResourceDir   string
+	PluginsDir    string
+	ModulesDir    string
+	ModuleDataDir string
+}
+
+// RuntimeProfile has a persistent default, including for programmatic Config
+// values. Memory storage must be selected explicitly for development or tests.
+func (c DatabaseConfig) RuntimeProfile() string {
+	if name := strings.ToLower(strings.TrimSpace(c.Profile)); name != "" {
+		return name
+	}
+	return "postgresql"
 }
 
 type RedisConfig struct {
@@ -140,7 +164,10 @@ type WebhookConfig struct {
 }
 
 func Load() *Config {
-	fileEnv := loadDotEnv(".env")
+	return LoadDeployment(ReadDeploymentEnvironment(os.Getenv("CAMPUSOS_SKIP_DOTENV") == "true"))
+}
+
+func LoadDeployment(deployment DeploymentEnvironment) *Config {
 	managed := ManagedConfig{Path: strings.TrimSpace(os.Getenv("CAMPUSOS_MANAGED_ENV_FILE")), Values: map[string]string{}}
 	var overrides map[string]string
 	if managed.Path != "" {
@@ -155,7 +182,7 @@ func Load() *Config {
 		known[f.Key] = true
 	}
 	get := func(key, fallback string) string {
-		v := getEnvWithFile(fileEnv, key, fallback)
+		v := deployment.Value(key, fallback)
 		if override, ok := overrides[key]; ok {
 			v = override
 		}
@@ -187,6 +214,11 @@ func Load() *Config {
 		mfaKeyRing = "development-v1:campusos-development-mfa-encryption-key-change-before-production"
 	}
 
+	connection, connectionError := database.ResolveConnection(get)
+	dsn := connection.DSN
+	if connectionError != nil {
+		dsn = "invalid-database-configuration"
+	}
 	cfg := &Config{
 		Server: ServerConfig{
 			Host: get("SERVER_HOST", "0.0.0.0"),
@@ -202,8 +234,17 @@ func Load() *Config {
 			PrometheusPath:    strings.TrimSpace(get("OBSERVABILITY_PROMETHEUS_PATH", "/metrics")),
 		},
 		Database: DatabaseConfig{
-			DSN:             get("DATABASE_DSN", "postgres://campusos:campusos_dev@localhost:5432/campusos?sslmode=disable"),
+			Profile:         strings.ToLower(strings.TrimSpace(get("CAMPUSOS_DATABASE_PROFILE", "postgresql"))),
+			DSN:             dsn,
+			ConnectionError: connectionError,
+			ExplicitTarget:  get("DATABASE_DSN", "") != "" || get("DB_HOST", "") != "" || get("DB_PORT", "") != "" || get("DB_NAME", "") != "",
 			BackupDirectory: get("CAMPUSOS_DATABASE_BACKUP_DIR", "backups/database"),
+		},
+		Storage: StorageConfig{
+			ResourceDir:   get("RESOURCE_DIR", "data/resources"),
+			PluginsDir:    get("PLUGINS_DIR", "data/plugins"),
+			ModulesDir:    get("MODULES_DIR", "modules"),
+			ModuleDataDir: get("MODULE_DATA_DIR", "data/module_data"),
 		},
 		Redis: RedisConfig{
 			Addr:     get("REDIS_ADDR", "localhost:6379"),

@@ -34,6 +34,7 @@ contracts:
 contracts-check: plugin-v5-check v12-principal-contract-check v12-thread-policy-contract-check v12-thread-owner-read-contract-check v12-board-delegation-contract-check v12-plugin-v5-shape-contract-check v12-plugin-v5-consumes-contract-check v12-plugin-v5-provides-contract-check v12-plugin-v5-resource-install-contract-check v12-plugin-v5-config-contract-check v12-resource-policy-contract-check v12-identity-domains-contract-check v12-plugin-v5-manifest-contract-check v12-plugin-v5-dispatch-contract-check v12-plugin-v5-events-contract-check v12-scope-delegation-contract-check v12-integration-access-contract-check v12-g1-replacement-map-check v12-g1-exit-check
 	node scripts/check-v12-03b-installation-contract.mjs
 	node scripts/check-v12-integration-runtime-contract.mjs
+	node scripts/check-v12-g1-current-compat.mjs
 	go run ./cmd/campusos-contracts --check
 	go run ./cmd/campusos-capability-contract
 
@@ -300,6 +301,13 @@ release-capacity-check:
 	python3 scripts/check-release-capacity.py $(if $(RELEASE_CAPACITY_WORK),--work "$(RELEASE_CAPACITY_WORK)")
 
 .PHONY: release-restore-check
+.PHONY: required-postgres-check required-plugin-runtime-check
+required-postgres-check:
+	python3 scripts/check-required-postgres.py
+
+required-plugin-runtime-check:
+	python3 scripts/check-required-postgres.py --plugin-runtime
+
 release-restore-check:
 	python3 scripts/check-release-restore.py $(if $(RELEASE_RESTORE_WORK),--work "$(RELEASE_RESTORE_WORK)")
 

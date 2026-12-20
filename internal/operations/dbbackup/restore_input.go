@@ -6,14 +6,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/campusos/CampusOS/pkg/database"
 )
 
 type VerifiedDump struct {
@@ -81,28 +80,28 @@ func RuntimeSchemaDigest(directory string) (string, error) {
 	return hex.EncodeToString(h[:]), nil
 }
 
-// RestorePostgreSQL is an offline-only primitive; recovery owns the empty-target,
-// maintenance-lock and quarantine checks. No HTTP path calls this operation.
-func RestorePostgreSQL(ctx context.Context, dsn string, input io.Reader) error {
-	u, e := url.Parse(dsn)
-	if e != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") || u.Host == "" {
-		return ErrUnavailable
+// PostgreSQLRestorer is used only behind recovery's empty-target and maintenance checks.
+type PostgreSQLRestorer struct {
+	executable, dsn string
+	environment     []string
+}
+
+// PreparePostgreSQLRestore checks client availability and freezes the resolved
+// connection before recovery writes its quarantine marker or replaces any file.
+func PreparePostgreSQLRestore(connection database.Connection) (*PostgreSQLRestorer, error) {
+	executable, err := exec.LookPath("pg_restore")
+	if err != nil {
+		return nil, ErrUnavailable
 	}
-	cfg, e := pgx.ParseConfig(dsn)
-	if e != nil {
-		return ErrUnavailable
+	dsn, err := connection.ClientDSN()
+	if err != nil {
+		return nil, ErrUnavailable
 	}
-	if u.User != nil {
-		u.User = url.User(u.User.Username())
-	}
-	q := u.Query()
-	q.Del("password")
-	if q.Get("sslpassword") != "" {
-		return ErrUnavailable
-	}
-	u.RawQuery = q.Encode()
-	cmd := exec.CommandContext(ctx, "pg_restore", "--exit-on-error", "--single-transaction", "--no-owner", "--no-privileges", "--dbname", u.String())
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "LANG=C.UTF-8", "PGUSER=" + cfg.User, "PGPASSWORD=" + cfg.Password, "PGAPPNAME=campusos-recovery"}
+	return &PostgreSQLRestorer{executable: executable, dsn: dsn, environment: connection.ClientEnvironment()}, nil
+}
+func (r *PostgreSQLRestorer) Restore(ctx context.Context, input io.Reader) error {
+	cmd := exec.CommandContext(ctx, r.executable, "--exit-on-error", "--single-transaction", "--no-owner", "--no-privileges", "--dbname", r.dsn)
+	cmd.Env = append([]string(nil), r.environment...)
 	cmd.Stdin = input
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard

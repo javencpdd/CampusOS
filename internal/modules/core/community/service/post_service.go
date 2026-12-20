@@ -88,7 +88,7 @@ func (s *PostService) CreatePost(ctx context.Context, threadID, authorID, author
 		if err != nil {
 			return nil, err
 		}
-		s.afterPostCreated(ctx, post)
+		s.invalidateThreadListCache(ctx)
 		return post, nil
 	}
 	if err := s.createPost(ctx, post); err != nil {

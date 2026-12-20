@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/campusos/CampusOS/internal/operations/dbbackup"
+	"github.com/campusos/CampusOS/pkg/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -51,6 +52,14 @@ func ApplyDatabaseSnapshot(ctx context.Context, pool *pgxpool.Pool, dsn, archive
 	if e != nil || marker != nil && marker.Phase == "quarantined" && marker.ArchiveSHA != dump.ArchiveSHA {
 		return nil, ErrQuarantined
 	}
+	connection, e := database.ParseConnection(dsn)
+	if e != nil || connection.CheckPool(pool) != nil {
+		return nil, errors.New("recovery.database_mismatch")
+	}
+	restorer, e := dbbackup.PreparePostgreSQLRestore(connection)
+	if e != nil {
+		return nil, e
+	}
 	epoch, e := NewEpoch()
 	if e != nil {
 		return nil, e
@@ -59,7 +68,7 @@ func ApplyDatabaseSnapshot(ctx context.Context, pool *pgxpool.Pool, dsn, archive
 	if e = WriteMarker(root, *s); e != nil {
 		return nil, e
 	}
-	if e = dbbackup.RestorePostgreSQL(ctx, dsn, dump); e != nil {
+	if e = restorer.Restore(ctx, dump); e != nil {
 		return nil, e
 	}
 	if e = CheckMigrations(ctx, pool, options.Migrations); e != nil {

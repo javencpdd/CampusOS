@@ -441,6 +441,10 @@ start_stack() {
 
 run_migrations() {
   local action="${1:-up}"
+  case "$action" in
+    up | down | reset | status | check) ;;
+    *) echo "Usage: $0 migrate [up|down|reset|status|check]" >&2; return 2 ;;
+  esac
   local postgres_container
   postgres_container="$(compose ps -q postgres)"
   if [[ -z "$postgres_container" ]]; then
@@ -448,8 +452,25 @@ run_migrations() {
     return 1
   fi
 
+  # Preserve the host maintenance path used by native development with a
+  # shared Docker database. Docker-only hosts use the same migration script
+  # inside the selected project's API image.
+  if [[ -z "${CAMPUSOSCTL:-}" ]] && ! command -v go >/dev/null 2>&1 &&
+    [[ ! -x "$ROOT_DIR/bin/campusosctl" ||
+      "$("$ROOT_DIR/bin/campusosctl" database protocol 2>/dev/null)" != campusos.database-environment/v1 ]]; then
+    compose run --rm --no-deps --pull never -T --entrypoint bash \
+      -e PSQL_MODE=host -e "CAMPUSOS_RESET_CONFIRM=${CAMPUSOS_RESET_CONFIRM:-}" \
+      api -c 'exec ./deploy/docker/dev-api.sh bash ./scripts/migrate.sh "$1"' campusos-migrate "$action"
+    return
+  fi
+
   CAMPUSOS_SKIP_DOTENV=true \
+    CAMPUSOS_ENV="$(read_env_setting CAMPUSOS_ENV development)" \
+    CAMPUSOS_DATABASE_PROFILE=postgresql \
     MIGRATIONS_DIR="$ROOT_DIR/migrations" \
+    DATABASE_DSN= \
+    DB_HOST=127.0.0.1 \
+    DB_PORT="$(read_env_setting CAMPUSOS_DEV_POSTGRES_PORT 55432)" \
     DB_USER="$(read_env_setting POSTGRES_USER campusos)" \
     DB_NAME="$(read_env_setting POSTGRES_DB campusos)" \
     DB_PASSWORD="$(read_env_setting POSTGRES_PASSWORD campusos_dev)" \

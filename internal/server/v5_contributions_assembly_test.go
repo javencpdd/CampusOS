@@ -42,7 +42,7 @@ func TestV5ContributionDirectoryAssembly(t *testing.T) {
 			if healthy {
 				state = plugin.NewMemoryV5StateStore()
 			}
-			m := newPluginPlatformModule(owner, nil, features, nil, nil, nil, nil, &v5IdentityAssemblyStore{}, state)
+			m := newPluginPlatformModule(owner, nil, features, nil, nil, nil, &v5IdentityAssemblyStore{}, state)
 			if err := m.Register(app); err != nil {
 				t.Fatal(err)
 			}

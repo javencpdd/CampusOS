@@ -6,6 +6,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"time"
 
 	academicterm "github.com/campusos/CampusOS/internal/modules/core/academicterm"
 	communitycore "github.com/campusos/CampusOS/internal/modules/core/community"
@@ -112,6 +113,7 @@ func Build(d Dependencies) *Router {
 	r.Use(middleware.CORS())
 	r.Use(middleware.TraceID())
 	r.Use(middleware.Logger())
+	r.Use(requestBodyLimits(30 * time.Second))
 	r.Use(platformfeature.PathGate(d.Features,
 		platformfeature.PathRule{Prefix: "/api/v1/spaces", FeatureID: "personal-space"},
 		platformfeature.PathRule{Prefix: "/api/v1/space", FeatureID: "personal-space"},

@@ -470,7 +470,11 @@ func TestPublicLocalRAGPostgres(t *testing.T) {
 	}
 	check("no_prompt_answer_source_body_key_or_raw_model_error_in_run_events_audits_Outbox_zero_external_plugins")
 	stop()
-	proof := map[string]any{"status": "passed", "stage": "V12-14b", "slice": "public_local_cited_answer", "checks": checks, "check_count": len(checks), "model_http_requests": modelCalls.Load(), "citation_http_requests": 1, "actual_production_modules": true, "actual_router": true, "actual_PG_Identity": true, "normal_resident_indexer": true, "real_local_HTTP_protocol_peer": true, "private_source_outbound": false, "remote_model_calls": 0, "external_plugins": 0, "real_LLM_quality_claim": false, "new_HTTP_endpoint": false, "schema_version": 35}
+	var migrationVersion int
+	if err := pool.QueryRow(t.Context(), "SELECT max(version)::int FROM schema_migrations").Scan(&migrationVersion); err != nil {
+		t.Fatal(err)
+	}
+	proof := map[string]any{"status": "passed", "stage": "V12-14b", "slice": "public_local_cited_answer", "checks": checks, "check_count": len(checks), "model_http_requests": modelCalls.Load(), "citation_http_requests": 1, "actual_production_modules": true, "actual_router": true, "actual_PG_Identity": true, "normal_resident_indexer": true, "real_local_HTTP_protocol_peer": true, "private_source_outbound": false, "remote_model_calls": 0, "external_plugins": 0, "real_LLM_quality_claim": false, "new_HTTP_endpoint": false, "schema_version": migrationVersion}
 	wire, e := json.MarshalIndent(proof, "", "  ")
 	if e != nil {
 		t.Fatal(e)

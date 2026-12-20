@@ -33,7 +33,7 @@ func TestPluginV5IdentityAssemblyUsesHostStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := &v5IdentityAssemblyStore{}
-	m := newPluginPlatformModule(owner, nil, features, nil, nil, nil, nil, store)
+	m := newPluginPlatformModule(owner, nil, features, nil, nil, nil, store)
 	if err := m.Register(app); err != nil {
 		t.Fatal(err)
 	}

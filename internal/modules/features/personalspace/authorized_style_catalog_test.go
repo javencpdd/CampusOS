@@ -150,7 +150,7 @@ func TestSpaceStyleCatalogCurrentSourceInventoryOwnerAndProofChangesClose(t *tes
 					case "remove":
 						err = os.RemoveAll(dir)
 					case "root":
-						t.Setenv("RESOURCE_DIR", t.TempDir())
+						replaceStyleSourceRoot(t, root)
 					case "space_aba":
 						space, getErr := repo.GetByUserID(ctx, "1001")
 						if getErr != nil {

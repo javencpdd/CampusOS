@@ -49,7 +49,7 @@ psql_scalar() {
 run_migrate() {
   local target_database="$1"
   shift
-  CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+  CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
     DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$target_database" \
     MIGRATIONS_DIR=migrations bash scripts/migrate.sh "$@"
 }
@@ -98,7 +98,7 @@ run_migrate "$database" check >>"$work_dir/migrate.log"
 [[ "$(psql_scalar "$database" 'SELECT count(*) FROM schema_migrations;')" == 7 ]] || {
   echo "expected 7 current migrations" >&2; exit 1;
 }
-CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
   DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$database" \
   CAMPUSOS_V1_DRILL_DB=campusos_v12_01b_keyring_v11 \
   make database-check >"$work_dir/database-check.log"

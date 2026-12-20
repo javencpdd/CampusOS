@@ -1,6 +1,7 @@
 # 贡献、Pull Request 与 CI/CD
 
-> 当前统一版本：`v1.1.0-dev`（`v1.1-dev` 主线）；尚未宣布正式发布
+> 当前统一版本：`v1.1.0-dev`（`v1.2-dev` 开发计划）；尚未宣布正式发布
+> 最新更新时间：2026-12-19（Asia/Shanghai）
 > 适用对象：后端、Web、Admin、Docs、SDK、插件和资源包贡献者
 
 ## 1. 修改前
@@ -17,12 +18,12 @@ git branch --show-current
 
 | 改动 | 最小验证 |
 | --- | --- |
-| Go/Core/Feature | 定向测试、`GOCACHE=/tmp/campusos-go-cache go test ./... -count=1` |
+| Go/Core/Feature | 定向测试、`GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./... -count=1` |
 | Web | `pnpm lint`、`pnpm format:check`、组件测试、`pnpm build` |
 | Admin | 组件测试、`pnpm build` |
 | Docs | `make readme-check`、`make docs-links`、docs-site build |
-| Migration | migration drill、`make database-check`、`make data-governance-check` |
-| Plugin/Resource | CLI inspect、包/权限负向测试、`make architecture-check` |
+| Migration | 独占迁移演练、`make required-postgres-check`、`make data-governance-check` |
+| Plugin/Resource | CLI inspect、包/授权验证、`make architecture-check`；执行器改动加 `make required-plugin-runtime-check` |
 | Docker | `make docker-deploy-check` 和受影响的备份恢复流程 |
 | 任意文本/资源包 | `python scripts/check-line-endings.py --include-untracked` |
 

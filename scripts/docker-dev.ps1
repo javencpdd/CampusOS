@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("setup", "config", "build", "up", "rebuild", "infra-up", "core-up", "tools-up", "backup", "lan-check", "ps", "logs", "test", "shell", "down", "stop-apps", "stop-native", "reset")]
+    [ValidateSet("setup", "config", "build", "up", "rebuild", "infra-up", "core-up", "tools-up", "backup", "migrate", "lan-check", "ps", "logs", "test", "shell", "down", "stop-apps", "stop-native", "reset")]
     [string]$Command = "up",
     [string]$Service = "",
     [switch]$Start,
@@ -491,6 +491,24 @@ switch ($Command) {
         Assert-Environment
         Assert-Docker
         Start-Infrastructure
+    }
+    "migrate" {
+        $Action = if ($Service) { $Service } else { "up" }
+        if ($Action -cnotin @("up", "down", "reset", "status", "check")) {
+            throw "Usage: docker-dev.ps1 migrate [up|down|reset|status|check]"
+        }
+        Assert-Environment
+        Assert-Docker
+        $PostgresContainer = Invoke-Compose @("ps", "-q", "postgres")
+        if (-not $PostgresContainer) {
+            throw "Docker development PostgreSQL is not running; run docker-dev.ps1 infra-up first."
+        }
+        Invoke-Compose @(
+            "run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "bash",
+            "-e", "PSQL_MODE=host", "-e", "CAMPUSOS_RESET_CONFIRM=$($env:CAMPUSOS_RESET_CONFIRM)",
+            "api", "-c",
+            'exec ./deploy/docker/dev-api.sh bash ./scripts/migrate.sh "$1"', "campusos-migrate", $Action
+        )
     }
     "lan-check" {
         $Python = $null

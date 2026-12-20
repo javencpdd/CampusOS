@@ -6,6 +6,25 @@ import (
 	"testing"
 )
 
+func TestDatabaseProfileLoadsPersistentDefaultAndExplicitDeploymentChoice(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("CAMPUSOS_MANAGED_ENV_FILE", "")
+	t.Setenv("CAMPUSOS_DATABASE_PROFILE", "")
+	if Load().Database.RuntimeProfile() != "postgresql" || (DatabaseConfig{}).RuntimeProfile() != "postgresql" {
+		t.Fatal("database profile default is not persistent")
+	}
+	if err := os.WriteFile(".env", []byte("CAMPUSOS_DATABASE_PROFILE=memory\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if Load().Database.RuntimeProfile() != "memory" {
+		t.Fatal("explicit deployment-file memory profile was ignored")
+	}
+	t.Setenv("CAMPUSOS_DATABASE_PROFILE", " PostgreSQL ")
+	if Load().Database.RuntimeProfile() != "postgresql" {
+		t.Fatal("process environment did not override the deployment file")
+	}
+}
+
 func TestLoadAIConfig(t *testing.T) {
 	t.Setenv("AI_ENABLED", "true")
 	t.Setenv("AI_PROVIDER", "openai-compatible")
@@ -42,6 +61,7 @@ func TestLoadAIConfigFallsBackOnInvalidIntegers(t *testing.T) {
 }
 
 func TestLoadReadsDotEnvFile(t *testing.T) {
+	isolateDatabaseDeploymentEnvironment(t)
 	tmp := t.TempDir()
 	oldWD, err := os.Getwd()
 	if err != nil {
@@ -86,6 +106,7 @@ AI_MAX_CONCURRENT=7
 }
 
 func TestLoadEnvironmentOverridesDotEnvFile(t *testing.T) {
+	isolateDatabaseDeploymentEnvironment(t)
 	tmp := t.TempDir()
 	oldWD, err := os.Getwd()
 	if err != nil {

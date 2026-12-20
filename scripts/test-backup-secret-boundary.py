@@ -46,7 +46,7 @@ class BackupSecretBoundary(unittest.TestCase):
         self.bin.mkdir()
         self.marker = self.root / "dotenv-loaded"
         self.psql_calls = self.root / "psql-calls"
-        self.env = os.environ.copy()
+        self.env = {k:v for k,v in os.environ.items() if not k.startswith(("PG", "DB_", "POSTGRES_")) and k != "DATABASE_DSN"}
         self.env.update(
             PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             CAMPUSOS_SKIP_DOTENV="false",
@@ -154,12 +154,12 @@ class BackupSecretBoundary(unittest.TestCase):
 
     def test_backup_excludes_root_dotenv_and_preserves_all_v5_bytes(self):
         archive = self.backup()
-        self.assertTrue(self.marker.exists(), "default trusted dotenv loading retained")
+        self.assertFalse(self.marker.exists(), "dotenv is configuration, never executable shell")
         self.assertEqual(stat.S_IMODE(archive.stat().st_mode), 0o600)
         outer = self.outer_bytes(archive)
         self.assertIn(b"format=campusos-single-node-v3\n", outer["metadata.txt"])
         self.assertIn(b"deployment_keys=separate_custody_required", outer["metadata.txt"])
-        self.assertIn(b"fixture dump for dotenv_database", outer["database.sql"])
+        self.assertIn(b"fixture dump for process_database", outer["database.sql"])
         with tarfile.open(fileobj=io.BytesIO(outer["files.tar.gz"]), mode="r:gz") as files:
             members = {
                 member.name.removeprefix("./"): files.extractfile(member).read()
@@ -171,6 +171,20 @@ class BackupSecretBoundary(unittest.TestCase):
         for payload in [*outer.values(), *members.values()]:
             self.assertNotIn(b"deployment-key-must-not-be-archived", payload)
             self.assertNotIn(b"dotenv-password-must-not-be-archived", payload)
+
+    def test_unexported_dotenv_fills_process_gaps_without_execution(self):
+        archive = self.backup(env=self.env | {"DB_NAME": "", "DB_PASSWORD": ""})
+        self.assertFalse(self.marker.exists())
+        self.assertIn(b"fixture dump for dotenv_database", self.outer_bytes(archive)["database.sql"])
+
+    def test_conflicting_database_targets_refuse_before_dump_or_archive(self):
+        output = self.root / "conflicting-target"
+        result = self.run_entry(BACKUP, output, env=self.env | {
+            "DATABASE_DSN": "postgres://user:fixture-only@different.invalid/other?sslmode=disable"
+        }, success=False)
+        self.assertIn("database.connection_conflict", result.stderr)
+        self.assertFalse(output.exists())
+        self.assertFalse(self.psql_calls.exists())
 
     def test_same_second_backups_have_distinct_names_and_do_not_overwrite(self):
         first = self.backup()
@@ -245,7 +259,7 @@ class BackupSecretBoundary(unittest.TestCase):
 
     def test_apply_requires_confirmation_before_dotenv_or_target_writes(self):
         archive = self.backup()
-        self.marker.unlink()
+        self.marker.unlink(missing_ok=True)
         watched = self.fixture / "data/config/ordinary.json"
         watched.write_bytes(b"live data must remain unchanged")
         self.run_entry(RESTORE, "apply", archive, success=False)

@@ -1,8 +1,20 @@
 # CampusOS Current Project Status
 
-> Snapshot date: 2026-11-17 (Asia/Shanghai); current data boundaries reviewed, whole Final remains in progress
+> Snapshot date: 2026-12-19 (Asia/Shanghai); combined Final remains in progress
 > Repository: active CampusOS workspace (Windows or Linux)
 > Current runtime baseline: `v1.1.0-dev`; active development plan: `v1.2`
+
+Read the [active optimization plan](../../../../docs/项目计划书v1/项目计划v1.2/05-全系统优化执行计划.md) for the current subtask and [architecture overview](../../../../docs/architecture/当前架构概览.md) for the current module map. The Postgres connection resolver, bounded HTTP request bodies, full vet, G1 contract gate and /readyz checks have current evidence. The active plan distinguishes required PostgreSQL and plugin execution from the ordinary Go suite. Use a disk-backed Go cache and owned test databases.
+
+## Historical snapshots
+
+Latest backend directory injection (.219, 2026-11-17): Config.Load resolves resource/retained legacy roots from native dotenv/process environment. Server injects the same resource root through Appearance/personal-space ModuleConfig; Facade, Logo, themes and source-style reads use immutable SourceRepository values. CLI/archive sources use Config too. Current package/root/user/transaction rechecks remain; running services ignore environment redirection. Deployment roots stay outside the managed runtime whitelist. MODULES_DIR describes recovery evidence, not dynamic module loading; MODULE_DATA_DIR does not move SQL or User Storage. Details: [v1.2.219-dev](../../../../docs/进度/v1.2-dev/v1.2.219-dev.md). Owned PG16 styles:8 top-level/186 PASS events without FAIL/SKIP; normal Server/CLI verify seven public HTTP reads from an unexported dotenv root with spaces and a matching readonly layout. Isolated/actual Goall each78 test packages, nine race packages, current contracts/architecture and 12 backup-boundary tests pass. Existing API hot reload retains container/image/mounts and four backup digests. DSN/maintenance connection normalization and historical custom user-file migration remain separate work.
+
+Latest backend file separation (.218, 2026-11-17): RichText storage is separated into interface/PostgreSQL/Memory/value-copy files; its HTTP handler methods are grouped by articles/assets/attachments/invocations/errors. Appearance stylepack separates models, loaders/builders, examples, normalization and manifest/content/accessibility validation. Original packages, declarations, SQL, string bytes and comments are conserved; current source inventories and transaction-check anchors follow the new files. Historical reports/digests are retained. See [v1.2.218-dev](../../../../docs/进度/v1.2-dev/v1.2.218-dev.md). Owned PG16 RichText:35 top-level/368 PASS events, no FAIL/SKIP; isolated and actual-workspace Goall:78 test packages each; seven related race packages and current contracts/architecture pass. Existing API hot reload verified with unchanged container/image/mounts and four backup digests. Deployment-directory constructor injection remains the next phase.
+
+Latest backend reuse (.217, 2026-11-17): mutual-aid/secondhand retain their route receiver methods, DTOs, policies, typed details, error identities and SQL. `internal/transport/threadfeature` shares HTTP mechanics; Community Port `BindFeatureAuthorSession` shares the current-User/Feature/detail recheck without granting posting authority or moving Core's required-audit transaction. Production lines in scope:586→449 including shared code. Owned PG16 both Features:14top-level/130pass events, no FAIL/SKIP; details in [v1.2.217-dev](../../../../docs/进度/v1.2-dev/v1.2.217-dev.md). Large-file separation and deployment directory injection remain subsequent work. Use disk GOCACHE on this host: `.cache/go-build-linux-20261117`; `/tmp` is a 4GiB tmpfs.
+
+Latest backend hardening (.216, 2026-11-17): PostgreSQL is the default and connection failure stops startup; native development/test memory is an explicit deployment choice, Docker API is pinned to PostgreSQL. Route contracts use Go AST and declared group audiences, preserve current API artifacts, reject unresolved metadata and ignore comments/formatting. Uncalled legacy Server plugin functions/adapter and unused wiring are removed; the compatibility facade and data remain. Details: [v1.2.216-dev](../../../../docs/进度/v1.2-dev/v1.2.216-dev.md). Repeated feature workflows, large-file responsibilities and legacy directory injection remain later work.
 
 Latest data architecture (.214/.215): current37/next38, 132 tables/143 FK. PostgreSQL owns records and v5 configuration; owner files, plugin private files, deployment/key custody, SQL-only snapshots and offline whole-site archives remain separate. `pkg/storagepaths` and local `campusosctl storage layout --check` describe effective roots, reject backup overlap/custody mixing, and validate normalized restore targets. Custom-resource branding is included without dropping ordinary config. Docker inventory includes binds and host backup locations. No new schema or live data relocation. See [data ownership/backup matrix](../../../../docs/architecture/数据存储与备份边界.md) and [v1.2.215-dev](../../../../docs/进度/v1.2-dev/v1.2.215-dev.md); historical G1 frozen-digest mismatch is tracked separately.
 
@@ -226,7 +238,7 @@ Independent components use `./scripts/docker-component.sh up <infra|api|web|admi
 Run targeted Go tests first and full tests when the implementation impact warrants them:
 
 ```bash
-GOCACHE=/tmp/campusos-go-cache go test ./... -count=1
+GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./... -count=1
 ```
 
 On Windows PowerShell, put `GOCACHE` under the workspace (for example `.cache\go-build`) when the user profile cache is not

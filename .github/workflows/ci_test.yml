@@ -118,8 +118,14 @@ jobs:
           export POSTGRES_CONTAINER
           make database-check
 
+      - name: Run Go vet
+        run: go vet ./...
+
       - name: Run Go tests
         run: go test ./... -v -count=1
+
+      - name: Run required PostgreSQL tests
+        run: make required-postgres-check
 
       # contracts-check also validates the v1.2 Principal SDK Schema.
       - name: Setup pnpm for contract checks

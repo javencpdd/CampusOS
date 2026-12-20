@@ -888,7 +888,11 @@ func TestManagedRAGRemotePostgres(t *testing.T) {
 	}
 
 	stop()
-	proof := map[string]any{"status": "passed", "stage": "V12-14b", "scope": "public_and_private_remote_current_User_HTTP_and_Web", "checks": checks, "browser": browserProof, "check_count": len(checks), "model_http_requests": modelCalls.Load(), "citation_http_requests": citationCalls.Load(), "http_requests": httpCalls, "actual_production_modules": true, "actual_router": true, "actual_PG_Identity": true, "normal_resident_indexer": true, "normal_resident_private_indexer": true, "only_explicitly_approved_private_source_outbound": true, "real_remote_TLS_protocol_peer": true, "actual_shared_egress_DNS_pin_TLS": true, "production_injection_hook": false, "private_source_outbound": "one_owner_explicit_one_step_only", "remote_model_calls": modelCalls.Load(), "external_plugins": 0, "real_LLM_quality_claim": false, "new_HTTP_endpoint": true, "schema_version": 35}
+	var migrationVersion int
+	if err := pool.QueryRow(t.Context(), "SELECT max(version)::int FROM schema_migrations").Scan(&migrationVersion); err != nil {
+		t.Fatal(err)
+	}
+	proof := map[string]any{"status": "passed", "stage": "V12-14b", "scope": "public_and_private_remote_current_User_HTTP_and_Web", "checks": checks, "browser": browserProof, "check_count": len(checks), "model_http_requests": modelCalls.Load(), "citation_http_requests": citationCalls.Load(), "http_requests": httpCalls, "actual_production_modules": true, "actual_router": true, "actual_PG_Identity": true, "normal_resident_indexer": true, "normal_resident_private_indexer": true, "only_explicitly_approved_private_source_outbound": true, "real_remote_TLS_protocol_peer": true, "actual_shared_egress_DNS_pin_TLS": true, "production_injection_hook": false, "private_source_outbound": "one_owner_explicit_one_step_only", "remote_model_calls": modelCalls.Load(), "external_plugins": 0, "real_LLM_quality_claim": false, "new_HTTP_endpoint": true, "schema_version": migrationVersion}
 	wire, err := json.MarshalIndent(proof, "", "  ")
 	if err != nil {
 		t.Fatal(err)

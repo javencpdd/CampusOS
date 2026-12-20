@@ -6,24 +6,9 @@ OUTPUT_DIR="${1:-backups}"
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 ctl="${CAMPUSOSCTL:-$repo_root/bin/campusosctl}"
 [[ -x "$ctl" ]] || { echo 'prebuilt campusosctl required: go build -o bin/campusosctl ./cmd/campusosctl' >&2; exit 127; }
-if [[ "${CAMPUSOS_SKIP_DOTENV:-false}" != "true" && -f .env ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source .env
-  set +a
-fi
-
-DB_HOST="${DB_HOST:-localhost}"
-DB_PORT="${DB_PORT:-${POSTGRES_PORT:-5432}}"
-DB_USER="${DB_USER:-campusos}"
-DB_NAME="${DB_NAME:-campusos}"
-DB_PASSWORD="${DB_PASSWORD:-${POSTGRES_PASSWORD:-campusos_dev}}"
-POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-campusos-postgres}"
-PLUGINS_DIR="${PLUGINS_DIR:-data/plugins}"
-PLUGIN_DATA_DIR="${PLUGIN_DATA_DIR:-data/plugin_data}"
-MODULES_DIR="${MODULES_DIR:-modules}"
-MODULE_DATA_DIR="${MODULE_DATA_DIR:-data/module_data}"
-RESOURCE_DIR="${RESOURCE_DIR:-data/resources}"
+# shellcheck source=database-env.sh
+source "$repo_root/scripts/database-env.sh"
+campusos_database_environment pg_dump false
 
 # Validate and capture the exact runtime-owned archive source map before any
 # dump or output-directory creation. The prebuilt CLI owns path/custody rules;
@@ -44,10 +29,10 @@ mkdir -p "$OUTPUT_DIR"
 work_dir="$(mktemp -d "$OUTPUT_DIR/.campusos-backup-$timestamp.XXXXXX")"
 
 dump_database() {
-  if command -v pg_dump >/dev/null 2>&1; then
-    PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" --clean --if-exists --no-owner --no-privileges >"$work_dir/database.sql"
-  elif command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' | grep -qx "$POSTGRES_CONTAINER"; then
-    docker exec -e PGPASSWORD="$DB_PASSWORD" "$POSTGRES_CONTAINER" pg_dump -U "$DB_USER" -d "$DB_NAME" --clean --if-exists --no-owner --no-privileges >"$work_dir/database.sql"
+  if [[ "$PSQL_MODE" == host ]]; then
+    pg_dump --dbname "$CAMPUSOS_PG_CLIENT_DSN" --clean --if-exists --no-owner --no-privileges >"$work_dir/database.sql"
+  elif [[ "$PSQL_MODE" == docker ]]; then
+    docker exec -e PGPASSWORD "$POSTGRES_CONTAINER" pg_dump --dbname "$CAMPUSOS_PG_CONTAINER_DSN" --clean --if-exists --no-owner --no-privileges >"$work_dir/database.sql"
   else
     echo "pg_dump is unavailable and PostgreSQL container '$POSTGRES_CONTAINER' is not running" >&2
     return 127

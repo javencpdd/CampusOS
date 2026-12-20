@@ -490,7 +490,6 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import {
   formatGrantExpiry,
   grantExpiryDays,
-  grantExpirySnapshot,
   initialGrantExpiry,
   maxGrantExtensionDays,
   resolveGrantExpiry,
@@ -511,13 +510,14 @@ import {
   enableBlockReason,
   managementUIState,
   runtimeLabel,
-  sameConsumption,
 } from "../v5-lifecycle";
 import {
-  compareExactNumbers,
-  exactNumberText,
-  ExactJSONNumber,
-} from "../../../../../sdk/typescript/src/exact-json";
+  buildGrantCommand,
+  grantDraftSnapshot,
+  resourceKeys,
+  resourceLabels,
+  savedGrantDraft,
+} from "../v5-grant-draft";
 const items = ref<ConfigEntry[]>([]),
   cursor = ref(""),
   selected = ref<ConfigEntry | null>(null),
@@ -551,20 +551,6 @@ const capabilities = ref<boolean[]>([]),
   resourcesApproved = ref(false),
   limits = ref<Record<string, string>>({}),
   targets = ref<string[]>([]);
-const resourceKeys = [
-  "cpu_millis",
-  "memory_mb",
-  "storage_bytes",
-  "max_concurrency",
-  "timeout_ms",
-];
-const resourceLabels: Record<string, string> = {
-  cpu_millis: "CPU 毫秒",
-  memory_mb: "内存 MB",
-  storage_bytes: "存储字节",
-  max_concurrency: "并发上限",
-  timeout_ms: "超时毫秒",
-};
 const approvalOpen = ref(false),
   approvalPanel = ref<HTMLDetailsElement | null>(null),
   draftBaseline = ref("");
@@ -579,45 +565,24 @@ const expiryPreview = computed(() => {
     return e.message;
   }
 });
-function draftSnapshot() {
-  return JSON.stringify({
+function currentDraft() {
+  return {
     capabilities: capabilities.value,
     resources: resourcesApproved.value,
     limits: limits.value,
-    targets: [...targets.value].sort(),
-    expiry: grantExpirySnapshot(expiryDraft),
+    targets: targets.value,
+    expiry: expiryDraft,
     reason: reason.value,
-  });
+  };
 }
 function serverDraftSnapshot(item: ConfigEntry) {
-  const m = item.release.manifest,
-    g = item.grant;
-  return JSON.stringify({
-    capabilities: (m.consumes || []).map(
-      (consume) =>
-        g?.consumes?.some((approved: any) =>
-          sameConsumption(approved, consume),
-        ) || false,
-    ),
-    resources: !!g?.host_resources,
-    limits: Object.fromEntries(
-      resourceKeys.map((key) => [
-        key,
-        m.host_resources
-          ? exactNumberText(g?.host_resources?.[key] ?? m.host_resources[key])
-          : "",
-      ]),
-    ),
-    targets: [...(g?.host_resources?.network_targets || [])].sort(),
-    expiry: grantExpirySnapshot(initialGrantExpiry(g)),
-    reason: "",
-  });
+  return grantDraftSnapshot(savedGrantDraft(item));
 }
 const approvalDraftDirty = computed(
   () =>
     !!selected.value &&
     !!draftBaseline.value &&
-    draftSnapshot() !== draftBaseline.value,
+    grantDraftSnapshot(currentDraft()) !== draftBaseline.value,
 );
 const adminReady = computed(
   () =>
@@ -667,27 +632,14 @@ function restoreApprovalDraft() {
   populateApprovalDraft(selected.value);
 }
 function populateApprovalDraft(item: ConfigEntry) {
-  const m = item.release.manifest,
-    g = item.grant;
-  capabilities.value = (m.consumes || []).map(
-    (consume) =>
-      g?.consumes?.some((approved: any) =>
-        sameConsumption(approved, consume),
-      ) || false,
-  );
-  resourcesApproved.value = !!g?.host_resources;
-  limits.value = Object.fromEntries(
-    resourceKeys.map((key) => [
-      key,
-      m.host_resources
-        ? exactNumberText(g?.host_resources?.[key] ?? m.host_resources[key])
-        : "",
-    ]),
-  );
-  targets.value = [...(g?.host_resources?.network_targets || [])];
-  Object.assign(expiryDraft, initialGrantExpiry(g));
-  reason.value = "";
-  draftBaseline.value = draftSnapshot();
+  const draft = savedGrantDraft(item);
+  capabilities.value = draft.capabilities;
+  resourcesApproved.value = draft.resources;
+  limits.value = draft.limits;
+  targets.value = draft.targets;
+  Object.assign(expiryDraft, draft.expiry);
+  reason.value = draft.reason;
+  draftBaseline.value = grantDraftSnapshot(currentDraft());
 }
 const archive = ref<File>(),
   releaseFile = ref<File>(),
@@ -957,44 +909,11 @@ function approve() {
     error.value = "请填写审批原因。";
     return;
   }
-  const m = selected.value.release.manifest;
-  let expires: number;
   try {
-    expires = resolveGrantExpiry(expiryDraft, selected.value.grant);
+    void write(buildGrantCommand(selected.value, currentDraft()));
   } catch (e: any) {
     error.value = e.message;
-    return;
   }
-  let resources: Record<string, unknown> | undefined;
-  try {
-    if (resourcesApproved.value && m.host_resources) {
-      resources = { network_targets: [...targets.value] };
-      for (const key of resourceKeys) {
-        if (
-          !/^[1-9][0-9]*$/.test(limits.value[key] || "") ||
-          compareExactNumbers(limits.value[key], m.host_resources[key]) > 0
-        )
-          throw Error(`${resourceLabels[key]}必须为正整数且不超过声明上限。`);
-        resources[key] = new ExactJSONNumber(limits.value[key]);
-      }
-      if (
-        targets.value.some((t) => !m.host_resources.network_targets.includes(t))
-      )
-        throw Error("网络目标不在声明范围。");
-    }
-  } catch (e: any) {
-    error.value = e.message;
-    return;
-  }
-  void write({
-    kind: "grant",
-    approved: true,
-    reason: reason.value.trim(),
-    expires_at_ms: String(expires),
-    expected_revision: selected.value.grant?.revision || "0",
-    consumes: (m.consumes || []).filter((_, i) => capabilities.value[i]),
-    ...(resources ? { host_resources: resources } : {}),
-  });
 }
 async function importPackage() {
   if (

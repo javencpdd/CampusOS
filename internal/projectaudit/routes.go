@@ -1,12 +1,10 @@
 package projectaudit
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -18,18 +16,6 @@ import (
 const (
 	APIPrefix              = "/api/v1"
 	OpenAPIContractVersion = platformversion.OpenAPI
-)
-
-var (
-	routePattern                 = regexp.MustCompile(`^\s*(public|authenticated|admin|integration)(.*?)\.(GET|POST|PUT|PATCH|DELETE)\("([^"]*)",(.*)$`)
-	packageHandlerPattern        = regexp.MustCompile(`^\s*([A-Za-z_][A-Za-z_0-9]*)\s*\)`)
-	legacyRoutePermissionPattern = regexp.MustCompile(`\.Permission\("([^"]+)",\s*"([^"]+)"\)`)
-	permissionCodePattern        = regexp.MustCompile(`\.PermissionCode\("([^"]+)"\)`)
-	operationPattern             = regexp.MustCompile(`\.Operation\("([^"]+)"\)`)
-	legacyOperationAliasPattern  = regexp.MustCompile(`\.LegacyOperationAlias\("([^"]+)"\)`)
-	scopedPattern                = regexp.MustCompile(`\.Scoped\("([^"]+)"\)`)
-	permissionPattern            = regexp.MustCompile(`RequirePermission\([^,]+,\s*"([^"]+)",\s*"([^"]+)"\)`)
-	selectorPattern              = regexp.MustCompile(`([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*)\.([A-Za-z][A-Za-z0-9_]*)`)
 )
 
 // RouteContract is the machine-readable authorization record for one Gin route.
@@ -49,102 +35,6 @@ type RouteContract struct {
 	Audit          string   `json:"audit"`
 	Stability      string   `json:"stability"`
 	SourceLine     int      `json:"-"`
-}
-
-func ParseServerRoutes(path string) ([]RouteContract, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("open route source: %w", err)
-	}
-	defer file.Close()
-
-	var routes []RouteContract
-	scanner := bufio.NewScanner(file)
-	lineNumber := 0
-	for scanner.Scan() {
-		lineNumber++
-		matches := routePattern.FindStringSubmatch(scanner.Text())
-		if len(matches) == 0 {
-			continue
-		}
-		group, prefix := matches[1], matches[2]
-		method, routePath, arguments := matches[3], matches[4], matches[5]
-		selectors := selectorPattern.FindAllStringSubmatch(arguments, -1)
-		var handler string
-		if len(selectors) > 0 {
-			handler = selectors[len(selectors)-1][1] + "." + selectors[len(selectors)-1][2]
-			base := selectors[len(selectors)-1][1]
-			if strings.HasPrefix(base, "d.") && strings.Count(base, ".") == 1 {
-				name := strings.TrimPrefix(base, "d.")
-				handler = strings.ToLower(name[:1]) + name[1:] + "Handler." + selectors[len(selectors)-1][2]
-			}
-		} else if match := packageHandlerPattern.FindStringSubmatch(arguments); len(match) > 0 {
-			handler = "httpapi." + match[1]
-		} else {
-			return nil, fmt.Errorf("route at line %d has no handler", lineNumber)
-		}
-		route := RouteContract{
-			Method:      method,
-			Path:        APIPrefix + routePath,
-			Handler:     handler,
-			ModuleOwner: moduleOwnerFor(handler, APIPrefix+routePath),
-			Audience:    group,
-			Stability:   "experimental",
-			SourceLine:  lineNumber,
-		}
-		applyAuthorization(&route, group, method)
-		if scope := scopedPattern.FindStringSubmatch(prefix); group == "admin" && len(scope) > 0 {
-			route.Auth = "jwt+admin-account-or-scope+permission"
-			route.Ownership = scope[1] + "-membership"
-			route.Scope = "assigned-" + scope[1] + "-or-global-admin"
-		}
-		if permission := legacyRoutePermissionPattern.FindStringSubmatch(prefix); len(permission) > 0 {
-			route.Permission = permission[1] + ":" + permission[2]
-			route.PermissionCode = permissionCodeFor(route.Permission)
-		}
-		if permission := permissionCodePattern.FindStringSubmatch(prefix); len(permission) > 0 {
-			route.PermissionCode = permission[1]
-			if resource, action, ok := legacyPermissionForCode(route.PermissionCode); ok {
-				route.Permission = resource + ":" + action
-			}
-		}
-		if permission := permissionPattern.FindStringSubmatch(arguments); len(permission) > 0 {
-			route.Permission = permission[1] + ":" + permission[2]
-			route.PermissionCode = permissionCodeFor(route.Permission)
-		}
-		if group == "admin" && route.Permission == "" {
-			return nil, fmt.Errorf("admin route %s %s has no explicit permission", method, route.Path)
-		}
-		if group == "admin" && route.PermissionCode == "" {
-			return nil, fmt.Errorf("admin route %s %s has no permission code", method, route.Path)
-		}
-		if operation := operationPattern.FindStringSubmatch(prefix); len(operation) > 0 {
-			route.OperationCode = operation[1]
-		} else {
-			route.OperationCode = "http." + strings.ToLower(method) + "." + routeID(route.Path)
-		}
-		applyResourceGovernanceContract(&route)
-		route.LegacyAliases = []string{
-			"http." + strings.ToLower(method) + "." + routeID(route.Path),
-			"httpapi." + strings.ToLower(method) + "." + routeID(route.Path),
-		}
-		for _, alias := range legacyOperationAliasPattern.FindAllStringSubmatch(prefix, -1) {
-			if len(alias) > 1 && !containsRouteAlias(route.LegacyAliases, alias[1]) {
-				route.LegacyAliases = append(route.LegacyAliases, alias[1])
-			}
-		}
-		routes = append(routes, route)
-	}
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("scan route source: %w", err)
-	}
-	if len(routes) == 0 {
-		return nil, fmt.Errorf("no routes found in %s", path)
-	}
-	if err := ValidateRouteDescriptors(routes); err != nil {
-		return nil, err
-	}
-	return routes, nil
 }
 
 func containsRouteAlias(values []string, candidate string) bool {

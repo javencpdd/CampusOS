@@ -17,14 +17,9 @@ case "$action" in
   apply)
     [[ "$destination" == --confirm ]] || { echo 'apply requires --confirm and stopped API/writers' >&2; exit 2; }
     "$ctl" recovery verify --archive "$archive" >/dev/null
-    if [[ "${CAMPUSOS_SKIP_DOTENV:-false}" != true && -f .env ]]; then
-      set -a
-      # shellcheck disable=SC1091
-      source .env
-      set +a
-    fi
-    export PGHOST="${DB_HOST:-localhost}" PGPORT="${DB_PORT:-5432}" PGUSER="${DB_USER:-campusos}"
-    export PGPASSWORD="${DB_PASSWORD:-${POSTGRES_PASSWORD:-}}" PGDATABASE="${DB_NAME:-campusos}"
+    # shellcheck source=database-env.sh
+    source "$repo_root/scripts/database-env.sh"
+    campusos_database_environment psql false true
     exec "$ctl" recovery apply --archive "$archive" --data-root "${CAMPUSOS_RECOVERY_DATA_ROOT:-data}" \
       --migrations "${MIGRATIONS_DIR:-migrations}" --database "$PGDATABASE" --confirm-offline
     ;;

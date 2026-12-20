@@ -58,7 +58,7 @@ func (s *Service) loadOwnSpaceSourceCatalog(ctx context.Context, p identityport.
 	// User's credential-free domain projection has value fields only.
 	detached := *user
 	detached.CreatedAt, detached.UpdatedAt = detached.CreatedAt.UTC(), detached.UpdatedAt.UTC()
-	root, err := filepath.Abs(stylepack.SourceRoot("personal-space"))
+	root, err := filepath.Abs(s.resources.SourceRoot("personal-space"))
 	if err != nil {
 		return nil, ErrSpaceFactsUnavailable
 	}
@@ -70,7 +70,7 @@ func (s *Service) loadOwnSpaceSourceCatalog(ctx context.Context, p identityport.
 		return nil, ErrSpaceFactsUnavailable
 	} else {
 		f.Exists, f.ResolvedRoot = true, resolved
-		f.Items, f.Packages, err = stylepack.SnapshotSourcePacksStrict("personal-space")
+		f.Items, f.Packages, err = s.resources.SnapshotSourcePacksStrict("personal-space")
 		if err != nil {
 			return nil, ErrSpaceFactsUnavailable
 		}

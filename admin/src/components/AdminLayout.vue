@@ -148,11 +148,9 @@
           <div class="header-right">
             <span class="user-info">
               <el-icon><UserFilled /></el-icon>
-              {{
-                adminStore.user?.display_name ||
-                adminStore.user?.username ||
-                "管理员"
-              }}
+              <span class="user-name">{{
+                adminStore.user?.display_name || adminStore.user?.username || "管理员"
+              }}</span>
             </span>
             <el-button text @click="router.push('/account/security')">修改密码</el-button>
             <el-button
@@ -402,6 +400,10 @@ onBeforeUnmount(() =>
   font-size: 14px;
 }
 
+.user-info .el-icon {
+  flex: none;
+}
+
 .admin-main {
   background: #f5f7fa;
   min-height: calc(100vh - 60px);
@@ -429,15 +431,27 @@ onBeforeUnmount(() =>
   }
   .admin-header {
     padding: 0 12px;
+    gap: 4px;
   }
   .admin-main {
     padding: 12px;
   }
   .header-right {
+    min-width: 0;
     gap: 4px;
   }
+  .header-left > .el-button,
+  .header-right > .el-button {
+    flex: none;
+    margin-inline-start: 0;
+    padding-inline: 6px;
+  }
   .user-info {
+    min-width: 0;
     max-width: 130px;
+  }
+  .user-name {
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

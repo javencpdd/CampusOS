@@ -6,6 +6,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/campusos/CampusOS/pkg/config"
+	"github.com/campusos/CampusOS/pkg/database"
 	"io"
 	"os"
 	"strings"
@@ -158,8 +160,12 @@ func runSecretRewrap(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(os.Getenv("DATABASE_DSN")) == "" {
-		return errors.New("DATABASE_DSN is required")
+	dsn, targetError := config.Load().Database.MaintenanceDSN()
+	if errors.Is(targetError, database.ErrExplicitTarget) {
+		return errors.New("DATABASE_DSN is required, or provide an explicit DB_* deployment target")
+	}
+	if targetError != nil {
+		return targetError
 	}
 	if strings.TrimSpace(os.Getenv("CAMPUSOS_SECRET_ACTIVE_KEY_ID")) == "" || strings.TrimSpace(os.Getenv("CAMPUSOS_SECRET_ENCRYPTION_KEYS")) == "" {
 		return errors.New("CAMPUSOS_SECRET_ACTIVE_KEY_ID and CAMPUSOS_SECRET_ENCRYPTION_KEYS are required")
@@ -167,7 +173,7 @@ func runSecretRewrap(args []string, stdout io.Writer) error {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	pool, err := pgxpool.New(ctx, strings.TrimSpace(os.Getenv("DATABASE_DSN")))
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		return errors.New("connect secret database")
 	}

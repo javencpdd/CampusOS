@@ -353,17 +353,17 @@ func (r *PgThreadRepository) listThreadSnapshot(ctx context.Context, filter doma
 		return nil, 0, err
 	}
 
-	// Count and page must share one statement snapshot. Separate SELECTs can
-	// report a total from before a revocation and a page from after it. Only
-	// candidate IDs are materialized; bodies are loaded for the requested page.
+	// Count and page share the statement snapshot and the filtered candidates.
+	// Sort and limit the narrow candidate rows before fetching full threads.
 	// The LEFT JOIN preserves the total even for an empty or out-of-range page.
 	query := fmt.Sprintf(`WITH candidates AS MATERIALIZED (
-		SELECT id FROM threads WHERE %s
-	), page AS (
-		SELECT `+threadSelectColumns+` FROM threads
-		WHERE id IN (SELECT id FROM candidates)
+		SELECT id, is_pinned, created_at FROM threads WHERE %s
+	), page_ids AS MATERIALIZED (
+		SELECT id FROM candidates
 		ORDER BY is_pinned DESC, created_at DESC, id::text COLLATE "C" DESC
 		LIMIT $%d OFFSET $%d
+	), page AS (
+		SELECT `+threadSelectColumns+` FROM page_ids JOIN threads USING (id)
 	), totals AS (
 		SELECT COUNT(*)::bigint AS total FROM candidates
 	)

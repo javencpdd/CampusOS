@@ -1,6 +1,6 @@
 # CampusOS 开发流程 Skill 使用说明
 
-> 更新时间：2026-09-01（Asia/Shanghai）
+> 更新时间：2026-12-19（Asia/Shanghai）
 > 当前基线：`v0.13.0`
 > 实现目录：`skills/sources/campusos-dev-nocommit/`、`skills/sources/campusos-dev-workflow/`
 
@@ -29,8 +29,7 @@
 ```
 
 两个 Skill 都会优先使用用户明确指定的阶段；未指定时从 `docs/进度/`、`docs/计划书总结/` 和当前计划推断。
-最新完成的实施阶段是 `v0.14-dev`，发布基线仍为 `v0.13.0`；项目所有者已确认当前代码验证完成。当前没有自动领取的实施阶段，
-`v1.0` 已建立正式计划，但只有收到明确实施任务后才能开始；旧 v0.1–v0.13 计划只在兼容或历史审查时读取。
+从 [文档门户](../../docs/README.md) 进入当前计划，查看同阶段进度和待验收范围。
 
 ## 3. 工作流程
 
@@ -58,7 +57,7 @@ Linux、WSL2、Git Bash：
 ```bash
 git diff --check
 python3 scripts/check-line-endings.py --include-untracked
-GOCACHE=/tmp/campusos-go-cache go test ./internal/modules/<owner>/...
+GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./internal/modules/<owner>/...
 ```
 
 文档任务还需执行 `python scripts/check-doc-links.py`；Docker、migration、Web/Admin、OpenAPI 等任务按专项 Skill
@@ -68,8 +67,8 @@ GOCACHE=/tmp/campusos-go-cache go test ./internal/modules/<owner>/...
 ## 5. 辅助脚本
 
 ```bash
-skills/sources/campusos-dev-nocommit/scripts/check_task.sh v0.14-dev
-skills/sources/campusos-dev-workflow/scripts/check_task.sh v0.14-dev
+skills/sources/campusos-dev-nocommit/scripts/check_task.sh v1.2-dev
+skills/sources/campusos-dev-workflow/scripts/check_task.sh v1.2-dev
 ```
 
 脚本适用于 Bash，会显示阶段、计划、进度和 Git 状态。`auto` 模式会在 Linux、WSL2、Git Bash 和 Windows

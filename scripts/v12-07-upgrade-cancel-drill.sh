@@ -64,8 +64,8 @@ elif [[ "$mode" == target ]]; then
  pg_attempted=true
  docker_local run --pull=never -d --name "$owned" --tmpfs /var/lib/postgresql/data -e POSTGRES_DB=campusos_v12_07_upgrade -e POSTGRES_USER=campusos -e POSTGRES_PASSWORD="$password" -p 127.0.0.1::5432 postgres:16-alpine >"$work/pg-create.log"
  for attempt in $(seq 1 80); do if docker_local exec "$owned" pg_isready -U campusos -d campusos_v12_07_upgrade >/dev/null 2>&1; then break; fi; sleep 0.5; done
- migrate_local up >"$work/migration.log" 2>&1
  port="$(docker_local port "$owned" 5432/tcp | awk -F: '/127\.0\.0\.1/{print $NF;exit}')"
+ migrate_local up >"$work/migration.log" 2>&1
  [[ "$port" =~ ^[0-9]+$ ]]
  export CAMPUSOS_V5_UPGRADE_DATABASE_URL="postgres://campusos:$password@127.0.0.1:$port/campusos_v12_07_upgrade?sslmode=disable"
  native actual '^TestV5UpgradeCancelActualPostgres$'

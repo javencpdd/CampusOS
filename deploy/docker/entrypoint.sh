@@ -34,11 +34,7 @@ wait_for_postgres() {
   local attempt
 
   for ((attempt = 1; attempt <= attempts; attempt++)); do
-    if PGPASSWORD="${DB_PASSWORD:-}" pg_isready \
-      -h "${DB_HOST:-postgres}" \
-      -p "${DB_PORT:-5432}" \
-      -U "${DB_USER:-campusos}" \
-      -d "${DB_NAME:-campusos}" >/dev/null 2>&1; then
+    if pg_isready --dbname "$CAMPUSOS_PG_CLIENT_DSN" >/dev/null 2>&1; then
       return 0
     fi
     echo "==> waiting for PostgreSQL (${attempt}/${attempts})"
@@ -50,8 +46,12 @@ wait_for_postgres() {
 }
 
 if [[ "${CAMPUSOS_RUN_MIGRATIONS:-true}" == "true" ]]; then
+  # shellcheck source=../../scripts/database-env.sh
+  source /app/scripts/database-env.sh
+  export CAMPUSOSCTL=/app/bin/campusosctl PSQL_MODE=host
+  campusos_database_environment psql false
   wait_for_postgres
-  PSQL_MODE=host /app/scripts/migrate.sh up
+  CAMPUSOSCTL=/app/bin/campusosctl PSQL_MODE=host /app/scripts/migrate.sh up
 fi
 
 mkdir -p "${CAMPUSOS_LOG_DIR:-/app/data/logs}"

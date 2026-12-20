@@ -9,16 +9,17 @@ import (
 )
 
 func TestManagedRuntimeFileOverridesOnlyCatalogAndPreservesFile(t *testing.T) {
+	isolateDatabaseDeploymentEnvironment(t)
 	path := filepath.Join(t.TempDir(), ".env")
 	original := "# deployment comment\nDATABASE_DSN=must-not-override\nAUTH_ADMIN_MFA_REQUIRED=false # retain this comment\nEMAIL_SMTP_PASSWORD='literal$secret#with\\'quote'\nUNRELATED=unchanged # comment\n"
 	if err := os.WriteFile(path, []byte(original), 0600); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("CAMPUSOS_MANAGED_ENV_FILE", path)
-	t.Setenv("DATABASE_DSN", "actual-database")
+	t.Setenv("DATABASE_DSN", "postgres://actual:owned@actual.invalid/actual?sslmode=disable")
 	t.Setenv("AUTH_ADMIN_MFA_REQUIRED", "true")
 	cfg := Load()
-	if cfg.Database.DSN != "actual-database" || !cfg.Auth.AdminMFADisabled || cfg.Email.SMTPPassword != "literal$secret#with'quote" {
+	if cfg.Database.DSN != "postgres://actual:owned@actual.invalid/actual?sslmode=disable" || !cfg.Auth.AdminMFADisabled || cfg.Email.SMTPPassword != "literal$secret#with'quote" {
 		t.Fatal("managed precedence or literal decoding failed")
 	}
 	doc, err := ReadRuntimeDocument(path)

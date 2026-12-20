@@ -62,7 +62,7 @@ func TestSecretRewrapOptionsBoundedAndApplyRequiresOperatorIntent(t *testing.T) 
 }
 
 func TestSecretRewrapRequiresExplicitEnvironmentWithoutEchoingValues(t *testing.T) {
-	t.Setenv("DATABASE_DSN", "")
+	clearMaintenanceConnectionEnvironment(t)
 	t.Setenv("CAMPUSOS_SECRET_ACTIVE_KEY_ID", "new")
 	t.Setenv("CAMPUSOS_SECRET_ENCRYPTION_KEYS", "new:private-material")
 	var stdout, stderr bytes.Buffer

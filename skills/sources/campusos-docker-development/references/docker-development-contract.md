@@ -1,6 +1,6 @@
 # CampusOS Docker Development Contract
 
-> 更新时间：2026-11-16
+> 最新更新时间：2026-12-20
 
 ## Configuration ownership
 
@@ -23,11 +23,14 @@ does not re-read an env file.
 | Start/apply runtime config, no build | `.\scripts\docker-dev.ps1 up` | `./scripts/docker-dev.sh up` |
 | Rebuild application images and start | `.\scripts\docker-dev.ps1 rebuild` | `./scripts/docker-dev.sh rebuild` |
 | Status/logs | `ps`, `logs <service>` | `ps`, `logs <service>` |
+| Explicit database migration | `migrate status/check/up` | `migrate status/check/up` |
 | LAN diagnosis | `lan-check` | `lan-check` |
 | Stop and keep data | `down` | `down` |
 
 Do not run `down` before `up`/`rebuild`; it adds downtime without helping Compose update containers. Never add `-v` to
 shutdown unless the user explicitly requests removal of development data and the exact volumes have been confirmed.
+
+PowerShell and Docker-only Bash run manual migrations in the existing project API image with the development UID, GID and Go caches. Bash retains the native maintenance path for a host with an available Go toolchain or current CLI. Both resolve the selected project's PostgreSQL, and schema reset uses the existing development/test and exact database confirmation contract.
 
 ## Hot reload and build inputs
 

@@ -6,63 +6,16 @@ set -euo pipefail
 
 ACTION="${1:-up}"
 
-if [[ "${CAMPUSOS_SKIP_DOTENV:-false}" != "true" && -f .env ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source .env
-  set +a
-fi
+database_script_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=database-env.sh
+source "$database_script_root/database-env.sh"
+campusos_database_environment psql true
 
-MIGRATIONS_DIR="${MIGRATIONS_DIR:-migrations}"
-DB_HOST="${DB_HOST:-localhost}"
-DB_PORT="${DB_PORT:-${POSTGRES_PORT:-5432}}"
-DB_USER="${DB_USER:-campusos}"
-DB_NAME="${DB_NAME:-campusos}"
-DB_PASSWORD="${DB_PASSWORD:-${POSTGRES_PASSWORD:-campusos_dev}}"
-POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-campusos-postgres}"
-PSQL_MODE="${PSQL_MODE:-auto}"
 LOCK_HELD=false
 LOCK_OWNER="${HOSTNAME:-host}:$$"
 
-docker_container_available() {
-  command -v docker >/dev/null 2>&1 || return 1
-  docker inspect --format '{{.State.Running}}' "$POSTGRES_CONTAINER" 2>/dev/null | grep -qx true
-}
-
-select_psql_mode() {
-  case "$PSQL_MODE" in
-    host)
-      command -v psql >/dev/null 2>&1 || {
-        echo "psql not found on host. Install postgresql-client or use PSQL_MODE=docker." >&2
-        exit 127
-      }
-      ;;
-    docker)
-      docker_container_available || {
-        echo "docker postgres container '$POSTGRES_CONTAINER' is not running." >&2
-        exit 127
-      }
-      ;;
-    auto | "")
-      if command -v psql >/dev/null 2>&1; then
-        PSQL_MODE=host
-      elif docker_container_available; then
-        PSQL_MODE=docker
-        echo "==> host psql not found; using docker exec $POSTGRES_CONTAINER psql" >&2
-      else
-        echo "psql is unavailable and PostgreSQL container '$POSTGRES_CONTAINER' is not running." >&2
-        exit 127
-      fi
-      ;;
-    *)
-      echo "invalid PSQL_MODE '$PSQL_MODE' (expected auto, host, or docker)." >&2
-      exit 2
-      ;;
-  esac
-}
-
 run_psql_host() {
-  PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 "$@"
+  psql -X --dbname "$CAMPUSOS_PG_CLIENT_DSN" -v ON_ERROR_STOP=1 "$@"
 }
 
 run_psql_docker() {
@@ -88,11 +41,11 @@ run_psql_docker() {
 
   if [[ -n "$file" ]]; then
     [[ -f "$file" ]] || { echo "SQL file not found: $file" >&2; exit 2; }
-    docker exec -i -e PGPASSWORD="$DB_PASSWORD" "$POSTGRES_CONTAINER" \
-      psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 "${args[@]}" <"$file"
+    docker exec -i -e PGPASSWORD "$POSTGRES_CONTAINER" \
+      psql -X --dbname "$CAMPUSOS_PG_CONTAINER_DSN" -v ON_ERROR_STOP=1 "${args[@]}" <"$file"
   else
-    docker exec -i -e PGPASSWORD="$DB_PASSWORD" "$POSTGRES_CONTAINER" \
-      psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 "${args[@]}"
+    docker exec -i -e PGPASSWORD "$POSTGRES_CONTAINER" \
+      psql -X --dbname "$CAMPUSOS_PG_CONTAINER_DSN" -v ON_ERROR_STOP=1 "${args[@]}"
   fi
 }
 
@@ -350,7 +303,6 @@ run_status() {
   run_psql -c "SELECT version, name, left(checksum,12) AS checksum, execution_ms, executor, applied_at FROM public.schema_migrations ORDER BY version;"
 }
 
-select_psql_mode
 
 case "$ACTION" in
   up) run_up ;;

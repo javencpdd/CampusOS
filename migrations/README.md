@@ -1,7 +1,7 @@
 # CampusOS 数据库迁移
 
-> 当前结构：v1.1 冻结基线与前向修订，加上 v1.2 授权审计、插件版本/配置、身份委托、独立管理身份域与帖子事实版本修订及v5发布身份/安装与Operation与独立元数据事件队列及公开知识来源/请求/索引执行（000001–000036）
-> 最新更新时间：2026-11-15（Asia/Shanghai）
+> 当前结构：v1.1 冻结基线与前向修订，加上 v1.2 授权审计、插件版本/配置、身份委托、独立管理身份域与帖子事实版本修订及v5发布身份/安装与Operation与独立元数据事件队列及公开知识来源/请求/索引执行（000001–000037）
+> 最新更新时间：2026-12-20（Asia/Shanghai）
 > 数据库：PostgreSQL 16+
 > 数据边界：clean baseline用于新库；已有实例保留业务数据并执行校验后的前向迁移。
 
@@ -72,6 +72,11 @@
 这不是兼容升级：任何记录了旧迁移名称或校验和的数据库执行 `up`/`status` 都会被 checksum 门禁拒绝。必须先确认目标为测试库，再执行 `reset`。不得将本规则用于生产库或包含需保留数据的库；这类环境必须先制定导出、转换和前向迁移方案。
 
 ## 3. Windows 与 Linux 使用
+
+API、迁移、数据库检查和恢复操作使用相同的连接解析。非空进程变量优先于工作目录的 `.env`，`CAMPUSOS_SKIP_DOTENV=true` 可显式跳过文件。可设置 `DATABASE_DSN`（PostgreSQL URI 或关键字连接串），或设置 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PASSWORD`。两组都设置时，显式字段必须一致。维护操作需要声明目标。
+
+`PSQL_MODE=docker` 时，`DB_HOST` 与 `DB_PORT` 指向执行机器可达的 PostgreSQL 地址，`POSTGRES_CONTAINER` 指向对应容器。工具核实连接和容器访问的是同一个数据库，再执行 SQL。迁移可使用当前 `CAMPUSOSCTL`。默认查找的 CLI 缺失或过旧时可使用 Go 临时构建。PowerShell 使用 UTF-8 向容器内 psql 传送 SQL。整站备份和恢复须准备当前 CLI。
+
 
 Linux、WSL2 或 Git Bash：
 

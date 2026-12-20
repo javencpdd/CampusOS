@@ -10,6 +10,24 @@ POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-campusos-postgres}"
 DB_USER="${DB_USER:-campusos}"
 DB_PASSWORD="${DB_PASSWORD:-campusos_dev}"
 drill_db="${CAMPUSOS_V1_DRILL_DB:-campusos_v1_database_baseline_drill}"
+if [[ ! "$drill_db" =~ ^campusos_[a-z0-9_]+$ || ${#drill_db} -gt 63 ]]; then
+  echo 'invalid CampusOS baseline fixture database name' >&2
+  exit 2
+fi
+if [[ -z "${DB_PORT:-}" ]]; then
+  DB_PORT="$(docker port "$POSTGRES_CONTAINER" 5432/tcp | awk -F: '/^(127\.0\.0\.1|0\.0\.0\.0):[0-9]+$/{print $NF;exit}')"
+fi
+if [[ -z "$DB_PORT" ]]; then
+  echo 'publish the selected fixture PostgreSQL port before running this drill' >&2
+  exit 2
+fi
+export POSTGRES_CONTAINER DB_USER DB_PASSWORD DB_PORT DB_HOST="${DB_HOST:-127.0.0.1}"
+export CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker DB_NAME=postgres
+unset DATABASE_DSN
+source scripts/database-env.sh
+campusos_database_environment psql true
+admin_dsn="$CAMPUSOS_PG_CONTAINER_DSN"
+drill_created=false
 baseline_migrations="$(mktemp -d)"
 drift_migrations=""
 cp migrations/00000[1-3]_v1_1_*.sql "$baseline_migrations/"
@@ -19,14 +37,16 @@ cleanup() {
   if [[ -n "$drift_migrations" && -d "$drift_migrations" ]]; then
     rm -rf -- "$drift_migrations"
   fi
-  docker exec -e PGPASSWORD="$DB_PASSWORD" "$POSTGRES_CONTAINER" \
-    psql -U "$DB_USER" -d postgres -q -c "DROP DATABASE IF EXISTS $drill_db WITH (FORCE);" >/dev/null 2>&1 || true
+  if [[ "$drill_created" == true ]]; then
+    docker exec -e PGPASSWORD "$POSTGRES_CONTAINER" \
+      psql -X --dbname "$admin_dsn" -q -c "DROP DATABASE $drill_db WITH (FORCE);" >/dev/null
+  fi
 }
 trap cleanup EXIT
 
 psql_scalar() {
-  docker exec -e PGPASSWORD="$DB_PASSWORD" "$POSTGRES_CONTAINER" \
-    psql -U "$DB_USER" -d "$drill_db" -qAtc "$1"
+  docker exec -e PGPASSWORD "$POSTGRES_CONTAINER" \
+    psql -X --dbname "$CAMPUSOS_PG_CONTAINER_DSN" -qAtc "$1"
 }
 
 require_equals() {
@@ -48,10 +68,12 @@ run_migrate() {
   ./scripts/migrate.sh "$@"
 }
 
-docker exec -e PGPASSWORD="$DB_PASSWORD" "$POSTGRES_CONTAINER" \
-  psql -U "$DB_USER" -d postgres -v ON_ERROR_STOP=1 \
-  -c "DROP DATABASE IF EXISTS $drill_db WITH (FORCE);" \
-  -c "CREATE DATABASE $drill_db;" >/dev/null
+docker exec -e PGPASSWORD "$POSTGRES_CONTAINER" \
+  psql -X --dbname "$admin_dsn" -v ON_ERROR_STOP=1 -c "CREATE DATABASE $drill_db;" >/dev/null
+drill_created=true
+export DB_NAME="$drill_db"
+unset DATABASE_DSN
+campusos_database_environment psql true
 
 run_migrate reset >/dev/null
 run_migrate check >/dev/null

@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"time"
 
 	"github.com/campusos/CampusOS/internal/operations/dbbackup"
@@ -48,19 +47,25 @@ func runDatabaseBackup(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "database_backup.offline_empty_database_required")
 			return 2
 		}
-		if e := config.Load().CurrentStorageLayout().ValidateRecoveryRoot(*root); e != nil {
+		deployment := config.Load()
+		dsn, targetError := deployment.Database.MaintenanceDSN()
+		if targetError != nil {
+			fmt.Fprintln(stderr, targetError)
+			return 1
+		}
+		if e := deployment.CurrentStorageLayout().ValidateRecoveryRoot(*root); e != nil {
 			fmt.Fprintln(stderr, e.Error())
 			return 1
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
-		pool, err := recovery.OpenPool(ctx, os.Getenv("DATABASE_DSN"))
+		pool, err := recovery.OpenPool(ctx, dsn)
 		if err != nil {
 			fmt.Fprintln(stderr, "database_backup.database_unavailable")
 			return 1
 		}
 		defer pool.Close()
-		result, e = recovery.ApplyDatabaseSnapshot(ctx, pool, os.Getenv("DATABASE_DSN"), *archive, recovery.ApplyOptions{DataRoot: *root, Database: *database, Migrations: *migrations})
+		result, e = recovery.ApplyDatabaseSnapshot(ctx, pool, dsn, *archive, recovery.ApplyOptions{DataRoot: *root, Database: *database, Migrations: *migrations})
 	default:
 		fmt.Fprintln(stderr, usage)
 		return 2

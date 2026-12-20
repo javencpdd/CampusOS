@@ -1,9 +1,13 @@
 # Docker 跨平台开发环境
 
-> 更新时间：2026-11-17（Asia/Shanghai）
+> 最新更新时间：2026-12-20（Asia/Shanghai）
 
 这套开发环境让 Windows 和 Linux 开发者只安装 Git、Docker 与 Compose v2，就能修改并运行 CampusOS。
 Go、Node.js、pnpm、PostgreSQL、Redis 和 NATS 都在 Linux 容器中，不依赖 Ubuntu 22.04 宿主。
+
+Docker 开发 API 固定使用 PostgreSQL；数据库连接失败会停止启动，保留数据卷后修复连接再启动。原生开发/测试的 `CAMPUSOS_DATABASE_PROFILE=memory` 不适用于这套 Docker 编排。
+
+开发 API 和维护入口使用 Compose 注入的部署环境，显式设置 `CAMPUSOS_SKIP_DOTENV=true`。Docker API 从该环境解析数据库，仓库中的根 `.env` 用于原生模式。已有容器运行 `docker-dev.* up` 重新应用配置。
 
 ## 与部署栈的区别
 
@@ -432,6 +436,24 @@ docker compose \
 ```
 
 完成后再次执行 `docker-dev.sh rebuild` 或 PowerShell 的 `docker-dev.ps1 rebuild`。
+
+## 手动迁移与校验
+
+日常 `up` 自动应用正向迁移。需要查看或单独执行迁移时，已构建开发 API 镜像的项目可在 PostgreSQL 运行期间执行以下命令。
+
+```powershell
+.\scripts\docker-dev.ps1 migrate status
+.\scripts\docker-dev.ps1 migrate check
+.\scripts\docker-dev.ps1 migrate up
+```
+
+```bash
+./scripts/docker-dev.sh migrate status
+./scripts/docker-dev.sh migrate check
+./scripts/docker-dev.sh migrate up
+```
+
+PowerShell 和仅安装 Docker 的 Bash 环境通过当前 Compose 项目的临时 API 容器运行迁移，并复用非 root 开发用户及 Go 缓存。Linux 原生应用与 Docker 基础设施混合运行时，Bash 仍可使用宿主维护 CLI 或 Go。两种路径均使用项目选中的数据库。`down` 回退一个已应用迁移，`reset` 仅适用于 development/test，并要求 `CAMPUSOS_RESET_CONFIRM` 等于当前库名。恢复边界见[备份与恢复](../operations/recovery.md)。
 
 ## 运行测试
 

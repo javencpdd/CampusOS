@@ -13,7 +13,6 @@ import (
 	"github.com/campusos/CampusOS/internal/plugin"
 	"github.com/campusos/CampusOS/internal/transport/httpapi"
 	"github.com/campusos/CampusOS/pkg/auth"
-	"github.com/campusos/CampusOS/pkg/eventbus"
 )
 
 func (s *Server) runApplication(infra *infrastructureBootstrap) error {
@@ -21,9 +20,7 @@ func (s *Server) runApplication(infra *infrastructureBootstrap) error {
 		return fmt.Errorf("integration modules are unavailable")
 	}
 
-	if infra.database == nil {
-		log.Printf("⚠️  PostgreSQL 基础设施不可用，回退到内存模式: %v", infra.databaseErr)
-	} else if !infra.restoredInstance {
+	if infra.database != nil && !infra.restoredInstance {
 		// Reviewed recovery must not recreate a removed bootstrap role or
 		// account after the operator has attested the exact restored facts.
 		if err := SeedAdmin(infra.database, adminSeedOptions{
@@ -121,7 +118,14 @@ func (s *Server) runApplication(infra *infrastructureBootstrap) error {
 	log.Printf("🚀 CampusOS API 监听 %s", s.cfg.Server.Addr())
 	log.Printf("📋 API 端点总数: %d", len(router.Routes()))
 	log.Printf("🔌 已加载 %d 个插件", len(s.manager.ListPlugins()))
-	return s.serveHTTP(router)
+	probe := &readinessProbe{
+		databaseRequired: s.cfg.Database.RuntimeProfile() == "postgresql",
+		modules:          infra.modules,
+	}
+	if infra.database != nil {
+		probe.ping = infra.database.Ping
+	}
+	return s.serveHTTP(router, probe)
 }
 
 func (s *Server) newJWTManager() *auth.JWTManager {
@@ -133,17 +137,6 @@ func (s *Server) newJWTManager() *auth.JWTManager {
 		RefreshTTL: refreshTTL,
 		Issuer:     s.cfg.JWT.Issuer,
 	})
-}
-
-func pluginConfig(manager *plugin.Manager, name string) map[string]interface{} {
-	if manager == nil {
-		return nil
-	}
-	config, ok := manager.GetPluginConfig(name)
-	if !ok {
-		return nil
-	}
-	return config
 }
 
 func (s *Server) pluginHTTPHandler() (*plugin.Handler, error) {
@@ -159,29 +152,6 @@ func (s *Server) pluginHTTPHandler() (*plugin.Handler, error) {
 		return nil, fmt.Errorf("plugin HTTP handler port has incompatible type %T", value)
 	}
 	return handler, nil
-}
-
-func (s *Server) registerDefaultSubscriptions(bus eventbus.EventBus) {
-	eventTypes := []string{
-		"user.created", "thread.created", "thread.updated", "thread.deleted",
-		"post.created", "category.created", "category.updated", "category.moved",
-		"category.archived", "category.restored",
-	}
-	for _, eventType := range eventTypes {
-		bus.Subscribe(eventType, func(ctx context.Context, event eventbus.Event) error {
-			log.Printf("📢 Event: %s | Subject: %s | Source: %s", event.Type, event.Subject, event.Source)
-			if s.manager != nil {
-				s.manager.DispatchEvent(ctx, &plugin.EventMessage{
-					Type:    event.Type,
-					Source:  event.Source,
-					Subject: event.Subject,
-					Data:    event.Data,
-				})
-			}
-			return nil
-		})
-	}
-	log.Printf("✅ 已注册 %d 个默认事件订阅（含插件分发）", len(eventTypes))
 }
 
 func (s *Server) pluginsV5Handler() *plugin.V5HTTPHandler {

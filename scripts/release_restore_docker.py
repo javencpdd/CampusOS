@@ -7,6 +7,26 @@ import shutil
 import urllib.parse
 
 
+def write_owned_restore_psql(path, *, docker_config, image, database, port, ownership):
+    """Forward the exact libpq arguments to a local client in a pinned image."""
+    expected = {"host": "127.0.0.1", "port": str(port), "dbname": database, "user": "campusos"}
+    docker = ["docker", "--host", "unix:///var/run/docker.sock", "--config", str(docker_config),
+              "run", "--rm", "-i", "--pull=never", "--network", "host", "--label", ownership,
+              "-e", "PGPASSWORD", "--entrypoint", "psql", image]
+    path.write_text(f'''#!/usr/bin/env python3
+import pathlib,shlex,subprocess,sys
+args = sys.argv[1:]
+settings = dict(item.split("=", 1) for item in shlex.split(args[args.index("--dbname") + 1]))
+if any(settings.get(key) != value for key, value in {expected!r}.items()):
+    raise SystemExit("owned restored database required")
+i = args.index("-f")
+with pathlib.Path(args[i + 1]).open("rb") as statement:
+    args[i + 1] = "-"
+    raise SystemExit(subprocess.run({docker!r} + args, stdin=statement).returncode)
+''')
+    path.chmod(0o700)
+
+
 class DockerRecovery:
     def __init__(self, root, work, native, pg, nonce, label, run, profile):
         self.root, self.work, self.native, self.pg = root, work, native, pg
@@ -37,10 +57,11 @@ class DockerRecovery:
         for folder in ('migrations', 'modules'):
             shutil.copytree(self.root / folder, context / folder)
         (context / 'scripts').mkdir()
-        for source in ('migrate.sh', 'backup.sh', 'restore.sh'):
+        for source in ('database-env.sh', 'migrate.sh', 'backup.sh', 'restore.sh'):
             shutil.copy2(self.root / 'scripts' / source, context / 'scripts' / source)
         shutil.copy2(self.root / 'deploy/docker/entrypoint.sh', context / 'entrypoint.sh')
         shutil.copy2(self.root / 'deploy/docker/restore-container.sh', context / 'scripts/docker-restore.sh')
+        shutil.copy2(self.root / 'deploy/docker/bounded-log.sh', context / 'scripts/bounded-log.sh')
         (context / 'Dockerfile').write_text(
             'FROM ' + self.base_tag + '\nUSER root\n'
             'RUN rm -rf /app/bin /app/migrations /app/modules /app/scripts /app/seed-data /app/.env\n'

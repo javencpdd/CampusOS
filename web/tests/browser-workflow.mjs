@@ -153,7 +153,17 @@ try {
 
   const adminContext = await browser.newContext()
   const adminPage = await adminContext.newPage()
-  await login(adminPage, adminURL, '请输入管理员用户名或邮箱', '请输入密码', '/admin/identity/login')
+  const [dashboardThreads] = await Promise.all([
+    adminPage.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/admin/threads',
+    ),
+    login(adminPage, adminURL, '请输入管理员用户名或邮箱', '请输入密码', '/admin/identity/login'),
+  ])
+  if (!dashboardThreads.ok()) {
+    const problem = await dashboardThreads.json()
+    throw new Error(`Admin dashboard thread list returned ${dashboardThreads.status()}: ${problem?.error?.message}`)
+  }
   await adminPage.getByText('用户总数', { exact: true }).waitFor()
   await adminPage.goto(`${adminURL}/plugins`, { waitUntil: 'domcontentloaded' })
   await adminPage.getByRole('heading', { name: '插件管理', exact: true }).waitFor()
@@ -175,9 +185,24 @@ try {
   await adminPage.goto(`${adminURL}/admin-admission`, { waitUntil: 'domcontentloaded' })
   await adminPage.getByRole('heading', { name: '管理员准入' }).waitFor()
   await adminPage.getByText('管理平面账号', { exact: true }).waitFor()
-  await adminPage.goto(`${adminURL}/mfa-policy`, { waitUntil: 'domcontentloaded' })
-  await adminPage.getByRole('heading', { name: '管理员 MFA 策略' }).waitFor()
-  await adminPage.getByText('覆盖率', { exact: true }).waitFor()
+  const [adminProfileResponse] = await Promise.all([
+    adminPage.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/admin/identity/me',
+    ),
+    adminPage.goto(`${adminURL}/mfa-policy`, { waitUntil: 'domcontentloaded' }),
+  ])
+  if (!adminProfileResponse.ok()) {
+    throw new Error(`Admin MFA profile returned ${adminProfileResponse.status()}`)
+  }
+  const { data: adminProfile } = await adminProfileResponse.json()
+  if (typeof adminProfile?.mfa_required !== 'boolean') throw new Error('Admin profile is missing deployment MFA state')
+  await adminPage.getByRole('heading', { name: '管理员 MFA 安全配置', exact: true }).waitFor()
+  await adminPage.getByText(`AUTH_ADMIN_MFA_REQUIRED=${adminProfile.mfa_required}`, { exact: true }).waitFor()
+  await adminPage.getByRole('button', { name: '刷新生效状态', exact: true }).waitFor()
+  if (adminProfile.mfa_required) {
+    await adminPage.getByRole('heading', { name: '认证器使用引导', exact: true }).waitFor()
+  }
   await adminContext.close()
 
   const docsContext = await browser.newContext()

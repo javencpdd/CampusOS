@@ -22,6 +22,8 @@ import time
 import urllib.error
 import urllib.request
 
+from release_restore_docker import write_owned_restore_psql
+
 REPO=Path(__file__).resolve().parent.parent
 PROFILE=REPO/'docs/项目计划书v1/项目计划v1.2/evidence/v12-08b-capacity-profile-linux.json'
 PRIOR=REPO/'docs/项目计划书v1/项目计划v1.2/evidence/v12-08b-backup-offline-linux.json'
@@ -70,7 +72,10 @@ def main(work,reuse_build=None):
     password,key,login_password,jwt_key,mfa_key=[secrets.token_hex(32) for _ in range(5)]
     machine='cint1_0123456789abcdef.'+base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip('=')
     env={k:os.environ[k] for k in ('HOME','PATH') if k in os.environ}
-    env.update(GOCACHE=str(REPO/'.cache/v12-g0/go-cache'),GOFLAGS='-buildvcs=false',CAMPUSOS_SKIP_DOTENV='true',DOCKER_HOST='unix:///var/run/docker.sock')
+    docker_config=work/'docker-config';docker_config.mkdir(mode=0o700)
+    ownership='campusos.full-restore.owner='+suffix
+    env.update(GOCACHE=os.environ.get('GOCACHE',str(REPO/'.cache/go-build')),GOFLAGS='-buildvcs=false',
+               CAMPUSOS_SKIP_DOTENV='true',DOCKER_HOST='unix:///var/run/docker.sock',DOCKER_CONFIG=str(docker_config))
     records=[];cleanup=[];processes=[];private_inputs=[]
 
     def run(name,args,*,extra=None,cwd=REPO,stdin=None,required=True,timeout=600):
@@ -85,7 +90,7 @@ def main(work,reuse_build=None):
         return run(name,['docker','exec','-i',pg,'psql','-U','campusos','-d',db,'-XAtv','ON_ERROR_STOP=1'],stdin=statement.encode())
 
     def migrate(name,db,action):
-        return run(name,['bash','scripts/migrate.sh',action],extra={'PSQL_MODE':'docker','POSTGRES_CONTAINER':pg,'DB_NAME':db,'DB_USER':'campusos','DB_PASSWORD':password})
+        return run(name,['bash','scripts/migrate.sh',action],extra={'DB_HOST': '127.0.0.1', 'DB_PORT': str(pg_port), 'PSQL_MODE':'docker','POSTGRES_CONTAINER':pg,'DB_NAME':db,'DB_USER':'campusos','DB_PASSWORD':password})
 
     def dsn(db,host='127.0.0.1',port=None):return f'postgres://campusos:{password}@{host}:{port or pg_port}/{db}?sslmode=disable'
 
@@ -194,7 +199,8 @@ def main(work,reuse_build=None):
 
     try:
         build_source=source_map();(work/'build-source-freeze.json').write_text(json.dumps(build_source,ensure_ascii=False,indent=2)+'\n')
-        shutil.copytree(REPO/'migrations',source/'migrations')
+        for folder in ('migrations','modules'):
+            shutil.copytree(REPO/folder,source/folder)
         (source/'.env').write_text('CAMPUSOS_SECRET_ENCRYPTION_KEYS=owned:'+key+'\nJWT_SECRET='+jwt_key+'\n');(source/'.env').chmod(0o600);private_inputs.append(source/'.env')
         if reuse_build:
             prior=json.loads((reuse_build/'build-source-freeze.json').read_text())
@@ -217,12 +223,19 @@ def main(work,reuse_build=None):
         # publication on internal-only networks. All published ports remain
         # explicitly loopback-only; no shared network/container is touched.
         run('network-create',['docker','network','create',network]);cleanup.append(['docker','network','rm',network])
-        run('pg-create',['docker','run','--rm','--pull=never','-d','--name',pg,'--network',network,'--tmpfs','/var/lib/postgresql/data:rw,size=1g','-e','POSTGRES_USER=campusos','-e','POSTGRES_DB='+SEED,'-e','POSTGRES_PASSWORD','-p','127.0.0.1::5432','postgres:16-alpine'],extra={'POSTGRES_PASSWORD':password});cleanup.insert(0,['docker','stop',pg])
+        pg_image=run('pg-image',['docker','image','inspect','postgres:16-alpine','--format','{{.Id}}']).strip()
+        run('pg-create',['docker','run','--rm','--pull=never','-d','--name',pg,'--label',ownership,
+                         '--network',network,'--tmpfs','/var/lib/postgresql/data:rw,size=1g',
+                         '-e','POSTGRES_USER=campusos','-e','POSTGRES_DB='+SEED,'-e','POSTGRES_PASSWORD',
+                         '-p','127.0.0.1::5432',pg_image],extra={'POSTGRES_PASSWORD':password})
+        cleanup.insert(0,['docker','stop',pg])
         for _ in range(120):
             if subprocess.run(['docker','exec',pg,'pg_isready','-h','127.0.0.1','-U','campusos'],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
             time.sleep(.25)
         else:raise AssertionError('owned PG readiness')
-        pg_port=int(run('pg-port',['docker','port',pg,'5432/tcp']).strip().rsplit(':',1)[1])
+        binding=run('pg-port',['docker','port',pg,'5432/tcp']).strip()
+        assert binding.split(':')[:1]==['127.0.0.1'] and binding.rsplit(':',1)[1].isdecimal()
+        pg_port=int(binding.rsplit(':',1)[1])
         migrate('migration-up',SEED,'up');migrate('migration-check',SEED,'check')
         seed_env={'CAMPUSOS_V12_BACKUP_DSN':dsn(SEED),'CAMPUSOS_V12_BACKUP_ROOT':str(source),'CAMPUSOS_V12_BACKUP_PHASE':'seed','CAMPUSOS_V12_BACKUP_KEY':key}
         raw=run('offline-seed',[str(native/'plugin.test'),'-test.v','-test.run=^TestV12BackupRestoreOffline$'],extra=seed_env,cwd=REPO/'internal/plugin');assert '--- PASS: TestV12BackupRestoreOffline ' in raw and '--- SKIP' not in raw
@@ -248,7 +261,8 @@ def main(work,reuse_build=None):
         sql('schema-reference-restore',reference_db,schema_before)
         schema_reference=run('schema-reference',['docker','exec',pg,'pg_dump','-U','campusos','-d',reference_db,'--schema-only','--no-owner','--no-privileges'])
         # All application writers stopped before the consistent SQL/files set.
-        archive=Path(run('backup',['bash',str(REPO/'scripts/backup.sh'),str(work/'archives')],cwd=source,extra={'POSTGRES_CONTAINER':pg,'DB_NAME':SEED,'DB_USER':'campusos','DB_PASSWORD':password}).strip())
+        archive=Path(run('backup',['bash',str(REPO/'scripts/backup.sh'),str(work/'archives')],cwd=source,extra={'POSTGRES_CONTAINER':pg,'PSQL_MODE':'docker','DB_NAME':SEED,
+                    'DB_USER':'campusos','DB_PASSWORD':password,'DB_HOST':'127.0.0.1','DB_PORT':str(pg_port)}).strip())
         assert archive.stat().st_mode&0o777==0o600
         run('verify',['bash','scripts/restore.sh','verify',str(archive)])
         run('extract',['bash','scripts/restore.sh','extract',str(archive),str(work/'extracted')])
@@ -259,16 +273,15 @@ def main(work,reuse_build=None):
             if f.is_file() and f.name!='files.tar.gz':assert key.encode() not in f.read_bytes() and jwt_key.encode() not in f.read_bytes()
         sql('post-backup-revoke',SEED,"UPDATE users SET auth_version=auth_version+1; UPDATE integration_credentials SET status='revoked';")
         sql('target-create','postgres','CREATE DATABASE '+TARGET+';');migrate('target-migration',TARGET,'up')
-        # Native psql transport adapter forwards to the same owned actual PG;
-        # the application/maintenance code remains the normal production ELF.
-        tools=work/'tools';tools.mkdir();wrapper=tools/'psql'
-        wrapper.write_text('#!/usr/bin/env bash\nset -euo pipefail\nfile=""; args=(); while (( $# )); do if [[ "$1" == -f ]]; then file="$2"; shift 2; else args+=("$1"); shift; fi; done\nexec docker exec -i -e PGPASSWORD "$CAMPUSOS_OWNED_PG" psql -U "$PGUSER" -d "$PGDATABASE" "${args[@]}" <"$file"\n');wrapper.chmod(0o700)
-        cli_env={'DATABASE_DSN':dsn(TARGET),'PATH':str(tools)+':'+env['PATH'],'CAMPUSOS_OWNED_PG':pg,'DB_NAME':TARGET,'DB_USER':'campusos','DB_PASSWORD':password,'DB_HOST':'127.0.0.1','DB_PORT':str(pg_port),'CAMPUSOS_RECOVERY_DATA_ROOT':str(restored/'data'),'MIGRATIONS_DIR':str(REPO/'migrations')}
+        tools=work/'tools';tools.mkdir()
+        write_owned_restore_psql(tools/'psql',docker_config=docker_config,image=pg_image,
+                                 database=TARGET,port=pg_port,ownership=ownership)
+        cli_env={'DATABASE_DSN':dsn(TARGET),'PATH':str(tools)+':'+env['PATH'],'DB_NAME':TARGET,'DB_USER':'campusos','DB_PASSWORD':password,'DB_HOST':'127.0.0.1','DB_PORT':str(pg_port),'CAMPUSOS_RECOVERY_DATA_ROOT':str(restored/'data'),'MIGRATIONS_DIR':str(REPO/'migrations')}
         frozen=source_map();(work/'source-freeze.json').write_text(json.dumps(frozen,ensure_ascii=False,indent=2)+'\n')
         assert frozen==build_source,'inputs changed after binary/frontend build began; use a fresh target'
         production={str(f.relative_to(REPO)):sha(f) for root in [native,REPO/'web/dist',REPO/'admin/dist'] for f in root.rglob('*') if f.is_file()}
         started=time.monotonic()
-        apply=json.loads(run('native-apply',['bash',str(REPO/'scripts/restore.sh'),'apply',str(archive),'--confirm'],extra=cli_env))
+        apply=json.loads(run('native-apply',['bash',str(REPO/'scripts/restore.sh'),'apply',str(archive),'--confirm'],extra=cli_env,cwd=restored))
 
         def restored_facts(name,data_root):
             raw=run(name,[str(native/'plugin.test'),'-test.v','-test.run=^TestV12RecoveryRestoredSecretsPackagesAndObjects$'],cwd=REPO/'internal/plugin',extra={'CAMPUSOS_V12_BACKUP_DSN':dsn(TARGET),'CAMPUSOS_RECOVERY_DATA_ROOT':str(data_root),'CAMPUSOS_V12_BACKUP_KEY':key})
@@ -281,10 +294,10 @@ def main(work,reuse_build=None):
         sql('native-authority-review-change',TARGET,'DELETE FROM user_roles WHERE user_id=1000000000000000001 AND role_id=1;')
         blocked=start_native('quarantined-api',TARGET,restored,native_port);assert blocked.wait(timeout=15)!=0
         assert 'recovery.quarantined' in (work/'quarantined-api.log').read_text()
-        snapshot=json.loads(run('native-inventory',[str(native/'campusosctl'),'recovery','status'],extra=cli_env))
-        stale=run('stale-review',[str(native/'campusosctl'),'recovery','review','--data-root',str(restored/'data'),'--epoch',apply['epoch'],'--inventory-sha256','0'*64,'--operator','owned08b','--reason','test stale inventory','--confirm-offline'],extra=cli_env,required=False)
+        snapshot=json.loads(run('native-inventory',[str(native/'campusosctl'),'recovery','status'],extra=cli_env,cwd=restored))
+        stale=run('stale-review',[str(native/'campusosctl'),'recovery','review','--data-root',str(restored/'data'),'--epoch',apply['epoch'],'--inventory-sha256','0'*64,'--operator','owned08b','--reason','test stale inventory','--confirm-offline'],extra=cli_env,cwd=restored,required=False)
         assert records[-1]['exit_code']!=0
-        run('native-review',[str(native/'campusosctl'),'recovery','review','--data-root',str(restored/'data'),'--epoch',apply['epoch'],'--inventory-sha256',snapshot['inventory_sha256'],'--operator','owned08b','--reason','reviewed exact owned authorization inventory; no plugin or egress reapproval','--confirm-offline'],extra=cli_env)
+        run('native-review',[str(native/'campusosctl'),'recovery','review','--data-root',str(restored/'data'),'--epoch',apply['epoch'],'--inventory-sha256',snapshot['inventory_sha256'],'--operator','owned08b','--reason','reviewed exact owned authorization inventory; no plugin or egress reapproval','--confirm-offline'],extra=cli_env,cwd=restored)
         restored_p=start_native('restored-native-api',TARGET,restored,native_port);wait_health(base,restored_p)
         native_recovery_seconds=time.monotonic()-started;assert native_recovery_seconds<=profile['max_restore_to_reviewed_health_seconds']
         (browser_dir/'resume.json').write_text('{}')
@@ -306,7 +319,8 @@ def main(work,reuse_build=None):
         for name in ['campusos-server','campusosctl']:shutil.copy2(native/name,image_root/name)
         shutil.copytree(REPO/'deploy/docker',image_root/'deployment',ignore=shutil.ignore_patterns('.env*'))
         (image_root/'scripts').mkdir()
-        for name in ['restore.sh','backup.sh','migrate.sh']:shutil.copy2(REPO/'scripts'/name,image_root/'scripts'/name)
+        for name in ['restore.sh','backup.sh','migrate.sh','database-env.sh']:shutil.copy2(REPO/'scripts'/name,image_root/'scripts'/name)
+        shutil.copy2(REPO/'deploy/docker/bounded-log.sh',image_root/'scripts/bounded-log.sh')
         runtime_id=run('runtime-base',['docker','image','inspect','campusos-api:0.13.0','--format','{{.Id}}']).strip()
         (image_root/'Dockerfile').write_text(f'FROM campusos-api:0.13.0\nUSER root\nRUN rm -rf /app/migrations /app/seed-data\nCOPY migrations /app/migrations\nCOPY campusos-server campusosctl /app/bin/\nCOPY scripts /app/scripts\nCOPY deployment/entrypoint.sh /app/entrypoint.sh\nCOPY deployment/restore-container.sh /app/scripts/docker-restore.sh\nRUN chmod 0755 /app/bin/* /app/scripts/*.sh /app/entrypoint.sh\nUSER {os.getuid()}:{os.getgid()}\n')
         run('docker-image-build',['docker','build','--pull=false','--network=none','-t',image,str(image_root)]);cleanup.insert(0,['docker','image','rm',image])
@@ -315,7 +329,7 @@ def main(work,reuse_build=None):
         docker_root=work/'docker-root';docker_root.mkdir(mode=0o700)
         # Restore the same old archive a second time on the same target DB;
         # this must generate a different random instance authentication epoch.
-        docker_env=api_env(TARGET,Path('/app'),8080,pg,True)|{'DB_NAME':TARGET,'DB_HOST':pg,'DB_USER':'campusos','DB_PASSWORD':password}
+        docker_env=api_env(TARGET,Path('/app'),8080,pg,True)|{'DB_NAME':TARGET,'DB_HOST':pg,'DB_PORT':'5432','DB_USER':'campusos','DB_PASSWORD':password}
         docker_flags=['--rm','--pull=never','--network',network,'--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=64m','--mount',f'type=bind,src={docker_root},dst=/app/data','--mount',f'type=bind,src={work/"archives"},dst=/backups,readonly']
         for name in docker_env:docker_flags+=['-e',name]
         started=time.monotonic()

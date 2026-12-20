@@ -127,7 +127,7 @@ Run repository validation when README claims commands or implemented capabilitie
 
 ```bash
     # Linux/macOS/WSL2
-    GOCACHE=/tmp/campusos-go-cache go test ./... -count=1
+    GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./... -count=1
 
     # Windows PowerShell
     $env:GOCACHE = (Join-Path (Get-Location) '.cache\go-build')

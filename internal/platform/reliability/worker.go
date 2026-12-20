@@ -210,7 +210,13 @@ func (w *Worker) Start(parent context.Context) {
 	w.mu.Unlock()
 
 	go func() {
-		defer close(done)
+		defer func() {
+			w.mu.Lock()
+			defer w.mu.Unlock()
+			close(done)
+			w.cancel = nil
+			w.done = nil
+		}()
 		ticker := time.NewTicker(w.cfg.PollInterval)
 		defer ticker.Stop()
 		for {
@@ -230,8 +236,6 @@ func (w *Worker) Stop(ctx context.Context) error {
 	w.mu.Lock()
 	cancel := w.cancel
 	done := w.done
-	w.cancel = nil
-	w.done = nil
 	w.mu.Unlock()
 	if cancel == nil {
 		return nil

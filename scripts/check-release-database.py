@@ -50,7 +50,8 @@ def main(work):
     # No operator DB/DSN/Compose/Docker-context variables or dotenv are inherited.
     env = {k: os.environ[k] for k in ('PATH', 'HOME') if k in os.environ}
     env.update(CAMPUSOS_SKIP_DOTENV='true', CAMPUSOS_ENV='test',
-               DOCKER_HOST='unix:///var/run/docker.sock', DOCKER_CONFIG=str(work / 'docker-config'))
+               DOCKER_HOST='unix:///var/run/docker.sock', DOCKER_CONFIG=str(work / 'docker-config'),
+               GOCACHE=os.environ.get('GOCACHE', str(ROOT / '.cache/go-build')))
     nonce = secrets.token_hex(12)
     name = 'campusos-release-db-' + nonce
     password = secrets.token_hex(24)
@@ -164,15 +165,15 @@ SELECT jsonb_build_object('tables',(SELECT jsonb_object_agg(name,digest) FROM re
             run('migration-' + action, ['bash', 'scripts/migrate.sh', action], pg)
         registry = json.loads(sql('applied-migrations', "SELECT jsonb_agg(jsonb_build_object('version',version,'name',name,'checksum',checksum) ORDER BY version) FROM schema_migrations;"))
         files = sorted((ROOT / 'migrations').glob('*.up.sql'))
-        if len(files) != 35 or len(registry) != len(files):
-            raise RuntimeError('current release requires the reviewed 35-migration chain')
+        if not files or len(registry) != len(files):
+            raise RuntimeError('the applied migration registry does not cover the full current migration chain')
         for applied, path in zip(registry, files):
             if applied != {'version': path.name[:6], 'name': path.name[:-7], 'checksum': sha(path)}:
                 raise RuntimeError('applied migration registry does not match exact current SQL')
         counts = sql('schema-counts', "SELECT count(*) FROM pg_tables WHERE schemaname='public';SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace;").splitlines()
         if counts != ['132', '143']:
             raise RuntimeError('current release table/FK counts require review')
-        checks.append('all35 current migration names and full checksums match actual PG registry;132tables/143FK')
+        checks.append(f'all {len(files)} current migration names and full checksums match actual PG registry; 132 tables/143 FK')
         run('database-entry', ['bash', 'scripts/database-check.sh', 'all'], pg)
         checks.append('actual database audit, current Schema contract and index/constraint hygiene pass')
         before_schema, before_facts = schema('schema-before'), facts('data-before')
@@ -247,7 +248,7 @@ SELECT jsonb_build_object('tables',(SELECT jsonb_object_agg(name,digest) FROM re
     report = {'schema': 'campusos.release-database/v1', 'status': 'passed',
               'implementation': 'passed', 'automation': 'passed', 'target_environment': 'local_Linux_actual_owned_PG16',
               'scope': scope, 'version': version, 'checks': checks, 'check_count': len(checks),
-              'migration_version': 35, 'public_tables': 132, 'foreign_keys': 143,
+              'migration_version': int(files[-1].name[:6]), 'public_tables': 132, 'foreign_keys': 143,
               'schema_sha256': hashlib.sha256(before_schema.encode()).hexdigest(),
               'data_and_sequences_sha256': hashlib.sha256(json.dumps(before_facts, sort_keys=True).encode()).hexdigest(),
               'source_sha256': frozen, 'commands': commands, 'cleanup': cleanup,

@@ -23,6 +23,7 @@ services:
     pids_limit: 256
     restart: unless-stopped
     environment:
+      CAMPUSOS_SKIP_DOTENV: "true"
       CAMPUSOS_LOG_MAX_BYTES: ${CAMPUSOS_LOG_MAX_BYTES:-10485760}
       CAMPUSOS_LOG_KEEP: ${CAMPUSOS_LOG_KEEP:-3}
       CAMPUSOS_ENV: ${CAMPUSOS_ENV:-development}
@@ -31,7 +32,7 @@ services:
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8080
       CAMPUSOS_DATABASE_BACKUP_DIR: /app/backups/database
-      DATABASE_DSN: postgres://${POSTGRES_USER:-campusos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-campusos}?sslmode=disable
+      CAMPUSOS_DATABASE_PROFILE: postgresql
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${POSTGRES_USER:-campusos}

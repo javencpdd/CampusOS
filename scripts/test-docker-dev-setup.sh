@@ -29,6 +29,8 @@ if [[ "${1:-}" == "compose" ]]; then
   if [[ "$*" == *" ps --services --status running api web admin docs plugin-ui"* ]] \
     && [[ "${MOCK_DOCKER_APPS_RUNNING:-false}" == "true" ]]; then
     printf 'api\nweb\nadmin\ndocs\nplugin-ui\n'
+  elif [[ "$*" == *" ps -q postgres"* ]] && [[ "${MOCK_DOCKER_POSTGRES_RUNNING:-false}" == "true" ]]; then
+    printf 'owned-postgres\n'
   fi
   exit 0
 fi
@@ -161,6 +163,31 @@ MOCK_DOCKER_LOG="$TEMP_DIR/docker.log" PATH="$TEMP_DIR/bin:$PATH" \
   CAMPUSOS_DOCKER_DEV_ENV="$VALID_ENV" \
   "$ROOT_DIR/scripts/docker-dev.sh" infra-up >"$TEMP_DIR/infra-up.out"
 grep -q 'up -d --wait --wait-timeout 600 postgres redis nats' "$TEMP_DIR/docker.log"
+
+# Exercise Docker-only migration dispatch without relying on the host's Go
+# installation or a CLI left in the checkout.
+mkdir -p "$TEMP_DIR/migration-repo/scripts" "$TEMP_DIR/migration-repo/deploy/docker" "$TEMP_DIR/docker-only-bin"
+cp "$ROOT_DIR/scripts/docker-dev.sh" "$TEMP_DIR/migration-repo/scripts/"
+cp "$ROOT_DIR/deploy/docker/.env.dev.example" "$TEMP_DIR/migration-repo/deploy/docker/"
+for program in bash dirname awk sed uname id tr grep; do
+  ln -s "$(command -v "$program")" "$TEMP_DIR/docker-only-bin/$program"
+done
+ln -s "$TEMP_DIR/bin/docker" "$TEMP_DIR/docker-only-bin/docker"
+MOCK_DOCKER_LOG="$TEMP_DIR/migrate-docker.log" MOCK_DOCKER_POSTGRES_RUNNING=true \
+  PATH="$TEMP_DIR/docker-only-bin" CAMPUSOSCTL= CAMPUSOS_RESET_CONFIRM= CAMPUSOS_DOCKER_DEV_ENV="$VALID_ENV" \
+  "$TEMP_DIR/migration-repo/scripts/docker-dev.sh" migrate check >"$TEMP_DIR/migrate.out"
+grep -Fq 'run --rm --no-deps --pull never -T --entrypoint bash -e PSQL_MODE=host -e CAMPUSOS_RESET_CONFIRM= api' "$TEMP_DIR/migrate-docker.log"
+grep -Fq 'campusos-migrate check' "$TEMP_DIR/migrate-docker.log"
+
+# PowerShell is optional on a Linux development host; use the actual shell
+# when available to verify the public Windows-compatible command contract.
+if command -v pwsh >/dev/null 2>&1; then
+  MOCK_DOCKER_LOG="$TEMP_DIR/migrate-powershell.log" MOCK_DOCKER_POSTGRES_RUNNING=true \
+    PATH="$TEMP_DIR/bin:$PATH" CAMPUSOS_RESET_CONFIRM= CAMPUSOS_DOCKER_DEV_ENV="$VALID_ENV" \
+    pwsh -NoProfile -File "$ROOT_DIR/scripts/docker-dev.ps1" migrate check >"$TEMP_DIR/migrate-powershell.out"
+  grep -Fq 'run --rm --no-deps --pull never -T --entrypoint bash -e PSQL_MODE=host -e CAMPUSOS_RESET_CONFIRM= api' "$TEMP_DIR/migrate-powershell.log"
+  grep -Fq 'campusos-migrate check' "$TEMP_DIR/migrate-powershell.log"
+fi
 
 mkdir -p "$TEMP_DIR/native/scripts" "$TEMP_DIR/run"
 cat >"$TEMP_DIR/native/scripts/start-dev.sh" <<'EOF'

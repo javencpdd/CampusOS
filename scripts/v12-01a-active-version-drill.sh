@@ -69,7 +69,7 @@ psql_scalar() {
 run_migrate() {
   local migration_dir="$1"
   shift
-  CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+  CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
     DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$database" \
     MIGRATIONS_DIR="$migration_dir" bash scripts/migrate.sh "$@"
 }
@@ -107,7 +107,7 @@ run_migrate migrations check >>"$work_dir/migrations.log"
 require_equals "current migration count" "$(psql_scalar 'SELECT count(*) FROM schema_migrations;')" "6"
 require_equals "active version index" "$(psql_scalar "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname='uk_plugin_versions_active';")" "1"
 
-CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
   DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$database" \
   CAMPUSOS_V1_DRILL_DB=campusos_v1_history_active_isolated \
   make database-check >"$work_dir/database-check.log" 2>&1

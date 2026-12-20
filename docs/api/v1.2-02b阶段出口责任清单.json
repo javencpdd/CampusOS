@@ -1,6 +1,6 @@
 {
   "stage": "V12-02b",
-  "updated_at": "2026-10-16 13:23 Asia/Shanghai",
+  "updated_at": "2026-11-17 Asia/Shanghai",
   "status": "completed: current implementation, automation and Linux target verified",
   "scope": "原V12-02b资源事实、业务读取/作者/治理、当前Admin元数据、固定类型有界预览及Web/Admin消费；不扩展到所有管理配置功能重写",
   "groups": {
@@ -1301,6 +1301,11 @@
   "compatibility_review": {
     "active_feature_http_sources": [
       "internal/modules/features/richtext/handler.go",
+      "internal/modules/features/richtext/handler_articles.go",
+      "internal/modules/features/richtext/handler_assets.go",
+      "internal/modules/features/richtext/handler_attachments.go",
+      "internal/modules/features/richtext/handler_errors.go",
+      "internal/modules/features/richtext/handler_invocations.go",
       "internal/modules/features/mutualaid/handler.go",
       "internal/modules/features/secondhand/handler.go",
       "internal/modules/features/personaldocuments/handler.go",

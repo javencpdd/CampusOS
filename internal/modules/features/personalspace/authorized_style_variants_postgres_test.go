@@ -39,11 +39,11 @@ func TestSpaceStyleVariantsPostgreSQLActualCommandsLocksAndRequiredRollback(t *t
 				t.Run(fmt.Sprint(existing)+"/"+variant+"/"+failure, func(t *testing.T) {
 					index++
 					owner := fmt.Sprint(2440201 + index*10)
-					s, repo, pool, proof, claims := spaceOwnerPG(t, owner, existing)
+					root := t.TempDir()
+					s, repo, pool, proof, claims := spaceOwnerPG(t, owner, existing, root)
 					if existing {
 						seedOwnerStylePGSnapshot(t, repo, owner)
 					}
-					root := t.TempDir()
 					t.Setenv("RESOURCE_DIR", root)
 					writeStyleVariantSource(t, root, styleVariantFiles())
 					before := spaceStylePGState(t, pool, owner, claims.SessionID)
@@ -121,9 +121,9 @@ func TestSpaceStyleVariantsPostgreSQLActualInputSourceAndExtraFactsChangesClose(
 	for index, mode := range []string{"zip_session", "zip_space_aba", "source_body", "source_root", "source_after_write", "source_preview", "extra_profile", "extra_snapshot", "extra_session", "guard"} {
 		t.Run(mode, func(t *testing.T) {
 			owner := fmt.Sprint(2450201 + index*10)
-			s, repo, pool, proof, claims := spaceOwnerPG(t, owner, true)
-			seedOwnerStylePGSnapshot(t, repo, owner)
 			root := t.TempDir()
+			s, repo, pool, proof, claims := spaceOwnerPG(t, owner, true, root)
+			seedOwnerStylePGSnapshot(t, repo, owner)
 			t.Setenv("RESOURCE_DIR", root)
 			dir := writeStyleVariantSource(t, root, styleVariantFiles())
 			before := spaceStylePGState(t, pool, owner, claims.SessionID)
@@ -147,7 +147,7 @@ func TestSpaceStyleVariantsPostgreSQLActualInputSourceAndExtraFactsChangesClose(
 				case "source_body", "source_after_write":
 					err = os.WriteFile(filepath.Join(dir, "templates/page.html"), []byte(`<section>Changed source</section>`), 0644)
 				case "source_root":
-					t.Setenv("RESOURCE_DIR", t.TempDir())
+					replaceStyleSourceRoot(t, root)
 				case "source_preview":
 					err = os.WriteFile(filepath.Join(dir, "preview-mobile.png"), []byte("changed preview"), 0644)
 				case "extra_profile":

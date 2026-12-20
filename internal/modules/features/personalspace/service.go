@@ -55,16 +55,21 @@ type Service struct {
 	avatarStorage  corestorage.Port
 	avatarAccount  corestorage.InlineImageAccounting
 	adminExecution identityport.AdminExecutionAuthorityReader
+	resources      stylepack.SourceRepository
 }
 
 func NewService(repo Repository, users UserLookup, contentRepos ...ContentRepository) *Service {
+	return NewServiceWithResourceDir(repo, users, stylepack.ResourceDir(), contentRepos...)
+}
+
+func NewServiceWithResourceDir(repo Repository, users UserLookup, resourceDir string, contentRepos ...ContentRepository) *Service {
 	var contentRepo ContentRepository
 	if len(contentRepos) > 0 {
 		contentRepo = contentRepos[0]
 	} else if repo, ok := repo.(ContentRepository); ok {
 		contentRepo = repo
 	}
-	return &Service{repo: repo, contentRepo: contentRepo, users: users}
+	return &Service{repo: repo, contentRepo: contentRepo, users: users, resources: stylepack.NewSourceRepository(resourceDir)}
 }
 
 func (s *Service) SetThreadRepository(repo ThreadRepository) {
@@ -353,7 +358,7 @@ func (s *Service) ListSourceStylePacks(ctx context.Context, userID string) (*sty
 	if _, err := s.users.GetByID(ctx, userID); err != nil {
 		return nil, fmt.Errorf("get owner: %w", err)
 	}
-	return listPersonalSourceStylePacks()
+	return s.listPersonalSourceStylePacks()
 }
 
 // SourceStylePackAsset serves only assets declared by a strict, built-in
@@ -363,7 +368,7 @@ func (s *Service) SourceStylePackAsset(ctx context.Context, name, assetPath stri
 	if err := s.ensureEnabled(); err != nil {
 		return nil, "", err
 	}
-	pack, validation := loadPersonalSourceStylePack(name)
+	pack, validation := s.loadPersonalSourceStylePack(name)
 	if !validation.Valid || pack == nil {
 		return nil, "", ErrInvalidStyleExport
 	}
@@ -420,7 +425,7 @@ func (s *Service) ApplySourceStylePack(ctx context.Context, userID, name string)
 	if err != nil {
 		return nil, err
 	}
-	pack, validation := loadPersonalSourceStylePack(name)
+	pack, validation := s.loadPersonalSourceStylePack(name)
 	if validation.Valid {
 		targetValidation := ensureStylePackTarget(pack, "personal-space")
 		if !targetValidation.Valid {

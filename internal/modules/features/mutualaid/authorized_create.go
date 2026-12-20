@@ -2,7 +2,6 @@ package mutualaid
 
 import (
 	"context"
-	"errors"
 	"reflect"
 
 	"github.com/campusos/CampusOS/internal/modules/core/community/domain"
@@ -61,35 +60,10 @@ func (s *Service) CreateForPrincipal(ctx context.Context, authorName string, req
 	if !ok || nilFeatureReadPort(creator) {
 		return nil, communityport.ErrAuthorCommandUnavailable
 	}
-	if resolve == nil {
-		return nil, identityport.ErrUserSessionPrincipalUnavailable
-	}
-	initial, err := resolve(ctx)
+	participant := &checkedCreateParticipant{}
+	initial, bound, err := communityport.BindFeatureAuthorSession(ctx, resolve, s.ensureEnabled, participant.check)
 	if err != nil {
 		return nil, err
-	}
-	if err := initial.Validate(); err != nil {
-		return nil, identityport.ErrUserSessionPrincipalUnavailable
-	}
-	if initial.Actor.Kind != "user" || initial.Audience != "user" {
-		return nil, communityport.ErrAuthorCommandDenied
-	}
-	participant := &checkedCreateParticipant{}
-	bound := func(ctx context.Context) (identityport.PrincipalContext, error) {
-		if err := s.ensureEnabled(); err != nil {
-			return identityport.PrincipalContext{}, errors.Join(identityport.ErrPolicyFactsChanged, err)
-		}
-		p, err := resolve(ctx)
-		if err != nil {
-			return identityport.PrincipalContext{}, err
-		}
-		if !reflect.DeepEqual(p, initial) {
-			return identityport.PrincipalContext{}, identityport.ErrPolicyFactsChanged
-		}
-		if err := participant.check(ctx); err != nil {
-			return identityport.PrincipalContext{}, errors.Join(identityport.ErrPolicyFactsChanged, err)
-		}
-		return p, nil
 	}
 	create := func(ctx context.Context, _ string, name string, request domain.CreateThreadRequest, opts communityport.ThreadCreateOptions, detail communityport.StructuredThreadParticipant) (*domain.Thread, error) {
 		return creator.CreateStructuredThreadForPrincipal(ctx, name, request, opts, detail, bound)

@@ -77,8 +77,22 @@ component_rendered="$(mktemp)"
 smtp_dev_env="$(mktemp)"
 smtp_dev_rendered="$(mktemp)"
 trap 'rm -f "$deploy_rendered" "$dev_rendered" "$lan_dev_env" "$lan_dev_rendered" "$component_rendered" "$smtp_dev_env" "$smtp_dev_rendered"' EXIT
-docker compose --env-file deploy/docker/.env.example -f compose.deploy.yml --profile maintenance config >"$deploy_rendered"
-docker compose --env-file deploy/docker/.env.dev.example -f compose.dev.yml config >"$dev_rendered"
+CAMPUSOS_DATABASE_PROFILE=memory docker compose --env-file deploy/docker/.env.example -f compose.deploy.yml --profile maintenance config >"$deploy_rendered"
+CAMPUSOS_DATABASE_PROFILE=memory docker compose --env-file deploy/docker/.env.dev.example -f compose.dev.yml config >"$dev_rendered"
+# Native-only memory selection must not make a Docker deployment ephemeral.
+grep -q 'CAMPUSOS_DATABASE_PROFILE: postgresql' "$deploy_rendered"
+grep -q 'CAMPUSOS_DATABASE_PROFILE: postgresql' "$dev_rendered"
+# The API must resolve configuration from the selected Compose environment,
+# even when the mounted development workspace contains an old native .env.
+for compose_profile in deploy dev; do
+  if [[ "$compose_profile" == dev ]]; then
+    template=deploy/docker/.env.dev.example
+  else
+    template=deploy/docker/.env.example
+  fi
+  CAMPUSOS_SKIP_DOTENV=false docker compose --env-file "$template" -f "compose.$compose_profile.yml" config --format json |
+    python3 -c 'import json, sys; assert json.load(sys.stdin)["services"]["api"]["environment"]["CAMPUSOS_SKIP_DOTENV"] == "true"'
+done
 cp deploy/docker/.env.dev.example "$lan_dev_env"
 sed -i \
   -e 's/^CAMPUSOS_DEV_ALLOW_LAN=.*/CAMPUSOS_DEV_ALLOW_LAN=true/' \

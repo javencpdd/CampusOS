@@ -2,9 +2,7 @@ package handler
 
 import (
 	"crypto/subtle"
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -435,7 +433,7 @@ func (h *UserHandler) AdminLogin(c *gin.Context) {
 
 func (h *UserHandler) login(c *gin.Context, requireAdmin bool) {
 	var req domain.LoginRequest
-	if err := requestutil.BindJSONStrict(c, &req); err != nil {
+	if err := requestutil.BindIdentityJSON(c, &req, false); err != nil || len(req.Password) > 1024 {
 		response.ErrorDescriptor(c, apperror.RequestInvalid, nil)
 		return
 	}
@@ -520,7 +518,7 @@ func (h *UserHandler) Refresh(c *gin.Context) {
 	}
 	if rawRefresh == "" && h.sessionHTTP.RefreshBodyCompat {
 		var request domain.RefreshRequest
-		if err := decodeOptionalStrictJSON(c, &request); err != nil {
+		if err := requestutil.BindIdentityJSON(c, &request, true); err != nil {
 			response.ErrorDescriptor(c, apperror.RequestInvalid, nil)
 			return
 		}
@@ -887,23 +885,4 @@ func numericIdentityID(value string) (string, bool) {
 	value = strings.TrimSpace(value)
 	parsed, err := strconv.ParseInt(value, 10, 64)
 	return value, err == nil && parsed > 0
-}
-
-func decodeOptionalStrictJSON(c *gin.Context, value any) error {
-	if c.Request.Body == nil {
-		return nil
-	}
-	decoder := json.NewDecoder(c.Request.Body)
-	decoder.DisallowUnknownFields()
-	err := decoder.Decode(value)
-	if errors.Is(err, io.EOF) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if decoder.Decode(&struct{}{}) != io.EOF {
-		return errors.New("request body contains multiple JSON values")
-	}
-	return nil
 }

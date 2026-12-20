@@ -16,6 +16,12 @@ drop_to_developer "$@"
 
 cd /workspace
 
+# Development maintenance commands share the application's non-root user and
+# initialized Go caches without starting the API watcher.
+if [[ "$#" -gt 0 ]]; then
+  exec "$@"
+fi
+
 log_dir="${CAMPUSOS_LOG_DIR:-/workspace/.campusos/logs}"
 mkdir -p "$log_dir"
 exec > >(/workspace/deploy/docker/bounded-log.sh "$log_dir/api.log") 2>&1
@@ -26,11 +32,7 @@ wait_for_postgres() {
   local attempt
 
   for ((attempt = 1; attempt <= attempts; attempt++)); do
-    if PGPASSWORD="${DB_PASSWORD:-}" pg_isready \
-      -h "${DB_HOST:-postgres}" \
-      -p "${DB_PORT:-5432}" \
-      -U "${DB_USER:-campusos}" \
-      -d "${DB_NAME:-campusos}" >/dev/null 2>&1; then
+    if pg_isready --dbname "$CAMPUSOS_PG_CLIENT_DSN" >/dev/null 2>&1; then
       return 0
     fi
     echo "==> waiting for PostgreSQL (${attempt}/${attempts})"
@@ -84,7 +86,19 @@ rebuild_server() {
     echo "==> build failed; the last successful API process remains available" >&2
     return 1
   fi
-  if ! PSQL_MODE=host ./scripts/migrate.sh up; then
+  if ! go build -buildvcs=false -trimpath -o /tmp/campusos-dev/campusosctl ./cmd/campusosctl; then
+    echo "==> maintenance CLI build failed; the last successful API process remains available" >&2
+    return 1
+  fi
+  # Pin one deployment connection for readiness, migrations and the next API.
+  # shellcheck source=../../scripts/database-env.sh
+  source /workspace/scripts/database-env.sh
+  export CAMPUSOSCTL=/tmp/campusos-dev/campusosctl PSQL_MODE=host
+  if ! campusos_database_environment psql false || ! wait_for_postgres; then
+    echo "==> database preflight failed; the last successful API remains available" >&2
+    return 1
+  fi
+  if ! ./scripts/migrate.sh up; then
     echo "==> migration failed; the last successful API process remains available" >&2
     return 1
   fi
@@ -103,7 +117,6 @@ trap 'stop_server' EXIT
 trap 'shutdown' INT TERM
 
 mkdir -p /tmp/campusos-dev data/logs
-wait_for_postgres
 rebuild_server
 
 fingerprint="$(source_fingerprint)"

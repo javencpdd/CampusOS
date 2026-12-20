@@ -88,6 +88,7 @@ services:
         condition: service_healthy
     working_dir: /workspace
     environment:
+      CAMPUSOS_SKIP_DOTENV: "true"
       CAMPUSOS_ENV: ${CAMPUSOS_ENV:-development}
       CAMPUSOS_INSTANCE_MODE: ${CAMPUSOS_INSTANCE_MODE:-single}
       CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
@@ -104,7 +105,7 @@ services:
       SERVER_PORT: 8080
 
       CAMPUSOS_DATABASE_BACKUP_DIR: /workspace/backups/database/dev
-      DATABASE_DSN: postgres://${POSTGRES_USER:-campusos}:${POSTGRES_PASSWORD:-campusos_dev}@postgres:5432/${POSTGRES_DB:-campusos}?sslmode=disable
+      CAMPUSOS_DATABASE_PROFILE: postgresql
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${POSTGRES_USER:-campusos}
@@ -170,7 +171,7 @@ services:
       - go-build-cache:/go-cache/build
       - go-module-cache:/go-cache/modules
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/health"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/readyz"]
       interval: ${CAMPUSOS_DEV_API_HEALTHCHECK_INTERVAL:-5s}
       timeout: 5s
       start_period: 60s

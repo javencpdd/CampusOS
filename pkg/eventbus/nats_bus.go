@@ -16,6 +16,7 @@ type NATSEventBus struct {
 	mu            sync.RWMutex
 	handlers      map[string][]EventHandler
 	subscriptions map[string]struct{}
+	delivery      *delivery
 }
 
 // NewNATSEventBus 创建 NATS 事件总线
@@ -36,28 +37,38 @@ func NewNATSEventBus(url string) (*NATSEventBus, error) {
 		conn:          nc,
 		handlers:      make(map[string][]EventHandler),
 		subscriptions: make(map[string]struct{}),
+		delivery:      newDelivery(),
 	}
 	log.Printf("✅ NATS 连接成功: %s", nc.ConnectedUrl())
 	return bus, nil
 }
 
-func (b *NATSEventBus) Publish(_ context.Context, event Event) error {
+func (b *NATSEventBus) Publish(ctx context.Context, event Event) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	data, err := json.Marshal(event)
 	if err != nil {
 		return fmt.Errorf("marshal event: %w", err)
+	}
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	if b.delivery.ctx.Err() != nil {
+		return ErrClosed
 	}
 	return b.conn.Publish(event.Type, data)
 }
 
 func (b *NATSEventBus) Subscribe(eventType string, handler EventHandler) error {
 	b.mu.Lock()
-	b.handlers[eventType] = append(b.handlers[eventType], handler)
+	defer b.mu.Unlock()
+	if b.delivery.ctx.Err() != nil {
+		return ErrClosed
+	}
 	if _, ok := b.subscriptions[eventType]; ok {
-		b.mu.Unlock()
+		b.handlers[eventType] = append(b.handlers[eventType], handler)
 		return nil
 	}
-	b.subscriptions[eventType] = struct{}{}
-	b.mu.Unlock()
 
 	_, err := b.conn.Subscribe(eventType, func(msg *nats.Msg) {
 		var event Event
@@ -66,23 +77,38 @@ func (b *NATSEventBus) Subscribe(eventType string, handler EventHandler) error {
 			return
 		}
 		b.mu.RLock()
-		handlers := b.handlers[eventType]
+		handlers := append([]EventHandler(nil), b.handlers[eventType]...)
+		ctx, err := b.delivery.start()
 		b.mu.RUnlock()
+		if err != nil {
+			return
+		}
+		defer b.delivery.finish()
 		for _, h := range handlers {
-			if err := h(context.Background(), event); err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			if err := h(ctx, event); err != nil {
 				log.Printf("❌ 事件处理失败 [%s]: %v", event.Type, err)
 			}
 		}
 	})
 	if err != nil {
-		b.mu.Lock()
-		delete(b.subscriptions, eventType)
-		b.mu.Unlock()
+		return err
 	}
-	return err
+	b.handlers[eventType] = append(b.handlers[eventType], handler)
+	b.subscriptions[eventType] = struct{}{}
+	return nil
 }
 
-func (b *NATSEventBus) Close() error {
+func (b *NATSEventBus) Connected() bool { return b.conn.IsConnected() }
+
+func (b *NATSEventBus) Close() error { return closeWithin(b.Shutdown) }
+
+func (b *NATSEventBus) Shutdown(ctx context.Context) error {
+	b.mu.Lock()
+	b.delivery.stop()
+	b.mu.Unlock()
 	b.conn.Close()
-	return nil
+	return b.delivery.wait(ctx)
 }

@@ -73,6 +73,19 @@ printf '%s|api=%s|web=%s|docs=%s\n' \
 exec sleep "${MOCK_SERVICE_SLEEP:-1}"
 EOF
 
+cat >"$TEMP_DIR/bin/campusosctl" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+case "$1:$2" in
+  database:protocol) echo campusos.database-environment/v1 ;;
+  database:environment)
+    [[ "$DB_HOST:$DB_PORT:$PSQL_MODE:$POSTGRES_CONTAINER" == '127.0.0.1:55433:docker:mock-postgres-container' ]]
+    printf '%s\0%s\0' CAMPUSOS_PG_CONTAINER_DSN "dbname=$DB_NAME user=$DB_USER" PGPASSWORD "$DB_PASSWORD" >"$4"
+    ;;
+  *) exit 2 ;;
+esac
+EOF
+
 cat >"$TEMP_DIR/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 exit 0
@@ -112,6 +125,7 @@ MOCK_DOCKER_LOG="$TEMP_DIR/docker.log" \
 MOCK_SERVICE_LOG="$TEMP_DIR/services.log" \
 PATH="$TEMP_DIR/bin:$PATH" \
 CAMPUSOS_DOCKER_DEV_ENV="$SHARED_ENV" \
+CAMPUSOSCTL="$TEMP_DIR/bin/campusosctl" \
 CAMPUSOS_DEV_ENV_FILE="$NATIVE_ENV" \
 CAMPUSOS_RUN_DIR="$TEMP_DIR/run" \
 CAMPUSOS_LOG_DIR="$TEMP_DIR/logs" \

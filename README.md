@@ -2,7 +2,7 @@
 
 CampusOS 是开源的校园社区与扩展平台，提供社区交流、个人内容、知识检索、有据问答、后台治理和可独立发布的外部插件。
 
-> 更新时间：2026-11-17
+> 最新更新时间：2026-12-20
 > 运行版本标识：`v1.1.0-dev`；当前开发主线：`v1.2-dev`。应用、镜像和合同保留统一运行标识，整版 Final 验收仍在进行，尚未宣布正式发布。
 
 ## 当前状态
@@ -18,7 +18,7 @@ Wasm/Container、检查点升级回退、知识与 AI 已有分阶段实现和�
 
 ## 快速开始
 
-需要 Git、Docker Desktop（Windows）或 Docker Engine（Linux）以及 Compose v2。开发配置事实源是 Git 忽略的 `deploy/docker/.env.dev.local`。
+需要 Git、Docker Desktop（Windows）或 Docker Engine（Linux）以及 Compose v2。开发配置事实源是 Git 忽略的 `deploy/docker/.env.dev.local`。Docker API 读取 Compose 注入的配置，仓库根 `.env` 供原生模式使用。
 
 Windows PowerShell：
 
@@ -49,7 +49,7 @@ Linux、WSL2 或 Git Bash：
 
 管理端 **系统与运维 → 运行配置** 可通过复选框和文本框修改 MFA、SMTP、插件来源及 AI 常用参数，也可验证身份后打开完整 env，编辑并同步表单草稿，再保存重启 API；表单隐藏密钥，完整文件包含凭据。非表单项需部署工具应用。详见[后台运行配置](docs-site/deployment/runtime-config.md)。
 
-普通 Go/Vue/文档源码由开发容器热加载。修改 `.env.dev.local`、端口或挂载后运行 `docker-dev.* up`；修改依赖锁文件、Dockerfile、Compose 构建项、插件前端/Vite/Manifest 或容器入口后运行 `docker-dev.* rebuild`。详细说明见[Docker 跨平台开发环境](docs-site/deployment/docker-development.md)。
+普通 Go/Vue/文档源码由开发容器热加载。修改 `.env.dev.local`、端口或挂载后运行 `docker-dev.* up`；修改依赖锁文件、Dockerfile、Compose 构建项、插件前端/Vite/Manifest 或容器入口后运行 `docker-dev.* rebuild`。Windows 与 Linux 均可通过 `docker-dev.* migrate check` 手动校验数据库迁移。详细说明见[Docker 跨平台开发环境](docs-site/deployment/docker-development.md)。
 
 停止容器但保留开发数据：
 
@@ -66,6 +66,8 @@ Linux、WSL2 或 Git Bash：
 常用开发入口统一为 `make docker-up`（仅基础设施）、`make docker-dev-up`（完整开发栈）和 `make docker-down`（停用并保留数据）。pgAdmin仅通过 `make docker-tools-up` 按需启动，默认只监听本机。旧 `docker-compose.yml` 仅供显式 legacy 兼容，不与开发库自动合并。
 
 数据所有权和配置/文件/密钥/备份分类见[数据存储与备份边界](docs/architecture/数据存储与备份边界.md)，可用 `bin/campusosctl storage layout --check` 只读核对路径。
+
+API 默认使用 PostgreSQL，连接失败会停止启动；原生开发/测试可显式设置 `CAMPUSOS_DATABASE_PROFILE=memory`。Docker 固定使用 PostgreSQL。
 
 数据库使用独立命名卷，项目 `data/` 保存文件；两者必须一致备份。`python3 scripts/docker-storage.py inventory` 可只读查看卷归属，完整保留与备份流程见[Docker开发文档](docs-site/deployment/docker-development.md#数据卷清单与离线备份)。
 
@@ -96,6 +98,7 @@ skills/                      仓库内可发现的 Codex Skills 与使用指南
 - [插件 v5 包、签名与界面操作](docs/help/插件v5包与签名操作说明.md)
 - [三层授权与资源访问](docs-site/plugins/authorization-v3.md)
 - [当前进展与验收范围](docs-site/project/current-roadmap.md)
+- [全系统优化执行计划](docs/项目计划书v1/项目计划v1.2/05-全系统优化执行计划.md)
 - [v1.2 主计划](docs/项目计划书v1/项目计划v1.2/00-v1.2版本优化计划书.md)与[开发进度](docs/进度/v1.2-dev/)
 - [仓库文档导航](docs/README.md)
 

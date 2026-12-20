@@ -12,10 +12,24 @@ class BackupPreflight(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'bin').mkdir()
-            for name, output in [('campusosctl', ''), ('pg_dump', f'pg_dump (PostgreSQL) {client}'),
-                                 ('psql', '160014')]:
+            protocol = root / 'bin/campusosctl'
+            protocol.write_text(r"""#!/usr/bin/env bash
+case "$1:$2" in
+  database:protocol) echo campusos.database-environment/v1 ;;
+  database:environment)
+    [[ $3 == --file && $5 == --client && $6 == pg_dump && $7 == --host-only ]] || exit 2
+    printf '%s\0%s\0' CAMPUSOS_PG_CLIENT_DSN 'dbname=owned-preflight' >"$4" ;;
+  storage:layout) ;;
+  *) exit 2 ;;
+esac
+""")
+            protocol.chmod(0o755)
+            for name, body in [
+                ('pg_dump', f'echo "pg_dump (PostgreSQL) {client}"'),
+                ('psql', '[[ "$2" == --dbname && "$3" == dbname=owned-preflight ]] && echo 160014'),
+            ]:
                 path = root / 'bin' / name
-                path.write_text(f'#!/bin/sh\nprintf "%s\\n" "{output}"\n')
+                path.write_text(f'#!/usr/bin/env bash\n{body}\n')
                 path.chmod(0o755)
             env = dict(os.environ, PATH=str(root / 'bin') + os.pathsep + os.environ['PATH'])
             return subprocess.run(['bash', str(SCRIPT)], cwd=root, env=env, capture_output=True, text=True)

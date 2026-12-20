@@ -38,7 +38,7 @@ COPY --from=api-builder --chown=campusos:campusos /out/campusosctl ./bin/campuso
 COPY --chown=campusos:campusos migrations ./migrations
 COPY --chown=campusos:campusos modules ./modules
 COPY --chown=campusos:campusos data ./seed-data
-COPY --chown=campusos:campusos scripts/migrate.sh scripts/backup.sh scripts/restore.sh deploy/docker/bounded-log.sh ./scripts/
+COPY --chown=campusos:campusos scripts/migrate.sh scripts/backup.sh scripts/restore.sh scripts/database-env.sh deploy/docker/bounded-log.sh ./scripts/
 COPY --chown=campusos:campusos deploy/docker/entrypoint.sh ./entrypoint.sh
 COPY --chown=campusos:campusos deploy/docker/restore-container.sh ./scripts/docker-restore.sh
 RUN chmod 0755 ./bin/campusos-server ./entrypoint.sh ./scripts/*.sh \
@@ -57,7 +57,7 @@ ENV CAMPUSOS_DATABASE_BACKUP_DIR=/app/backups/database
 EXPOSE 8080
 VOLUME ["/app/data"]
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=10 \
-  CMD curl -fsS http://127.0.0.1:8080/api/v1/health >/dev/null || exit 1
+  CMD curl -fsS http://127.0.0.1:8080/readyz >/dev/null || exit 1
 ENTRYPOINT ["/sbin/tini", "--", "/app/entrypoint.sh"]
 CMD ["/app/bin/campusos-server"]
 

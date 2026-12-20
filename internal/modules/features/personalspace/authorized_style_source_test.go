@@ -25,6 +25,20 @@ func writeStyleVariantSource(t *testing.T, root string, files map[string]string)
 	}
 	return dir
 }
+
+// replaceStyleSourceRoot changes the filesystem fact after startup injection.
+// Environment changes are tested separately and must not redirect a running service.
+func replaceStyleSourceRoot(t *testing.T, root string) {
+	t.Helper()
+	dir := filepath.Join(root, "space-style-packs")
+	if err := os.Rename(dir, filepath.Join(root, "retired-style-packs")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSpaceStyleVariantsSourceCurrentStrictDeliveryAndRequiredRollback(t *testing.T) {
 	ctx := context.Background()
 	for _, mode := range []string{"current", "audit", "outbox", "admin", "wrong_target", "legacy_readonly", "invalid_name"} {
@@ -85,7 +99,7 @@ func TestSpaceStyleVariantsSourceWholeContentRootAndCurrentProofChangesClose(t *
 				ran = true
 				switch mode {
 				case "root":
-					t.Setenv("RESOURCE_DIR", t.TempDir())
+					replaceStyleSourceRoot(t, root)
 				case "body":
 					if err := os.WriteFile(filepath.Join(dir, "templates/page.html"), []byte(`<section>Changed</section>`), 0644); err != nil {
 						t.Fatal(err)

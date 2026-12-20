@@ -21,8 +21,8 @@ func TestSpaceStyleCatalogPostgreSQLActualDefaultExistingCurrentReadOnly(t *test
 			t.Run(fmt.Sprint(existing)+"/"+mode, func(t *testing.T) {
 				index++
 				owner := fmt.Sprint(2460201 + index*10)
-				s, repo, pool, proof, claims := spaceOwnerPG(t, owner, existing)
 				root := t.TempDir()
+				s, repo, pool, proof, claims := spaceOwnerPG(t, owner, existing, root)
 				t.Setenv("RESOURCE_DIR", root)
 				if mode != "missing_root" {
 					dir := writeStyleVariantSource(t, root, styleVariantFiles())
@@ -61,8 +61,8 @@ func TestSpaceStyleCatalogPostgreSQLActualCommittedFactsSessionGuardAndEmptyChan
 	for index, mode := range []string{"space_aba", "user_email", "session", "auth_version", "guard", "root", "body", "preview", "raw_asset", "empty_add", "empty_session"} {
 		t.Run(mode, func(t *testing.T) {
 			owner := fmt.Sprint(2470201 + index*10)
-			s, _, pool, current, claims := spaceOwnerPG(t, owner, true)
 			root := t.TempDir()
+			s, _, pool, current, claims := spaceOwnerPG(t, owner, true, root)
 			t.Setenv("RESOURCE_DIR", root)
 			dir := writeStyleVariantSource(t, root, styleVariantFiles())
 			if mode == "empty_add" || mode == "empty_session" {
@@ -101,7 +101,7 @@ func TestSpaceStyleCatalogPostgreSQLActualCommittedFactsSessionGuardAndEmptyChan
 							}
 						})
 					case "root":
-						t.Setenv("RESOURCE_DIR", t.TempDir())
+						replaceStyleSourceRoot(t, root)
 					case "body":
 						err = os.WriteFile(filepath.Join(dir, "templates/page.html"), []byte("<section>Changed</section>"), 0644)
 					case "preview":

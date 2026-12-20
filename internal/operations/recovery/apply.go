@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/campusos/CampusOS/pkg/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -72,6 +72,18 @@ func Apply(ctx context.Context, pool *pgxpool.Pool, a *Archive, options ApplyOpt
 	root, e := filepath.Abs(options.DataRoot)
 	if e != nil || root == "/" || options.Database == "" || options.Migrations == "" {
 		return nil, ErrQuarantined
+	}
+	connection, err := database.ParseConnection(pool.Config().ConnString())
+	if err != nil || connection.CheckPool(pool) != nil {
+		return nil, errors.New("recovery.database_mismatch")
+	}
+	clientDSN, err := connection.ClientDSN()
+	if err != nil {
+		return nil, errors.New("recovery.database_unavailable")
+	}
+	client, err := exec.LookPath("psql")
+	if err != nil {
+		return nil, errors.New("recovery.client_unavailable")
 	}
 	var actualDB string
 	if e = pool.QueryRow(ctx, `SELECT current_database()`).Scan(&actualDB); e != nil || actualDB != options.Database {
@@ -140,18 +152,8 @@ func Apply(ctx context.Context, pool *pgxpool.Pool, a *Archive, options ApplyOpt
 			return nil, err
 		}
 	}
-	cfg := pool.Config().ConnConfig
-	command := exec.CommandContext(ctx, "psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", filepath.Join(a.Directory, "database.sql"))
-	// pgx retains TLS configuration separately, so preserve the operator's
-	// explicit libpq SSL mode instead of inventing an empty environment value.
-	command.Env = append(os.Environ(), "PGHOST="+cfg.Host, "PGPORT="+stringPort(cfg.Port), "PGDATABASE="+options.Database, "PGUSER="+cfg.User, "PGPASSWORD="+cfg.Password)
-	if parsed, e := url.Parse(os.Getenv("DATABASE_DSN")); e == nil && (parsed.Scheme == "postgres" || parsed.Scheme == "postgresql") {
-		for key, variable := range map[string]string{"sslmode": "PGSSLMODE", "sslrootcert": "PGSSLROOTCERT", "sslcert": "PGSSLCERT", "sslkey": "PGSSLKEY"} {
-			if value := parsed.Query().Get(key); value != "" {
-				command.Env = append(command.Env, variable+"="+value)
-			}
-		}
-	}
+	command := exec.CommandContext(ctx, client, "-X", "-v", "ON_ERROR_STOP=1", "--dbname", clientDSN, "-f", filepath.Join(a.Directory, "database.sql"))
+	command.Env = connection.ClientEnvironment()
 	// SQL and stderr remain private. The public CLI emits stable failure codes,
 	// never a connection string, a credential or restored private SQL contents.
 	command.Stdout = io.Discard
@@ -166,21 +168,6 @@ func Apply(ctx context.Context, pool *pgxpool.Pool, a *Archive, options ApplyOpt
 		return nil, e
 	}
 	return s, nil
-}
-
-func stringPort(port uint16) string {
-	const digits = "0123456789"
-	if port == 0 {
-		return "0"
-	}
-	var b [5]byte
-	i := len(b)
-	for port > 0 {
-		i--
-		b[i] = digits[port%10]
-		port /= 10
-	}
-	return string(b[i:])
 }
 
 func OpenPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {

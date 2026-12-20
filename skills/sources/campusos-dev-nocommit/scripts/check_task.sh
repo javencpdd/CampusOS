@@ -69,13 +69,13 @@ echo "==> go tests"
 run_go="${CAMPUSOS_SKILL_RUN_GO:-auto}"
 case "$run_go" in
   true|1|yes)
-    GOCACHE="${GOCACHE:-/tmp/campusos-go-cache}" go test ./...
+    GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./...
     ;;
   false|0|no)
     echo "skipped by CAMPUSOS_SKILL_RUN_GO=$run_go"
     ;;
   auto)
-    default_go_cache="/tmp/campusos-go-cache"
+    default_go_cache="$PWD/.cache/go-build"
     case "$(uname -s 2>/dev/null || true)" in
       MINGW*|MSYS*|CYGWIN*) default_go_cache="$repo/.cache/go-build" ;;
     esac

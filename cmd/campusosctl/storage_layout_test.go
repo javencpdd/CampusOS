@@ -9,9 +9,19 @@ import (
 	"testing"
 )
 
+func clearMaintenanceConnectionEnvironment(t *testing.T) {
+	t.Helper()
+	t.Setenv("CAMPUSOS_SKIP_DOTENV", "true")
+	t.Setenv("CAMPUSOS_DATABASE_PROFILE", "postgresql")
+	for _, key := range []string{"DATABASE_DSN", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "POSTGRES_PORT", "POSTGRES_PASSWORD"} {
+		t.Setenv(key, "")
+	}
+}
+
 func layoutFixture(t *testing.T) {
 	t.Helper()
 	t.Chdir(t.TempDir())
+	clearMaintenanceConnectionEnvironment(t)
 	for _, key := range []string{"CAMPUSOS_MANAGED_ENV_FILE", "CAMPUSOS_DATABASE_BACKUP_DIR", "PLUGIN_DATA_DIR", "PLUGINS_DIR", "MODULES_DIR", "MODULE_DATA_DIR", "RESOURCE_DIR", "MIGRATIONS_DIR", "KNOWLEDGE_PRIVATE_KEY_DIR"} {
 		t.Setenv(key, "")
 	}

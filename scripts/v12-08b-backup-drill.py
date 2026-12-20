@@ -71,7 +71,7 @@ def run_target(work):
 
     def migrate(name, database, action):
         return run(name, ["bash", "scripts/migrate.sh", action], extra={
-            "PSQL_MODE": "docker", "POSTGRES_CONTAINER": container,
+            'DB_HOST': '127.0.0.1', 'DB_PORT': str(port), "PSQL_MODE": "docker", "POSTGRES_CONTAINER": container,
             "DB_USER": "campusos", "DB_NAME": database, "DB_PASSWORD": password})
 
     started = False

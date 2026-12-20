@@ -101,7 +101,7 @@ def main(work):
         else:
             raise AssertionError('owned PostgreSQL startup deadline')
         port = int(run('pg-port', ['docker', 'port', container, '5432/tcp']).strip().rsplit(':', 1)[1])
-        pg_env = {'PSQL_MODE': 'docker', 'POSTGRES_CONTAINER': container, 'DB_USER': 'campusos', 'DB_NAME': DATABASE, 'DB_PASSWORD': password}
+        pg_env = {'DB_HOST': '127.0.0.1', 'DB_PORT': str(port), 'PSQL_MODE': 'docker', 'POSTGRES_CONTAINER': container, 'DB_USER': 'campusos', 'DB_NAME': DATABASE, 'DB_PASSWORD': password}
         previous = work / 'migrations-1-29'
         previous.mkdir()
         for path in (REPO / 'migrations').glob('*.sql'):

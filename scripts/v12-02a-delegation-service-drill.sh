@@ -55,7 +55,7 @@ psql_scalar() {
     psql -U campusos -d "$database" -qAtv ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "$1"
 }
 run_migrate() {
-  CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+  CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
     DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$database" \
     MIGRATIONS_DIR="migrations" bash scripts/migrate.sh "$@"
 }

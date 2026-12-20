@@ -1,9 +1,11 @@
 # Docker 单主机部署与迁移
 
-> 更新时间：2026-11-17；当前源码与默认部署镜像统一使用 `v1.1.0-dev`（`v1.1-dev`）；插件重构尚未构成 Final 发布声明。
+> 最新更新时间：2026-12-20；当前源码与默认部署镜像统一使用 `v1.1.0-dev`（`v1.1-dev`）；插件重构尚未构成 Final 发布声明。
 
 CampusOS 提供经过仓库门禁检查的单主机 Docker Compose 交付。宿主机不需要安装 Go、Node.js、
 PostgreSQL、Redis 或 NATS，只需要 Git、Docker 和 Compose v2。
+
+完整部署栈和独立 API 组件通过 Compose 注入运行配置，并固定 `CAMPUSOS_SKIP_DOTENV=true`。
 
 ## 版本号与运行方式
 

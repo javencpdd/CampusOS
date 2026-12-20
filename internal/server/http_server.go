@@ -11,12 +11,15 @@ import (
 	"time"
 )
 
-func (s *Server) serveHTTP(router http.Handler) error {
+func (s *Server) serveHTTP(router http.Handler, probe *readinessProbe) error {
 	addr := s.cfg.Server.Addr()
 	httpServer := &http.Server{
 		Addr:              addr,
-		Handler:           router,
+		Handler:           probe.withAPI(router),
 		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       2 * time.Minute,
+		IdleTimeout:       time.Minute,
+		MaxHeaderBytes:    64 << 10,
 	}
 	serverErrors := make(chan error, 2)
 	var uiServer *http.Server
@@ -44,6 +47,7 @@ func (s *Server) serveHTTP(router http.Handler) error {
 		restarting = true
 	case <-shutdownSignal.Done():
 	}
+	probe.draining.Store(true)
 	log.Printf("🛑 CampusOS API 正在优雅停止")
 	shutdownContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

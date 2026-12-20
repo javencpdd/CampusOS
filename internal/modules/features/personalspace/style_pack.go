@@ -81,7 +81,7 @@ func BuildStylePackExample(owner Owner, space *Space) stylepack.FileBundle {
 	)
 }
 
-func loadPersonalSourceStylePack(name string) (*stylepack.Package, stylepack.ValidationResult) {
+func (s *Service) loadPersonalSourceStylePack(name string) (*stylepack.Package, stylepack.ValidationResult) {
 	name = strings.TrimSpace(name)
 	if slugStyleName(name) != name {
 		return nil, stylepack.ValidationResult{
@@ -89,11 +89,11 @@ func loadPersonalSourceStylePack(name string) (*stylepack.Package, stylepack.Val
 			Errors: []string{"source style pack name must use lowercase letters, numbers and hyphens"},
 		}
 	}
-	return stylepack.LoadDirStrict(stylepack.SourceDir("personal-space", name))
+	return stylepack.LoadDirStrict(s.resources.SourceDir("personal-space", name))
 }
 
-func listPersonalSourceStylePacks() (*stylepack.SourcePackList, error) {
-	items, err := stylepack.ListSourcePacksStrict("personal-space")
+func (s *Service) listPersonalSourceStylePacks() (*stylepack.SourcePackList, error) {
+	items, err := s.resources.ListSourcePacksStrict("personal-space")
 	if err != nil {
 		return nil, err
 	}

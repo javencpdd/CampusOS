@@ -33,6 +33,7 @@ type CategoryRepository interface {
 type Service struct {
 	config     ConfigSource
 	categories CategoryRepository
+	resources  stylepack.SourceRepository
 }
 
 type Config struct {
@@ -78,7 +79,11 @@ type ConfigSnapshot struct {
 }
 
 func NewService(source ConfigSource, categories CategoryRepository) *Service {
-	return &Service{config: source, categories: categories}
+	return NewServiceWithResourceDir(source, categories, stylepack.ResourceDir())
+}
+
+func NewServiceWithResourceDir(source ConfigSource, categories CategoryRepository, resourceDir string) *Service {
+	return &Service{config: source, categories: categories, resources: stylepack.NewSourceRepository(resourceDir)}
 }
 
 func (s *Service) PublicConfig(ctx context.Context) (*Config, error) {
@@ -141,7 +146,7 @@ func (s *Service) ListSourceStylePacks(ctx context.Context) (*stylepack.SourcePa
 	if _, err := s.PublicConfig(ctx); err != nil {
 		return nil, err
 	}
-	items, err := stylepack.ListSourcePacksStrict("homepage-customizer")
+	items, err := s.resources.ListSourcePacksStrict("homepage-customizer")
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +172,7 @@ func (s *Service) ApplySourceStylePack(ctx context.Context, name string) (*Confi
 	if !safeSourceStylePackName(name) {
 		return nil, fmt.Errorf("%w: source style pack name must use lowercase letters, numbers and hyphens", ErrStylePackInvalid)
 	}
-	pack, validation := stylepack.LoadDirStrict(stylepack.SourceDir("homepage-customizer", name))
+	pack, validation := stylepack.LoadDirStrict(s.resources.SourceDir("homepage-customizer", name))
 	if validation.Valid {
 		validation = ensureHomepageStylePackTarget(pack)
 	}

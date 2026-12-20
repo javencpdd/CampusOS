@@ -73,7 +73,7 @@ psql_scalar() { psql_scalar_db "$database" "$1"; }
 run_migrate_db() {
   local target_database="$1" migration_dir="$2"
   shift 2
-  CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+  CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
     DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$target_database" \
     MIGRATIONS_DIR="$migration_dir" bash scripts/migrate.sh "$@"
 }
@@ -211,7 +211,7 @@ if ! grep -qi checksum "$work_dir/checksum-drift.log"; then
 fi
 run_migrate migrations check >>"$work_dir/migrations.log"
 
-CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
   DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$database" \
   CAMPUSOS_V1_DRILL_DB=campusos_v1_history_01a_exit_isolated \
   make database-check >"$work_dir/database-check.log" 2>&1 || {

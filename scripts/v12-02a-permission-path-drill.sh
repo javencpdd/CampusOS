@@ -54,7 +54,7 @@ psql_scalar() {
     psql -U campusos -d "$database" -qAtv ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "$1"
 }
 run_migrate() {
-  CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+  CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
     DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$database" \
     MIGRATIONS_DIR="migrations" bash scripts/migrate.sh "$@"
 }
@@ -88,7 +88,7 @@ psql_scalar_db() {
   docker exec -e PGPASSWORD="$pg_password" "$container"     psql -U campusos -d "$1" -qAtv ON_ERROR_STOP=1 -c "$2"
 }
 psql_scalar_db postgres "CREATE DATABASE $kernel_database;" >/dev/null
-CAMPUSOS_SKIP_DOTENV=true PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
+CAMPUSOS_SKIP_DOTENV=true DB_HOST=127.0.0.1 DB_PORT="$pg_port" PSQL_MODE=docker POSTGRES_CONTAINER="$container" \
   DB_USER=campusos DB_PASSWORD="$pg_password" DB_NAME="$kernel_database" \
   MIGRATIONS_DIR="migrations" bash scripts/migrate.sh up >>"$work_dir/migrations.log" 2>&1
 kernel_url="postgres://campusos:$pg_password@127.0.0.1:$pg_port/$kernel_database?sslmode=disable"

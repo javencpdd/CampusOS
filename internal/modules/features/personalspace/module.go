@@ -10,9 +10,9 @@ import (
 	identitydomain "github.com/campusos/CampusOS/internal/modules/core/identity/domain"
 	identityport "github.com/campusos/CampusOS/internal/modules/core/identity/port"
 	corestorage "github.com/campusos/CampusOS/internal/modules/core/userstorage"
+	"github.com/campusos/CampusOS/internal/modules/features/appearance/stylepack"
 	platformmodule "github.com/campusos/CampusOS/internal/platform/module"
 	"github.com/campusos/CampusOS/internal/platform/reliability"
-	"github.com/campusos/CampusOS/pkg/eventbus"
 )
 
 const ModuleID = "feature.personal-space"
@@ -24,6 +24,7 @@ const portRepository = "feature.personal-space.adapter.repository"
 type ModuleConfig struct {
 	FileStorageConfig func() FileStorageConfig
 	Enabled           func() bool
+	ResourceDir       string
 }
 
 type Module struct {
@@ -40,7 +41,12 @@ type Module struct {
 	handler      *Handler
 }
 
-func NewModule(config ModuleConfig) *Module { return &Module{config: config} }
+func NewModule(config ModuleConfig) *Module {
+	if config.ResourceDir == "" {
+		config.ResourceDir = stylepack.ResourceDir()
+	}
+	return &Module{config: config}
+}
 
 func (m *Module) ID() string { return ModuleID }
 
@@ -129,7 +135,7 @@ func (m *Module) Start(ctx context.Context) error {
 			return fmt.Errorf("personal space owner session strength port has incompatible type %T", value)
 		}
 	}
-	svc := NewService(m.repo, identityUserReader{reader: m.users})
+	svc := NewServiceWithResourceDir(m.repo, identityUserReader{reader: m.users}, m.config.ResourceDir)
 	var adminAuthority identityport.AdminSessionAuthorityReader
 	if value, found := m.app.Lookup("identity.admin-session-authority"); found {
 		var compatible bool
@@ -185,17 +191,8 @@ func (m *Module) Start(ctx context.Context) error {
 	// retained a custom compatible root during migration.
 	store.quota = m.quotaManager
 	svc.SetFileStore(store)
-	busValue, ok := m.app.Lookup("platform.event-bus")
-	if !ok {
-		return errors.New("personal space event bus port is unavailable")
-	}
-	bus, ok := busValue.(eventbus.EventBus)
-	if !ok || bus == nil {
-		return fmt.Errorf("personal space event bus port has incompatible type %T", busValue)
-	}
-	if err := svc.RegisterEventHandlers(bus); err != nil {
-		return err
-	}
+	// The production content readers already query current Community facts.
+	// Keep the legacy projection available for retained offline callers only.
 	m.attacher.AttachSpaceStyleTarget(svc)
 	m.service = svc
 	m.handler = NewHandlerWithStyleApplication(svc, m.styles)
