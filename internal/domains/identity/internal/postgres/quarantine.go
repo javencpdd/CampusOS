@@ -18,6 +18,9 @@ func Quarantine(ctx context.Context, m *db.Maintenance) error {
 		db.Change{Name: "identity.challenges", SQL: `UPDATE identity.challenges SET
  canceled_at=clock_timestamp()
  WHERE consumed_at IS NULL AND canceled_at IS NULL`},
+		db.Change{Name: "identity.registration_challenges", SQL: `UPDATE identity.registration_challenges SET
+ canceled_at=clock_timestamp()
+ WHERE consumed_at IS NULL AND canceled_at IS NULL`},
 		db.Change{Name: "identity.contacts", SQL: `UPDATE identity.recovery_contacts SET
  enabled=false
  WHERE enabled`},

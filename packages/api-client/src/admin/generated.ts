@@ -879,6 +879,16 @@ export type IdentityConfigurePersonalResult = {
   "revision": number;
 };
 
+export type IdentityConfigureRegistrationInput = {
+  "commandId": string;
+  "expectedRevision": number;
+  "mode": string;
+};
+export type IdentityConfigureRegistrationResult = {
+  "id": string;
+  "revision": number;
+};
+
 export type IdentityEmergencyRevokeInput = {
   "commandId": string;
   "password": string;
@@ -925,6 +935,15 @@ export type IdentityProvisionAdminResult = {
   "displayName": string;
   "id": string;
   "kind": string;
+};
+
+export type IdentityRegistrationSettingsResult = {
+  "changedAt": string;
+  "locked": boolean;
+  "mailStatus": string;
+  "mode": string;
+  "open": boolean;
+  "revision": number;
 };
 
 export type IdentitySetRoleInput = {
@@ -1502,6 +1521,8 @@ export function createAdminAPI(send: Transport) {
       send<IdentityAdminSignOutResult>({ method: "DELETE", url: "/api/admin/session" }, options),
     identityConfigurePersonal: (body: IdentityConfigurePersonalInput, options?: RequestOptions) =>
       send<IdentityConfigurePersonalResult>({ method: "PUT", url: "/api/admin/personal-access", body }, options),
+    identityConfigureRegistration: (body: IdentityConfigureRegistrationInput, options?: RequestOptions) =>
+      send<IdentityConfigureRegistrationResult>({ method: "PUT", url: "/api/admin/registration", body }, options),
     identityEmergencyRevoke: (path: { id: string }, body: IdentityEmergencyRevokeInput, options?: RequestOptions) =>
       send<IdentityEmergencyRevokeResult>({ method: "POST", url: "/api/admin/personal-access/users/" + encodeURIComponent(path.id) + "/revoke", body }, options),
     identityListRoles: (options?: RequestOptions) =>
@@ -1510,6 +1531,8 @@ export function createAdminAPI(send: Transport) {
       send<IdentityPersonalAccessResult>({ method: "GET", url: "/api/admin/personal-access" }, options),
     identityProvisionAdmin: (body: IdentityProvisionAdminInput, options?: RequestOptions) =>
       send<IdentityProvisionAdminResult>({ method: "POST", url: "/api/admin/accounts", body }, options),
+    identityRegistrationSettings: (options?: RequestOptions) =>
+      send<IdentityRegistrationSettingsResult>({ method: "GET", url: "/api/admin/registration" }, options),
     identitySetRole: (body: IdentitySetRoleInput, options?: RequestOptions) =>
       send<IdentitySetRoleResult>({ method: "PUT", url: "/api/admin/roles", body }, options),
     inferenceConfigure: (path: { id: string }, body: InferenceConfigureInput, options?: RequestOptions) =>

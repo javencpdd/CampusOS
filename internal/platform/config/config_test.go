@@ -9,7 +9,7 @@ import (
 func TestParseAndOverrides(t *testing.T) {
 	env := map[string]string{"CAMPUSOS_DATABASE_URL": "postgres://tester@localhost/clean", "CAMPUSOS_REGISTRATION": "closed", "CAMPUSOS_LOCAL_WORKERS": "off", "CAMPUSOS_SECURE_COOKIES": "true", "CAMPUSOS_HTTP_ADDR": "[::1]:0", "CAMPUSOS_DB_MAX_CONNECTIONS": "4", "CAMPUSOS_PROBE_TIMEOUT": "125ms"}
 	cfg, err := parse(func(key string) (string, bool) { s, ok := env[key]; return s, ok })
-	if err != nil || !cfg.RegistrationClosed || !cfg.DisableWorkers || !cfg.SecureCookies || cfg.MaxConnections != 4 || cfg.HTTPAddr != "[::1]:0" || cfg.ProbeTimeout != 125*time.Millisecond || cfg.StartTimeout != 10*time.Second {
+	if err != nil || cfg.RegistrationOverride != "closed" || !cfg.DisableWorkers || !cfg.SecureCookies || cfg.MaxConnections != 4 || cfg.HTTPAddr != "[::1]:0" || cfg.ProbeTimeout != 125*time.Millisecond || cfg.StartTimeout != 10*time.Second {
 		t.Fatalf("overrides or defaults incorrect, error = %v", err)
 	}
 }
@@ -41,6 +41,23 @@ func TestInvalidConfigurationIsRejectedWithoutDisclosingValues(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), key) || strings.Contains(err.Error(), "private") {
 				t.Errorf("invalid %s: error = %v", key, err)
 			}
+		}
+	}
+}
+
+func TestRegistrationDefaultsToManaged(t *testing.T) {
+	for value, override := range map[string]string{"": "", "managed": "", "email": "email", "open": "open", "closed": "closed"} {
+		cfg, err := parse(func(key string) (string, bool) {
+			switch key {
+			case "CAMPUSOS_DATABASE_URL":
+				return "postgres://tester@localhost/clean", true
+			case "CAMPUSOS_REGISTRATION":
+				return value, value != ""
+			}
+			return "", false
+		})
+		if err != nil || cfg.RegistrationOverride != override {
+			t.Errorf("registration mode %q: override=%q, err=%v", value, cfg.RegistrationOverride, err)
 		}
 	}
 }

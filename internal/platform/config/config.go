@@ -13,24 +13,24 @@ import (
 )
 
 type Config struct {
-	MailRelay          string
-	WebhookCatalog     string
-	MachineCatalog     string
-	ModelCatalog       string
-	AdminExtensionKeys string
-	DataDir            string
-	AssetQuota         int64
-	WebDist            string
-	AdminDist          string
-	RegistrationClosed bool
-	DisableWorkers     bool
-	SecureCookies      bool
-	HTTPAddr           string
-	DatabaseURL        string
-	MaxConnections     int32
-	StartTimeout       time.Duration
-	ShutdownTimeout    time.Duration
-	ProbeTimeout       time.Duration
+	MailRelay            string
+	WebhookCatalog       string
+	MachineCatalog       string
+	ModelCatalog         string
+	AdminExtensionKeys   string
+	DataDir              string
+	AssetQuota           int64
+	WebDist              string
+	AdminDist            string
+	RegistrationOverride string // Empty delegates to the site owner.
+	DisableWorkers       bool
+	SecureCookies        bool
+	HTTPAddr             string
+	DatabaseURL          string
+	MaxConnections       int32
+	StartTimeout         time.Duration
+	ShutdownTimeout      time.Duration
+	ProbeTimeout         time.Duration
 }
 
 func Load() (Config, error) { return parse(os.LookupEnv) }
@@ -65,10 +65,13 @@ func parse(lookup func(string) (string, bool)) (Config, error) {
 		cfg.DisableWorkers = v == "off"
 	}
 	if v, ok := lookup("CAMPUSOS_REGISTRATION"); ok {
-		if v != "closed" && v != "open" {
-			return Config{}, errors.New("CAMPUSOS_REGISTRATION must be open or closed")
+		switch v {
+		case "managed":
+		case "closed", "open", "email":
+			cfg.RegistrationOverride = v
+		default:
+			return Config{}, errors.New("CAMPUSOS_REGISTRATION must be managed, email, open or closed")
 		}
-		cfg.RegistrationClosed = v == "closed"
 	}
 	if v, ok := lookup("CAMPUSOS_SECURE_COOKIES"); ok {
 		if v != "true" && v != "false" {

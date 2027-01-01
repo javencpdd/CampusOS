@@ -60,6 +60,11 @@ type recoverySite struct {
 
 func startRecovery(t *testing.T) *recoverySite {
 	t.Helper()
+	return startRecoverySite(t, false)
+}
+
+func startRecoverySite(t *testing.T, workers bool) *recoverySite {
+	t.Helper()
 	token := rand.Text() + rand.Text()
 	key := make([]byte, 32)
 	rand.Read(key)
@@ -68,6 +73,10 @@ func startRecovery(t *testing.T) *recoverySite {
 	h := &recoverySite{inbox: make(chan testMail, 10)}
 	h.status.Store(202)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "HEAD" && r.URL.Path == "/messages" && r.Header.Get("Authorization") == "Bearer "+token {
+			w.WriteHeader(int(h.status.Load()))
+			return
+		}
 		var m testMail
 		d := json.NewDecoder(r.Body)
 		d.DisallowUnknownFields()
@@ -82,10 +91,16 @@ func startRecovery(t *testing.T) *recoverySite {
 	}))
 	t.Cleanup(server.Close)
 	raw := fmt.Sprintf(`{"url":"%s/messages","credential":"TEST","key":"TEST","idempotent":true}`, server.URL)
-	h.instance = startConfigured(t, func(c *config.Config) { pause(c); c.MailRelay = raw })
+	h.instance = startConfigured(t, func(c *config.Config) {
+		c.DisableWorkers = !workers
+		c.MailRelay = raw
+	})
 	h.guest = newBrowser(t, h.root)
 	h.reader = h.signedIn(t, h.data.Reader)
 	h.admin = h.owner(t)
+	if workers {
+		return h
+	}
 	d := db.New(h.pool)
 	var err error
 	h.relay, err = connectors.New(d, users.New(d), nil, nil, "", raw)
@@ -103,10 +118,14 @@ func (h *recoverySite) send(t *testing.T) testMail {
 	if err := h.relay.DispatchMail(t.Context()); err != nil {
 		t.Fatal(err)
 	}
+	return h.receive(t)
+}
+func (h *recoverySite) receive(t *testing.T) testMail {
+	t.Helper()
 	select {
 	case m := <-h.inbox:
 		return m
-	default:
+	case <-time.After(8 * time.Second):
 		t.Fatal("expected a message")
 		return testMail{}
 	}

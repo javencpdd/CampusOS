@@ -19,6 +19,10 @@ func TestRestoreQuarantineIsAtomicAndRequiresMaintenance(t *testing.T) {
 	ctx := t.Context()
 	cfg, pool := fixtures.Instance(t)
 	_, session := fixtures.Interrupted(t, pool)
+	if _, err := pool.Exec(ctx, `INSERT INTO identity.registration_challenges(id,address_digest,token_digest)
+ VALUES(gen_random_uuid(), decode(repeat('aa',32),'hex'), decode(repeat('bb',32),'hex'))`); err != nil {
+		t.Fatal(err)
+	}
 	policy := maintenance.RecoveryPolicy()
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		_, err := policy.Quarantine(ctx, tx)
@@ -44,11 +48,16 @@ func TestRestoreQuarantineIsAtomicAndRequiresMaintenance(t *testing.T) {
 	if _, err = accounts.Resolve(ctx, api.User, session.Token); err != nil {
 		t.Fatal("partial quarantine after rollback", err)
 	}
+	var pending bool
+	if err := offline.QueryRow(ctx, "SELECT canceled_at IS NULL FROM identity.registration_challenges").Scan(&pending); err != nil || !pending {
+		t.Fatal("registration challenge was not retained after rollback", err)
+	}
 
 	expected := map[string]int64{
 		"identity.personal_policy": 1, "identity.personal_keys": 1, "identity.personal_tokens": 1, "identity.personal_downloads": 1,
 		"identity.sessions": 1, "identity.contacts": 1, "identity.challenges": 1,
-		"inference.admin_scenes": 1, "inference.admin_runs": 2,
+		"identity.registration_challenges": 1,
+		"inference.admin_scenes":           1, "inference.admin_runs": 2,
 		"extensions.admin_approvals": 1, "extensions.admin_installations": 1,
 		"inference.policy": 1, "inference.cancelled": 1, "inference.unknown": 1,
 		"events.leases": 2, "knowledge.documents": 1, "knowledge.permits": 1,
@@ -83,6 +92,7 @@ func TestRestoreQuarantineIsAtomicAndRequiresMaintenance(t *testing.T) {
  AND NOT EXISTS(SELECT FROM extensions.admin_approvals WHERE active)
  AND (SELECT count(*)=1 FROM connectors.mail_queue WHERE state='accepted')
  AND NOT EXISTS (SELECT FROM connectors.mail_queue WHERE sealed IS NOT NULL)
+ AND (SELECT count(*)=1 FROM identity.registration_challenges WHERE canceled_at IS NOT NULL)
  AND (SELECT count(*)=1 FROM connectors.deliveries WHERE state='sent')
  AND NOT EXISTS (SELECT FROM events.deliveries WHERE state='leased' OR consumer='connectors' AND state='ready')
  AND (SELECT count(*)=1 FROM events.deliveries WHERE state='done')

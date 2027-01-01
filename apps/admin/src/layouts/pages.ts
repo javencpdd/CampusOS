@@ -7,6 +7,7 @@ const pages: Page[] = [
   { to: "/assets", title: "原件与容量", icon: "folder", group: "resources" },
   { to: "/terms", title: "学期校历", icon: "calendar", group: "resources" },
   { to: "/knowledge", title: "官方资料", icon: "book", group: "resources" },
+  { to: "/registration", title: "注册设置", keywords: "账号 邮箱 验证码 邮件 网关", icon: "user", group: "system" },
   { to: "/personal-access", title: "个人 API", keywords: "设备 密钥 授权", icon: "shield", group: "system" },
   { to: "/roles", title: "角色授权", icon: "shield", group: "system" },
   { to: "/appearance", title: "站点外观", icon: "palette", group: "system" },

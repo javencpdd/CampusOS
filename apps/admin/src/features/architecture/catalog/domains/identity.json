@@ -1,5 +1,38 @@
 [
   {
+    "name": "registration_challenges",
+    "title": "注册邮箱验证码",
+    "purpose": "新账号的邮箱验证记录。只保留地址和验证码摘要及失效状态，明文发送内容由密封邮件队列承载。",
+    "fields": [
+      "id",
+      "address_digest",
+      "token_digest",
+      "issued_at",
+      "expires_at",
+      "consumed_at",
+      "canceled_at"
+    ],
+    "migration": "000040_registration_email.sql",
+    "indexes": [
+      "registration_challenges_address",
+      "registration_challenges_issued",
+      "registration_challenges_expiry"
+    ]
+  },
+  {
+    "name": "registration_policy",
+    "title": "成员注册策略",
+    "purpose": "保存站点所有者选择的注册方式、修订号与修改时间。默认要求验证邮箱。",
+    "fields": [
+      "singleton",
+      "id",
+      "mode",
+      "revision",
+      "changed_at"
+    ],
+    "migration": "000041_registration_policy.sql"
+  },
+  {
     "name": "accounts",
     "title": "身份账号",
     "purpose": "普通用户和管理员按身份类型分别登录。停用保留稳定 ID。",

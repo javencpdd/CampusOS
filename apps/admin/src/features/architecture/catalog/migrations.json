@@ -263,5 +263,17 @@
     "tables": [
       "assets.personal_uploads"
     ]
+  },
+  {
+    "file": "000040_registration_email.sql",
+    "tables": [
+      "identity.registration_challenges"
+    ]
+  },
+  {
+    "file": "000041_registration_policy.sql",
+    "tables": [
+      "identity.registration_policy"
+    ]
   }
 ]

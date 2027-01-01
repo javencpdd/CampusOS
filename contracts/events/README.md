@@ -25,6 +25,8 @@
 
 ## 已登记事件
 
+[注册方式变更](registration-updated.example.json)使用 `identity.registration.updated`，资源指向注册策略及其新修订号。该事件不含网关信息、成员邮箱或验证码。只有站点所有者可在后台查询当前配置。
+
 版块 `community.board.created`、`community.board.changed` 事件的资源指向版块。`identity.role.granted` 和 `identity.role.revoked` 的资源指向版块角色绑定。授权事件不能直接作为操作依据，消费时由身份域重新核对实时状态。凭据和登录名不出现在这些事件中。
 
 `moderation.case.reported`、`moderation.case.decided`、`moderation.case.appealed` 引用案件及其新版本。`community.thread.withdrawn` 和 `community.thread.restored` 引用帖子及其变更版本。可见性变更和裁决分别记审计与事件，使用同一事务和 HTTP 请求编号。撤回后的访问不依赖消费者，旧事件只能作为重新读取当前状态的提示。

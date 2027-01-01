@@ -9,8 +9,11 @@ import (
 	"github.com/google/uuid"
 
 	content "github.com/campusos/CampusOS/internal/domains/community/api"
+	users "github.com/campusos/CampusOS/internal/domains/identity"
 	identity "github.com/campusos/CampusOS/internal/domains/identity/api"
 	"github.com/campusos/CampusOS/internal/domains/moderation/api"
+	"github.com/campusos/CampusOS/internal/platform/db"
+	"github.com/campusos/CampusOS/tests/fixtures"
 )
 
 func (s instance) report() api.Report {
@@ -21,9 +24,13 @@ func decision(v api.Version, revision int64, action string) api.Decision {
 }
 func (s instance) thirdUser(t *testing.T) browser {
 	t.Helper()
-	b := newBrowser(t, s.root)
-	b.request(t, "POST", "/api/accounts", identity.SignUp{Login: "another", Password: rand.Text(), DisplayName: "另一位同学"}, 201)
-	return b
+	p := fixtures.Person{Login: "another", Password: rand.Text()}
+	if _, err := users.New(db.New(s.pool)).CreateAccount(t.Context(), identity.CreateAccount{
+		Kind: identity.User, Login: p.Login, Password: p.Password, DisplayName: "另一位同学",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return s.signedIn(t, p)
 }
 func (s instance) withReviewer(t *testing.T, b browser) browser {
 	t.Helper()

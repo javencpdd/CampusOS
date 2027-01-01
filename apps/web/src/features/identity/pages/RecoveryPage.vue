@@ -84,7 +84,7 @@ refresh();
       </header>
       <div class="content">
         <p v-if="message" class="success" role="status">{{ message }}</p>
-        <p v-if="!current.available && step!=='remove'" class="muted">本站未启用邮件找回。你仍可使用账号和密码登录。</p>
+        <p v-if="!current.available && step!=='remove'" class="muted">本站尚未启用邮件服务，暂时无法绑定或更换找回邮箱。你仍可使用账号和密码登录。</p>
         <form v-else @submit.prevent="submit" @input="error=''">
           <template v-if="step==='remove'">
             <h3>确认移除邮箱</h3>

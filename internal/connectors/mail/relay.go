@@ -1,5 +1,5 @@
 // Package mail accepts only a fixed transactional mail relay with durable
-// idempotency. It encrypts short-lived queue entries and renders two
+// idempotency. It encrypts short-lived queue entries and renders
 // fixed templates. No user-supplied subject, URL or arbitrary body.
 package mail
 
@@ -34,6 +34,7 @@ type config struct {
 type Relay struct {
 	url, token, digest string
 	aead               cipher.AEAD
+	health             relayHealth
 }
 
 func New(raw string, lookup func(string) (string, bool)) (*Relay, error) {
@@ -79,7 +80,8 @@ func New(raw string, lookup func(string) (string, bool)) (*Relay, error) {
 func (r *Relay) Digest() string { return r.digest }
 
 func (r *Relay) Seal(v identity.Mail) ([]byte, error) {
-	if r.aead == nil || v.ID == uuid.Nil || v.Code == "" || v.Address == "" || v.ExpiresAt.IsZero() || (v.Purpose != "verify" && v.Purpose != "reset") {
+	if r.aead == nil || v.ID == uuid.Nil || v.Code == "" || v.Address == "" || v.ExpiresAt.IsZero() ||
+		(v.Purpose != "verify" && v.Purpose != "reset" && v.Purpose != identity.MailRegistration) {
 		return nil, ErrSealed
 	}
 	data, err := json.Marshal(v)

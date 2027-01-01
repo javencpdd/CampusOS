@@ -15,10 +15,12 @@ import (
 	"github.com/campusos/CampusOS/internal/platform/config"
 )
 
-// Only the temporary test gateway can deliver these two test letters.
+// Only the temporary test gateway can deliver these test letters.
 // Its private mailbox is read by the test runner, not the web application.
 func testMailbox(t *testing.T, cfg *config.Config, spec string) string {
-	if filepath.ToSlash(spec) != "identity/recovery.spec.ts" {
+	switch filepath.ToSlash(spec) {
+	case "identity/registration-email.spec.ts", "identity/recovery.spec.ts":
+	default:
 		return ""
 	}
 	token := rand.Text() + rand.Text()
@@ -31,6 +33,8 @@ func testMailbox(t *testing.T, cfg *config.Config, spec string) string {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		switch {
+		case r.Method == "HEAD" && r.URL.Path == "/mail" && r.Header.Get("Authorization") == "Bearer "+token:
+			w.WriteHeader(204)
 		case r.Method == "GET" && r.URL.Path == path:
 			select {
 			case next := <-inbox:

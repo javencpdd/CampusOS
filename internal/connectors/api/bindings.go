@@ -18,7 +18,7 @@ var (
 )
 
 type Accounts interface {
-	MailActive(context.Context, uuid.UUID) (bool, error)
+	MailActive(context.Context, uuid.UUID, string) (bool, error)
 	RequireOwner(context.Context, identity.Actor) error
 }
 

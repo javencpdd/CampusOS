@@ -17,7 +17,8 @@ import (
 var descriptor string
 
 type Policy struct {
-	RegistrationClosed bool
+	RegistrationOverride string
+	DisableWorkers       bool
 }
 
 type Module struct {
@@ -33,12 +34,11 @@ func NewWithPolicy(database *db.Database, policy Policy) *Module {
 	return &Module{store: store, database: database, policy: policy, personal: usecase.Personal{DB: database, Store: store, Slots: make(chan struct{}, 4)}}
 }
 
-func (m *Module) RegistrationOpen() bool { return !m.policy.RegistrationClosed }
-func (m *Module) SignUp(ctx context.Context, in api.SignUp, previous string) (api.Session, error) {
-	if !m.RegistrationOpen() {
-		return api.Session{}, api.ErrForbidden
+func (m *Module) registration(mail api.Mailer) usecase.Registration {
+	return usecase.Registration{
+		DB: m.database, Store: m.store, Mail: mail,
+		Override: m.policy.RegistrationOverride, DisableWorkers: m.policy.DisableWorkers,
 	}
-	return usecase.SignUp(ctx, m.database, m.store, in, previous)
 }
 
 func (m *Module) Descriptor() string { return descriptor }
@@ -55,5 +55,5 @@ func (m *Module) Register(r *registry.Registry, boards api.BoardDirectory, mail 
 	routes.RegisterMachine(r)
 	routes.RegisterPersonal(r, m.personal)
 	routes.RegisterAccess(r, m, boards)
-	routes.Register(r, m, usecase.Recovery{DB: m.database, Store: m.store, Mail: mail})
+	routes.Register(r, m, m.registration(mail), usecase.Recovery{DB: m.database, Store: m.store, Mail: mail})
 }

@@ -37,9 +37,22 @@
 
 ## 普通账号注册
 
-`GET /api/registration` 返回当前的 `open` 开关。开启时，`POST /api/accounts` 接受 `login`、`displayName` 和 `password`，只创建普通用户。账号忽略首尾空白和大小写，3 至 120 个字符，首位为英文字母或数字，其他位置还允许 `_.@+-`。昵称为 1 至 80 个字符，密码至少 12 个字符，UTF-8 编码不超过 72 字节。
+`GET /api/registration` 返回注册是否可用的 `open` 和是否要求邮箱验证的 `emailRequired`。开启时，`POST /api/accounts` 接受 `login`、`displayName` 和 `password`，只创建普通用户。账号忽略首尾空白和大小写，3 至 120 个字符，首位为英文字母或数字，其他位置还允许 `_.@+-`。昵称为 1 至 80 个字符，密码至少 12 个字符，UTF-8 编码不超过 72 字节。
 
-成功时用 201 返回会话公开投影，由同源 Cookie 保存登录状态。关闭注册返回 403，账号重复返回 409。网络中断时请先尝试登录。注册审计失败、签发失败或旧会话切换失败会回滚同一事务。注册和登录共享有限的密码运算并发槽，满载返回 429。
+站点要求邮箱验证时，用 `POST /api/registration/code` 提交 `address`。返回 204 表示邮件已排队。注册提交时携带同一 `address` 和邮件中的完整 `code`。验证码 15 分钟有效，最新一次发送使之前的待使用验证码失效。每个地址每分钟最多一次、每小时四次。另设每站点每小时 120 封、每个直接对端 IP 每分钟 30 次的上限。验证码仅能用于创建账号，同一事务消费验证码、绑定邮箱并建立会话。默认要求验证邮箱。若网关未配置、连通性检查失败或本进程停止邮件投递，`emailRequired` 仍为 `true`，`open` 为 `false`。主动暂停注册时两者均为 `false`。
+
+成功时用 201 返回会话公开投影，由同源 Cookie 保存登录状态。注册不可用返回 403，账号或邮箱重复返回 409。网络中断时请先尝试登录。注册审计失败、签发失败或旧会话切换失败会回滚同一事务。注册和登录共享有限的密码运算并发槽，满载返回 429。
+
+### 后台注册设置
+
+仅站点所有者可用。普通成员和审核员均无权读取或修改。
+
+| 操作 | 含义 |
+| --- | --- |
+| `GET /api/admin/registration` | 返回生效方式 `mode`、部署是否锁定 `locked`、是否实际开放 `open`、邮件状态 `mailStatus` 及库中策略的 `revision`、`changedAt`。不暴露密钥、地址或响应内容 |
+| `PUT /api/admin/registration` | 提交 `commandId`、`expectedRevision` 和 `mode`。可选 `email` 验证邮箱、`open` 免邮箱注册或 `closed` 暂停注册。成功后返回策略编号和新修订号 |
+
+邮件状态为 `unconfigured`、`stopped`、`unreachable` 或 `ready`。配置为 `CAMPUSOS_REGISTRATION=managed` 或未指定时使用数据库策略。运维显式指定其他方式时，后台修改返回 403。修订过期、提交相同方式、同一命令编号携带不同参数均返回 409。同一请求按原编号重试可取回原结果。后台切换方式时，未用的注册验证码同时失效。
 
 ## 版块与审核授权
 
@@ -49,7 +62,7 @@
 | --- | --- | --- |
 | `/api/admin/boards` | GET、POST | 包含停用版块。新建提供 `commandId` 和 `name`，默认启用，名字去首尾空白后限 1 至 80 字符 |
 | `/api/admin/boards/{id}` | PUT | 要求 `commandId`、`name`、`enabled` 和 `expectedRevision`。同键换版块、同名或版本冲突返回 409 |
-| `/api/admin/accounts` | POST | 新建独立后台账号，输入与普通注册相同，密码不进命令回执，禁止自动重试。新账号没有角色 |
+| `/api/admin/accounts` | POST | 用 `login`、`displayName` 和 `password` 新建独立后台账号。密码不进命令回执，禁止自动重试。新账号没有角色 |
 | `/api/admin/roles` | GET、PUT | 查询含已撤销的版块角色。修改需要 `commandId`、`boardId`、`login`、`role`、`active`、`expectedRevision`。首授版本 0，撤销及重授用查询返回的版本 |
 
 `moderator` 对应普通用户版主，`reviewer` 对应独立后台审核员。角色不能变成实例所有者。目标不存在、首授或重授时版块已停用返回 404，仍可撤权。重试成功过的命令只返回当时的版本，请刷新当前状态。停用版块会立即隐藏列表和帖子，不清空原授权，恢复后原有授权继续生效。
@@ -223,7 +236,7 @@
 
 ### 普通账号邮箱验证与找回
 
-`GET /api/registration` 的 `open` 和 `recovery` 分别表示注册与找回是否可用。两者独立。默认没有邮件网关。登录后仅本人可在 `GET /api/account/recovery` 查到已验证的脱敏邮箱。
+`GET /api/registration` 的 `recovery` 表示邮件找回是否可用。默认没有邮件网关。登录后仅本人可在 `GET /api/account/recovery` 查到已验证的脱敏邮箱。
 
 | 请求 | 输入与行为 |
 | --- | --- |

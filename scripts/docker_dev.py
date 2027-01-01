@@ -12,6 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "deploy/docker"
 TEMPLATE = BASE / ".env.dev.example"
 MANAGEMENT_TEMPLATE = BASE / "management.env.example"
+MANAGEMENT_KEY = re.compile(
+    r"CAMPUSOS_(ADMIN_EXTENSION_KEYS|MODEL_CATALOG|MAIL_RELAY|REGISTRATION|"
+    r"(MODEL_TOKEN|MAIL_TOKEN|MAIL_SEAL)_[A-Z0-9_]{1,48})"
+)
 HOME = Path(os.environ.get("CAMPUSOS_DEV_HOME", BASE / ".site-dev")).absolute()
 SERVICES = ("api", "web", "admin", "docs", "database")
 
@@ -84,9 +88,8 @@ def management_settings(folder):
         if not line or line.startswith("#"):
             continue
         key, separator, value = line.partition("=")
-        if not separator or key in seen or not re.fullmatch(
-                r"CAMPUSOS_(ADMIN_EXTENSION_KEYS|MODEL_CATALOG|MODEL_TOKEN_[A-Z0-9_]{1,48})", key
-        ) or "\x00" in value or "\r" in value:
+        if (not separator or key in seen or not MANAGEMENT_KEY.fullmatch(key)
+                or "\x00" in value or "\r" in value):
             raise ValueError("invalid or duplicate setting in management.env")
         seen.add(key)
     # Recreate the API container on edits, including editors using rename().

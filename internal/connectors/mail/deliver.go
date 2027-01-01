@@ -23,6 +23,8 @@ type letter struct {
 func (r *Relay) Send(ctx context.Context, v identity.Mail) (int, error) {
 	msg := letter{ID: v.ID, To: v.Address, ExpiresAt: v.ExpiresAt.UTC()}
 	switch v.Purpose {
+	case identity.MailRegistration:
+		msg.Subject = "CampusOS 注册邮箱验证"
 	case "verify":
 		msg.Subject = "CampusOS 找回邮箱验证"
 	case "reset":

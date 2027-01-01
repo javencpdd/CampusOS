@@ -575,6 +575,7 @@ export type IdentityRecoveryStatusResult = {
 };
 
 export type IdentityRegistrationResult = {
+  "emailRequired": boolean;
   "open": boolean;
   "recovery": boolean;
 };
@@ -585,6 +586,11 @@ export type IdentityRemoveAddressInput = {
 export type IdentityRemoveAddressResult = void;
 
 export type IdentityRemoveDeviceResult = void;
+
+export type IdentityRequestRegistrationCodeInput = {
+  "address": string;
+};
+export type IdentityRequestRegistrationCodeResult = void;
 
 export type IdentityResetPasswordInput = {
   "code": string;
@@ -628,6 +634,8 @@ export type IdentitySignInResult = {
 export type IdentitySignOutResult = void;
 
 export type IdentitySignUpInput = {
+  "address"?: string;
+  "code"?: string;
   "displayName": string;
   "login": string;
   "password": string;
@@ -1367,6 +1375,8 @@ export function createAPI(send: Transport) {
       send<IdentityRemoveAddressResult>({ method: "POST", url: "/api/account/recovery/remove", body }, options),
     identityRemoveDevice: (path: { id: string }, options?: RequestOptions) =>
       send<IdentityRemoveDeviceResult>({ method: "DELETE", url: "/api/account/devices/" + encodeURIComponent(path.id) }, options),
+    identityRequestRegistrationCode: (body: IdentityRequestRegistrationCodeInput, options?: RequestOptions) =>
+      send<IdentityRequestRegistrationCodeResult>({ method: "POST", url: "/api/registration/code", body }, options),
     identityResetPassword: (body: IdentityResetPasswordInput, options?: RequestOptions) =>
       send<IdentityResetPasswordResult>({ method: "POST", url: "/api/recovery/reset", body }, options),
     identityRevokeDevices: (body: IdentityRevokeDevicesInput, options?: RequestOptions) =>

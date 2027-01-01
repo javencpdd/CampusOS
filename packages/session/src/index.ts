@@ -79,10 +79,12 @@ export function createSession(audience: Audience, actions: Actions, notify: () =
     } catch (err) {
       if (generation !== own || closed) return;
       const status = err instanceof ApiError ? err.status : 0;
+      const verifyingEmail = "address" in input && !!input.address;
       const reason = status === 401 ? "账号或密码不正确，请重试。"
         : status === 429 ? "请求较多，请稍后重试。"
-        : status === 409 ? "这个账号已经注册，请登录或更换账号。"
+        : status === 409 ? (verifyingEmail ? "账号或邮箱已被使用，请登录或更换后重试。" : "这个账号已经注册，请登录或更换账号。")
         : status === 403 ? "当前不允许此操作。"
+        : status === 400 && verifyingEmail ? "请核对账号信息和邮箱验证码。验证码过期时请重新发送。"
         : status === 400 || status === 413 ? "请检查填写的内容和长度。"
         : "displayName" in input ? "注册结果尚未确认，请先尝试用新账号登录。"
         : "暂时无法登录，请检查连接后重试。";

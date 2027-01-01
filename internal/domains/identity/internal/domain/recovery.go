@@ -23,6 +23,12 @@ type Challenge struct {
 	Address Digest
 }
 
+type RegistrationChallenge struct {
+	ID      uuid.UUID
+	Token   Digest
+	Address Digest
+}
+
 // A contact is a single ASCII mailbox. Never allow display names, multiple
 // recipients or header control characters into the mail adapter.
 func Mailbox(raw string) (string, error) {

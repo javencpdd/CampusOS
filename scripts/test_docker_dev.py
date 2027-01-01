@@ -66,7 +66,10 @@ class DevelopmentSettings(unittest.TestCase):
         self.assertFalse(path.exists())
         for invalid in (b"CAMPUSOS_DATABASE_URL=other", b"COMPOSE_FILE=other", b"PATH=/tmp",
                         b"CAMPUSOS_MODEL_TOKEN_lower=weak", b"CAMPUSOS_MODEL_CATALOG",
+                        b"CAMPUSOS_MAIL_TOKEN_lower=weak", b"CAMPUSOS_MAIL_SEAL_=empty",
+                        b"CAMPUSOS_MAIL_RELAY_EXTRA=other", b"CAMPUSOS_REGISTRATION_EXTRA=email",
                         b"CAMPUSOS_MODEL_CATALOG=1\nCAMPUSOS_MODEL_CATALOG=2",
+                        b"CAMPUSOS_MAIL_TOKEN_SCHOOL=1\nCAMPUSOS_MAIL_TOKEN_SCHOOL=2",
                         b"CAMPUSOS_ADMIN_EXTENSION_KEYS=secret\x00data", b"x" * 131073):
             path.write_bytes(invalid)
             with self.assertRaisesRegex(ValueError, "management.env"):
@@ -88,19 +91,30 @@ class DevelopmentSettings(unittest.TestCase):
     @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "Linux container entrypoint")
     def test_management_is_literal_and_server_only(self):
         path = self.home / "management.env"
-        key = "CAMPUSOS_MODEL_TOKEN_CHAT"
-        catalog = '{"value":"$HOME $(printf ignored) = 单行"}'
-        path.write_bytes(("# local\r\nCAMPUSOS_MODEL_CATALOG=" + catalog +
-                          "\r\nCAMPUSOS_ADMIN_EXTENSION_KEYS=campus=abc==\r\n" + key + "=fixture").encode())
-        dev.config(self.home)
+        settings = {
+            "CAMPUSOS_MODEL_CATALOG": '{"value":"$HOME $(printf ignored) = 单行"}',
+            "CAMPUSOS_ADMIN_EXTENSION_KEYS": "campus=abc==",
+            "CAMPUSOS_MODEL_TOKEN_CHAT": "fixture",
+            "CAMPUSOS_REGISTRATION": "email",
+            "CAMPUSOS_MAIL_RELAY": '{"url":"http://127.0.0.1:19251/messages","credential":"SCHOOL","key":"QUEUE","idempotent":true}',
+            "CAMPUSOS_MAIL_TOKEN_SCHOOL": "mail-token-fixture",
+            "CAMPUSOS_MAIL_SEAL_QUEUE": "mail-seal-fixture",
+        }
+        path.write_bytes("\r\n".join(["# local", *(f"{key}={value}" for key, value in settings.items())]).encode())
+        with patch.dict(os.environ, {"CAMPUSOS_MAIL_TOKEN_SCHOOL": "do-not-inherit"}):
+            _, env = dev.config(self.home)
+        self.assertTrue(settings.keys().isdisjoint(env))
+        self.assertNotIn("mail-token-fixture", str(env))
+        self.assertNotIn("mail-seal-fixture", str(env))
         runner = dev.BASE / "dev-management.sh"
-        probe = "import os,json;print(json.dumps([os.environ[n] for n in " + repr([
-            "CAMPUSOS_MODEL_CATALOG", "CAMPUSOS_ADMIN_EXTENSION_KEYS", key]) + "]))"
+        probe = f"import os,json;print(json.dumps({{name: os.environ[name] for name in {list(settings)!r}}}))"
         result = subprocess.run(["bash", runner, path, sys.executable, "-c", probe],
                                 capture_output=True, check=True)
-        self.assertEqual(json.loads(result.stdout), [catalog, "campus=abc==", "fixture"])
+        self.assertEqual(json.loads(result.stdout), settings)
         self.assertFalse(result.stderr)
-        for bad in ("PATH=private-fixture", key + "=private-fixture\n" + key + "=another",
+        for bad in ("PATH=private-fixture", "CAMPUSOS_MODEL_TOKEN_CHAT=private-fixture\nCAMPUSOS_MODEL_TOKEN_CHAT=another",
+                    "CAMPUSOS_MAIL_TOKEN_lower=private-fixture", "CAMPUSOS_MAIL_SEAL_=private-fixture",
+                    "CAMPUSOS_MAIL_RELAY_EXTRA=private-fixture", "CAMPUSOS_REGISTRATION_EXTRA=private-fixture",
                     "export CAMPUSOS_MODEL_CATALOG=private-fixture"):
             path.write_text(bad)
             result = subprocess.run(["bash", runner, path, "true"], capture_output=True)
@@ -114,6 +128,7 @@ class DevelopmentSettings(unittest.TestCase):
         view = json.loads(subprocess.check_output([*cmd, "config", "--format", "json"], env=env, cwd=dev.ROOT))
         services = view["services"]
         self.assertEqual(set(dev.SERVICES), set(services))
+        self.assertEqual(services["api"]["environment"]["CAMPUSOS_REGISTRATION"], "managed")
         self.assertFalse(services["database"].get("ports"))
         for service in services.values():
             self.assertTrue(service.get("healthcheck", {}).get("test"))

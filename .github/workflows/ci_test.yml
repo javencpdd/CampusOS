@@ -1,8 +1,9 @@
+# 更新时间：2027-01-01
 name: Site checks
 
 "on":
   push:
-    branches: [main, develop, "architecture/**", "feature/**", "fix/**", "codex/**"]
+    branches: [main, develop, djw-update, "architecture/**", "feature/**", "fix/**", "codex/**"]
   pull_request:
   workflow_dispatch:
 

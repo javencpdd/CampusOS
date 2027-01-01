@@ -79,3 +79,28 @@ func TestKnowledgeBackfillStartsTwoResumableScans(t *testing.T) {
 		}
 	}
 }
+
+func TestUpgradeRegistrationDefaultsPreserveAccounts(t *testing.T) {
+	ctx := t.Context()
+	pool := fixtures.Pool(t, fixtures.Database(t))
+	chain, err := modular.Chain()
+	if err != nil || len(chain) < 41 {
+		t.Fatal("missing registration migration")
+	}
+	if _, err := bootstrap.RunTestChain(ctx, pool, true, chain[:40]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO identity.accounts(kind,login,display_name,password_hash)
+	 VALUES('user','existing','原有成员',repeat('x',60))`); err != nil {
+		t.Fatal(err)
+	}
+	state, err := bootstrap.RunTestChain(ctx, pool, true, chain[:41])
+	if err != nil || state.Applied != 1 {
+		t.Fatalf("upgrade: %+v %v", state, err)
+	}
+	var ok bool
+	if err := pool.QueryRow(ctx, `SELECT (SELECT mode='email' AND revision=1 FROM identity.registration_policy WHERE singleton)
+	  AND EXISTS(SELECT FROM identity.accounts WHERE login='existing' AND enabled AND display_name='原有成员')`).Scan(&ok); err != nil || !ok {
+		t.Fatalf("upgrade defaults or account changed: %v", err)
+	}
+}

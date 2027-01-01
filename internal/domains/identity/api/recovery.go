@@ -10,10 +10,13 @@ import (
 
 var ErrLimited = errors.New("verification rate limit reached")
 
+const MailRegistration = "registration"
+
 // Mailer receives a single short-lived delivery in the transaction that
 // creates the challenge. Never put a code into an event or audit record.
 type Mailer interface {
 	MailEnabled() bool
+	MailReady(context.Context) bool
 	EnqueueMail(context.Context, Mail) error
 }
 

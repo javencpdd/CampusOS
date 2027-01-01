@@ -1,0 +1,9 @@
+{
+  "eventId": "60236f2b-065a-4c74-aa28-a2b02bbb5a8f",
+  "name": "identity.registration.updated",
+  "schemaVersion": 1,
+  "resourceId": "b75ce28d-1d21-44a8-8fdc-18fe43de3e72",
+  "resourceVersion": 2,
+  "occurredAt": "2027-01-01T13:50:00Z",
+  "correlationId": "a3214490-6b9c-48a5-8da2-2f310260ddd6"
+}

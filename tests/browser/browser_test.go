@@ -46,6 +46,11 @@ func runBrowser(t *testing.T, spec string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// These scenarios exercise explicit password-only registration.
+	switch filepath.ToSlash(spec) {
+	case "identity/registration.spec.ts", "activities/campus.spec.ts", "moderation/review.spec.ts", "publishing/article.spec.ts":
+		cfg.RegistrationOverride = "open"
+	}
 	managedProvider(t, &cfg, spec)
 	mailbox := testMailbox(t, &cfg, spec)
 	startConnector := connectorService(t, &cfg, pool, spec)

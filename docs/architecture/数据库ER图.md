@@ -1,6 +1,6 @@
 # 数据库 ER 图
 
-当前迁移截至 `000039`，覆盖 20 个 schema、78 张表和 59 个外键列。运行 `make database-er` 可随数据库目录一起更新。
+当前迁移截至 `000041`，覆盖 20 个 schema、80 张表和 59 个外键列。运行 `make database-er` 可随数据库目录一起更新。
 
 每个框是一张表。箭头从含外键的表指向被引用的表，线上标出源字段和目标字段。同一对表之间的外键列合在一条线上显示，具体约束组合以迁移 SQL 为准。
 
@@ -158,8 +158,10 @@ flowchart LR
     t8["identity.personal_tokens"]
     t9["identity.personal_usage"]
     t10["identity.recovery_contacts"]
-    t11["identity.role_bindings"]
-    t12["identity.sessions"]
+    t11["identity.registration_challenges"]
+    t12["identity.registration_policy"]
+    t13["identity.role_bindings"]
+    t14["identity.sessions"]
     t2 -->|"account_id → id"| t1
     t3 -->|"account_id → id"| t1
     t4 -->|"account_id → id"| t1
@@ -169,8 +171,8 @@ flowchart LR
     t8 -->|"grant_id → id"| t5
     t9 -->|"account_id → id"| t1
     t10 -->|"account_id → id"| t1
-    t11 -->|"account_id → id<br/>changed_by → id"| t1
-    t12 -->|"account_id → id"| t1
+    t13 -->|"account_id → id<br/>changed_by → id"| t1
+    t14 -->|"account_id → id"| t1
 ```
 
 ## inference

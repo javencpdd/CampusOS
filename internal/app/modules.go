@@ -94,7 +94,9 @@ func business(database *db.Database, cfg config.Config, volume *assets.Volume) (
 	if err != nil {
 		return nil, err
 	}
-	users := identity.NewWithPolicy(database, identity.Policy{RegistrationClosed: cfg.RegistrationClosed})
+	users := identity.NewWithPolicy(database, identity.Policy{
+		RegistrationOverride: cfg.RegistrationOverride, DisableWorkers: cfg.DisableWorkers,
+	})
 	forum := community.New(database, users)
 	directory := community.NewDirectory(database)
 	cases := moderation.New(database)

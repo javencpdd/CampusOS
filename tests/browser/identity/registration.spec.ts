@@ -22,6 +22,7 @@ for (const width of [1366, 320]) {
       const password = page.getByLabel("密码", { exact: true });
       const confirmation = page.getByLabel("确认密码");
       await signUp.click();
+      await submit.waitFor();
       await checkWidth(page);
       await screenshot(page, "signup-" + width);
       await page.getByLabel("账号", { exact: true }).fill(person.login);

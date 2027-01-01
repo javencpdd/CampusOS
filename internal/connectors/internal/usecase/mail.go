@@ -15,6 +15,7 @@ import (
 )
 
 type Relay interface {
+	Ready(context.Context) bool
 	Digest() string
 	Seal(identity.Mail) ([]byte, error)
 	Open(uuid.UUID, []byte) (identity.Mail, error)
@@ -61,7 +62,7 @@ func (s Service) DispatchMail(ctx context.Context) error {
 		if err != nil {
 			return discard()
 		}
-		ok, err := s.Accounts.MailActive(tx, job.ID)
+		ok, err := s.Accounts.MailActive(tx, job.ID, letter.Purpose)
 		if err != nil {
 			return err
 		}
@@ -89,7 +90,7 @@ func (s Service) deliverMail(parent context.Context, letter identity.Mail, attem
 	defer cancel()
 	ctx, stop := outbound.Watch(ctx, events.ErrStale, func(probe context.Context) error {
 		return s.DB.Within(probe, func(tx context.Context) error {
-			ok, err := s.Accounts.MailActive(tx, letter.ID)
+			ok, err := s.Accounts.MailActive(tx, letter.ID, letter.Purpose)
 			if err != nil {
 				return err
 			}

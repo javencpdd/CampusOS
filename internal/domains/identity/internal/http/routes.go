@@ -13,8 +13,6 @@ type Accounts interface {
 	Scope(context.Context, api.Actor) (api.Scope, error)
 	ReplaceSession(context.Context, api.Kind, string, string, string) (api.Session, error)
 	SignOut(context.Context, api.Kind, string) error
-	RegistrationOpen() bool
-	SignUp(context.Context, api.SignUp, string) (api.Session, error)
 }
 
 type credentials struct {
@@ -22,7 +20,7 @@ type credentials struct {
 	Password string `json:"password"`
 }
 
-func Register(r *registry.Registry, accounts Accounts, mail usecase.Recovery) {
+func Register(r *registry.Registry, accounts Accounts, signup usecase.Registration, mail usecase.Recovery) {
 	recovery(r, mail)
 	slots := make(chan struct{}, 4)
 	for _, scope := range []struct {
@@ -41,34 +39,7 @@ func Register(r *registry.Registry, accounts Accounts, mail usecase.Recovery) {
 	}
 	registerSessions(r, accounts, api.User, "", "/api/session", "普通用户", slots)
 	registerSessions(r, accounts, api.Admin, "admin", "/api/admin/session", "管理员", make(chan struct{}, 2))
-	registry.Handle(r, registry.Operation{
-		ID: "identity.registration", Owner: "identity", Summary: "查询普通用户注册是否开放",
-		Method: "GET", Path: "/api/registration", Audience: registry.Guest, Permission: "user.registration",
-		Status: 200, Retry: "safe",
-	}, func(_ *registry.Call, _ registry.Empty) (api.Registration, error) {
-		return api.Registration{Open: accounts.RegistrationOpen(), Recovery: mail.Mail.MailEnabled()}, nil
-	})
-	registry.Handle(r, registry.Operation{
-		ID: "identity.signUp", Owner: "identity", Summary: "注册普通账号并创建登录会话",
-		Method: "POST", Path: "/api/accounts", Audience: registry.Guest, Permission: "user.signUp",
-		Status: 201, Retry: "never", MaxBytes: 2048, Errors: []int{409, 429},
-	}, func(c *registry.Call, in api.SignUp) (api.Session, error) {
-		if !accounts.RegistrationOpen() {
-			return api.Session{}, registry.Forbidden
-		}
-		select {
-		case slots <- struct{}{}:
-			defer func() { <-slots }()
-		default:
-			return api.Session{}, registry.Busy
-		}
-		s, err := accounts.SignUp(c, in, middleware.Token(c.Request, api.User))
-		if err != nil {
-			return api.Session{}, err
-		}
-		c.SetSession(api.User, s)
-		return s, nil
-	})
+	registerRegistration(r, signup, slots)
 }
 
 // The installer selects the principal, cookie scope and session routes.

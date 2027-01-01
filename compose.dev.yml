@@ -60,7 +60,7 @@ services:
       CAMPUSOS_DATA_DIR: /var/lib/campusos
       CAMPUSOS_HTTP_ADDR: 0.0.0.0:18100
       CAMPUSOS_SECURE_COOKIES: "false"
-      CAMPUSOS_REGISTRATION: open
+      CAMPUSOS_REGISTRATION: managed
       CAMPUSOS_LOCAL_WORKERS: "on"
     volumes:
       - originals:/var/lib/campusos

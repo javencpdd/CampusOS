@@ -9,6 +9,7 @@
 | 要解决的问题 | 入口 |
 | --- | --- |
 | 从浏览器使用校园论坛 | [操作指南](../docs-site/guide/getting-started.md) · [站点介绍](../docs-site/guide/introduction.md) |
+| 成员注册与邮箱验证 | [注册设置和邮件网关](../docs-site/operations/integrations.md#注册与邮件服务) · [开发站启用邮箱验证](../docs-site/deployment/docker-development.md#启用邮箱验证) |
 | 使用个人工具访问论坛 | [签发和撤销设备](../docs-site/guide/permission-configuration.md) · [27 项个人接口](../contracts/http/personal-v1.openapi.json) · [SDK 与模拟站点](../sdk/personal-api/dotnet/README.md) · [个人 API 开发包](../tools/personalapi/README.md) |
 | 在 Windows 阅读、编辑或连接个人模型 | [客户端操作](../apps/windows/README.md) · [打包与回退](../deploy/windows/README.md) · [真机验收条件](plan/04-实施路线与验收.md) |
 | 在本机安装或编写插件 | [个人插件协议](../contracts/windows-plugins/README.md) · [模板与示例](../sdk/windows-plugins/README.md) · [个人插件开发包](../tools/windowskit/author.md) |

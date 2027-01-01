@@ -38,7 +38,7 @@ CampusOS 是一个用 **Go 和 PostgreSQL** 构建的开源校园论坛。成员
 
 本机需要 Docker Engine 或 Docker Desktop、Compose v2 和 Python 3.10 及以上版本。Python 用于运行[开发环境脚本](scripts/docker_dev.py)。默认由 [Docker 镜像](deploy/docker/Dockerfile.dev)提供 Go 1.25 和 Node.js 22，本机无需另装这两项。
 
-开发站只绑定本机，默认允许注册。在项目根目录按终端类型选择一组命令，逐行执行。
+开发站只绑定本机。在项目根目录按终端类型选择一组命令，逐行执行。
 
 **Linux 或 WSL（Bash）**
 
@@ -68,6 +68,8 @@ CampusOS 是一个用 **Go 和 PostgreSQL** 构建的开源校园论坛。成员
 | 后台 | [127.0.0.1:3001/admin/](http://127.0.0.1:3001/admin/) |
 | 文档 | [127.0.0.1:3002/](http://127.0.0.1:3002/) |
 | 就绪检查 | [127.0.0.1:18100/readyz](http://127.0.0.1:18100/readyz) |
+
+**成员注册默认要求验证邮箱。** 未配置或无法连接[邮件网关](docs-site/deployment/docker-development.md#启用邮箱验证)时，论坛提示暂时无法注册。首个管理员仍可登录[后台注册设置](http://127.0.0.1:3001/admin/registration)查看状态和调整注册方式。
 
 `setup` 创建独立的 `deploy/docker/.site-dev/`，不读取旧 `.env.dev.local`。修改设置后执行 `up`，修改依赖、构建配置或开发镜像后执行 `rebuild`。`down` 保留卷。Go 代理不可达时可使用[本机模块缓存](docs-site/deployment/docker-development.md)。开发设置不可直接用于生产。
 

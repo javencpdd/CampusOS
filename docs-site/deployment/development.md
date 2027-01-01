@@ -30,7 +30,7 @@ build/site/bin/campusosctl instance admin-init --login owner --name 校园管理
 build/site/bin/server
 ```
 
-首个管理员只初始化一次，密码在交互终端输入。打开 [论坛](http://127.0.0.1:18100/) 和 [管理端](http://127.0.0.1:18100/admin/)。在管理端建立开放版块，再用普通成员账号验证发帖。开发时可在独立终端分别运行 `make web-dev`、`make admin-dev` 和 `make docs-dev`，以各终端实际地址为准。
+首个管理员只初始化一次，密码在交互终端输入。打开 [论坛](http://127.0.0.1:18100/) 和 [管理端](http://127.0.0.1:18100/admin/)。在管理端建立开放版块，进入「注册设置」核对[邮箱验证与邮件服务](/operations/integrations#注册与邮件服务)，再用普通成员账号验证发帖。开发时可在独立终端分别运行 `make web-dev`、`make admin-dev` 和 `make docs-dev`，以各终端实际地址为准。
 
 ## 验证
 

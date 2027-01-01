@@ -12,6 +12,7 @@ updatedAt: '2027-01-01'
 
 | 功能 | 配置与授权 |
 | --- | --- |
+| 成员注册 | 默认验证邮箱。未配置邮件服务时暂停注册，详见[注册与邮件服务](/operations/integrations#注册与邮件服务) |
 | 管理插件 | `CAMPUSOS_ADMIN_EXTENSION_KEYS` 只登记可信发布者公钥。[导入后按版块审批](/plugins/package-import) |
 | 管理模型 | `CAMPUSOS_MODEL_CATALOG` 和单独的 `CAMPUSOS_MODEL_TOKEN_*`。由管理员确认目标与场景，详见[模型接入](/guide/managed-ai) |
 | 个人 API | 新站默认关闭。站点所有者在「个人 API」启用，成员自己[创建设备](/guide/permission-configuration) |

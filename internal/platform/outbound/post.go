@@ -24,6 +24,12 @@ func Post(ctx context.Context, target string, payload []byte, headers http.Heade
 	return exchange(ctx, http.MethodPost, target, payload, headers, limit)
 }
 
+// Head checks a fixed endpoint without submitting a delivery.
+func Head(ctx context.Context, target string, headers http.Header) (int, error) {
+	res, err := exchange(ctx, http.MethodHead, target, nil, headers, 1)
+	return res.Status, err
+}
+
 // Get reads metadata from the same approved origin with identical response limits.
 func Get(ctx context.Context, target string, headers http.Header, limit int64) (Response, error) {
 	return exchange(ctx, http.MethodGet, target, nil, headers, limit)
