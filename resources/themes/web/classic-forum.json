@@ -1,0 +1,48 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "classic-forum",
+  "name": "经典论坛",
+  "target": "web",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "紧凑主题行、行内日期和横向版块，优先浏览大量新帖。",
+  "tokens": {
+    "accent": "#513c74",
+    "night": "#cfbdff",
+    "highlight": "#ebb06c",
+    "mode": "system",
+    "font": "sans",
+    "size": "normal",
+    "density": "compact",
+    "corners": "square",
+    "buttons": "rounded",
+    "shadow": "none",
+    "icons": "regular",
+    "motion": "none"
+  },
+  "layout": {
+    "desktop": "forum",
+    "width": "wide",
+    "regions": [
+      "boards",
+      "feed",
+      "shortcuts"
+    ],
+    "tablet": "stack",
+    "mobile": "drawer",
+    "navigation": [
+      "community",
+      "knowledge",
+      "documents",
+      "inbox"
+    ]
+  },
+  "surfaces": {
+    "texture": "plain",
+    "hero": "minimal",
+    "list": "compact",
+    "reading": "normal"
+  }
+}

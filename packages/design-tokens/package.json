@@ -1,0 +1,9 @@
+{
+  "name": "@campusos/design-tokens",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    ".": "./src/index.ts"
+  }
+}

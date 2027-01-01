@@ -1,0 +1,26 @@
+# Merge only for offline commands in a NEW target project. Both databases
+# must be available, and both application services must remain stopped.
+services:
+  ctl:
+    environment:
+      CAMPUSOS_SOURCE_DB_HOST: pg-${CAMPUSOS_SOURCE_PROJECT:?missing source project}
+    secrets: [source_password]
+    networks: [source]
+    volumes:
+      - source_originals:/mnt/campusos-source:ro
+      - source_backups:/mnt/campusos-backups:ro
+
+networks:
+  source:
+    external: true
+    name: ${CAMPUSOS_SOURCE_PROJECT}_backend
+volumes:
+  source_originals:
+    external: true
+    name: ${CAMPUSOS_SOURCE_PROJECT}_originals
+  source_backups:
+    external: true
+    name: ${CAMPUSOS_SOURCE_PROJECT}_backups
+secrets:
+  source_password:
+    file: ${CAMPUSOS_SOURCE_DIRECTORY:?missing source directory}/secrets/application

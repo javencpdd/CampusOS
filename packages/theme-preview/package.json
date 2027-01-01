@@ -1,0 +1,16 @@
+{
+  "name": "@campusos/theme-preview",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@campusos/theme-schema": "workspace:*",
+    "@campusos/layout-engine": "workspace:*",
+    "@campusos/theme-engine": "workspace:*",
+    "vue": "3.5.38",
+    "@campusos/icons": "workspace:*",
+    "@campusos/ui-web": "workspace:*",
+    "@campusos/ui-admin": "workspace:*",
+    "@campusos/design-tokens": "workspace:*"
+  }
+}

@@ -1,11 +1,11 @@
 ---
 name: campusos-data-architecture-sync
-description: Audit and synchronize CampusOS migrations, system-managed schema tables, persistent data boundaries, and the Admin data-architecture view. Use when migrations or migrate scripts change, when checking migration redundancy or rollback safety, when storage/plugin data layout changes, or when auditing `admin/src/modules/architecture/pages/SystemArchitectureView.vue` and the Admin `/architecture` page.
+description: Audit CampusOS migration history and synchronize PostgreSQL structure with the Admin catalog, the generated database guide and documented storage boundaries. Use for schema changes, recovery or compatibility reviews, and the data architecture page.
 ---
 
 # Repository Skill bridge
 
-> 更新时间：2026-08-28
+> 更新时间：2027-01-01
 
 Immediately read [campusos-data-architecture-sync canonical instructions](../../../skills/sources/campusos-data-architecture-sync/SKILL.md) completely before taking task actions, then follow them faithfully.
 

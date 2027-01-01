@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Vault/Vault.csproj" />
+    <ProjectReference Include="../../../../sdk/windows-plugins/dotnet/CampusOS.PluginPackages/CampusOS.PluginPackages.csproj" />
+  </ItemGroup>
+</Project>

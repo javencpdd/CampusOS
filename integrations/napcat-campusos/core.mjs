@@ -51,7 +51,9 @@ export function validateCatalog(catalog) {
       catalog.documents.length < 1 || catalog.documents.length > 32) throw Error('公开文档目录无效');
   const seen = new Set();
   for (const doc of catalog.documents) {
-    if (!doc || !/^(guide|plugins|project|deployment)\/[a-z0-9-]+\.html$/.test(doc.path) || seen.has(doc.path) ||
+    if (!doc || typeof doc.path !== 'string' ||
+        !(doc.path === 'api/personal.html' || /^(guide|plugins|project|deployment)\/[a-z0-9-]+\.html$/.test(doc.path)) ||
+        seen.has(doc.path) ||
         typeof doc.title !== 'string' || doc.title.length > 80 || typeof doc.summary !== 'string' || doc.summary.length > 160 ||
         typeof doc.text !== 'string' || doc.text.length > 40000 || !/^[a-f0-9]{64}$/.test(doc.sha256)) throw Error('公开文档条目无效');
     if (/[\r\n\[\]]/.test(doc.title + doc.summary)) throw Error('公开文档展示字段无效');

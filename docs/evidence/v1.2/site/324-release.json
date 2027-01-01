@@ -1,0 +1,160 @@
+{
+  "revision": "63b6f1d6bc83d96cccc875ba01bd0c0b5ab00ddd77b8ec9991c8bdd1ef0e7e02",
+  "checksum": "5cc0436bcdc689f2f6a0e8850fbd813646d229982149fd7e821290845c1b3877",
+  "inputs": 821,
+  "base": "be7904559962d5fc3d0afe5627ec4af61b24163c",
+  "dirty": true,
+  "rebuild": true,
+  "upgrade": [
+    {
+      "auditPreserved": true,
+      "freshAccessRequired": true,
+      "migration": [
+        33,
+        36
+      ],
+      "originalAndDocumentChecked": true,
+      "ownerVerified": true,
+      "privacyVerified": true,
+      "sessionsRevoked": true,
+      "source": "69557a1d43ea11045d6e783ebdd9776094d86fb33eb27dffcf8dd7487080ba48",
+      "sourceSealed": true,
+      "target": "63b6f1d6bc83d96cccc875ba01bd0c0b5ab00ddd77b8ec9991c8bdd1ef0e7e02"
+    }
+  ],
+  "native": [
+    {
+      "platform": "native",
+      "revision": "63b6f1d6bc83d96cccc875ba01bd0c0b5ab00ddd77b8ec9991c8bdd1ef0e7e02",
+      "schema": 36,
+      "recovery_point_utc": "2026-12-31T13:22:34.013558Z",
+      "backup_manifest_sha256": "ba5fb3438d0ad21485f37a7c5e9cf6f9da7b6ad65c81d12e13efa74d24faa670",
+      "tables": 68,
+      "objects": 1,
+      "object_bytes": 19,
+      "original_sha256": "ef2b895161177bad688146e5ec768ce0632144a654f0daca6e256f67bbfa20e2",
+      "backup_ms": 355,
+      "restore_ms": [
+        2984,
+        2947
+      ],
+      "review_ms": [
+        747,
+        807
+      ],
+      "activate_ms": 720,
+      "exercise_to_ready_ms": 9907,
+      "retained": [
+        "post",
+        "document binding",
+        "original file",
+        "owner login"
+      ],
+      "verified": [
+        "online backup refusal",
+        "wrong snapshot checksum refusal",
+        "quarantine",
+        "live source lock",
+        "two-candidate race",
+        "source seal",
+        "revoked user and admin sessions",
+        "new target write"
+      ]
+    },
+    {
+      "baseline": "e86e7e17d5cc15a943f3621e4a73146d032596e9666fcadab54248259dbb941c",
+      "candidate": "63b6f1d6bc83d96cccc875ba01bd0c0b5ab00ddd77b8ec9991c8bdd1ef0e7e02",
+      "damagedInstallRejected": true,
+      "instancePreserved": true,
+      "migration": 36,
+      "originalPreserved": true,
+      "outageLiveStatus": 204,
+      "outageReadyResponseMs": 505,
+      "outageReadyStatus": 503,
+      "platform": "linux-amd64",
+      "readyAfterDatabaseUnpauseMs": 30,
+      "recoveredReadyStatus": 204,
+      "rollbackAndVerifyMs": 667,
+      "sessionsPreserved": true,
+      "staleSwitchRejected": true,
+      "switchAndVerifyMs": 861,
+      "threadPreserved": true,
+      "uninitializedStartupRejected": true
+    }
+  ],
+  "docker": [
+    {
+      "candidate": "63b6f1d6bc83d96cccc875ba01bd0c0b5ab00ddd77b8ec9991c8bdd1ef0e7e02",
+      "migration": 36,
+      "original_bytes": 34,
+      "original_sha256": "bd50430834e2367c4f15f4753396ccdc9df03bc8215833d1c052fefbb9f928a9",
+      "outage": {
+        "container_unhealthy_ms": 30173,
+        "rejected_ms": 508,
+        "restored_ms": 29
+      },
+      "previous": "e86e7e17d5cc15a943f3621e4a73146d032596e9666fcadab54248259dbb941c",
+      "result": "passed"
+    },
+    {
+      "platform": "docker",
+      "revision": "63b6f1d6bc83d96cccc875ba01bd0c0b5ab00ddd77b8ec9991c8bdd1ef0e7e02",
+      "schema": 36,
+      "recovery_point_utc": "2026-12-31T13:24:51.886794Z",
+      "backup_manifest_sha256": "62f6aa4bbb54bb1e744caf3125ebf8eb185998c8fbf1002c4f6eaed6d3a48e0d",
+      "tables": 68,
+      "objects": 1,
+      "object_bytes": 19,
+      "original_sha256": "ef2b895161177bad688146e5ec768ce0632144a654f0daca6e256f67bbfa20e2",
+      "backup_ms": 1429,
+      "restore_ms": [
+        4371,
+        4867
+      ],
+      "review_ms": [
+        2020,
+        1926
+      ],
+      "activate_ms": 2100,
+      "exercise_to_ready_ms": 43506,
+      "retained": [
+        "post",
+        "document binding",
+        "original file",
+        "owner login"
+      ],
+      "verified": [
+        "online backup refusal",
+        "wrong snapshot checksum refusal",
+        "quarantine",
+        "live source lock",
+        "two-candidate race",
+        "source seal",
+        "revoked user and admin sessions",
+        "new target write"
+      ]
+    }
+  ],
+  "browserSuites": 34,
+  "ui": {
+    "browser": {
+      "pages": 14,
+      "deferredContrastChecks": 22,
+      "lowestSupplementalRatio": 6.428676485350816,
+      "packs": 12
+    },
+    "native": {
+      "pages": 14,
+      "deferredContrastChecks": 22,
+      "lowestSupplementalRatio": 6.428676485350816,
+      "packs": 12
+    },
+    "docker": {
+      "pages": 14,
+      "deferredContrastChecks": 22,
+      "lowestSupplementalRatio": 6.428676485350816,
+      "packs": 12
+    }
+  },
+  "racePackages": 56
+}

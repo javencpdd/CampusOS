@@ -1,15 +1,18 @@
+---
+updatedAt: '2027-01-01'
+---
+
 # 开发一个 QQ 文档助手适配插件
 
-> 更新时间：2026-10-28（Asia/Shanghai）
-> 示例：`campusos-qqbot` 0.1.0；本次目标为 Linux 上已有 NapCat 的 QQ 机器人。
+> `campusos-qqbot` 0.1.0 · Linux 上的独立 OneBot 适配器
 
 本教程对应 `integrations/napcat-campusos/` 的实际代码：独立运行的 OneBot 11 适配插件，在指定 QQ 群查询随包公开项目文档，返回来源链接。运行不依赖 CampusOS API、数据库或模型，链接是否可打开取决于官网部署。
 
 ## 1. 先验证宿主合同
 
-CampusOS v5 插件没有已发布的 IM 消息入口；不能为了 QQ 放开其网络隔离。本机 NapCat 构建的原生加载器又有硬编码官方 ID 白名单，会拒绝自定义原生插件。不要改加载器，也不要冒用官方 ID。
+管理端只接收举报提示规则，Windows 个人插件没有 IM 消息接口。QQ 文档助手使用独立的 OneBot 11 连接，在获准的群内查询随包公开资料。
 
-因此本例是**独立 OneBot 适配插件**，使用现有 QQ 登录，通过仅回环监听的正向 WebSocket 接入。它不是 CampusOS v5 包，也不是 NapCat 原生包，不能导入二者的插件管理页。源码放在 `integrations/`，`plugins/` 继续保留给需要通过 v5 Manifest 检查的平台插件。
+源码放在 `integrations/napcat-campusos/`。通过仅回环监听的正向 WebSocket 接入已登录的 NapCat。请在独立进程中启动，无须向论坛或 NapCat 原生插件目录导入文件。
 
 选择标准协议便于以后适配其他实现，但本次没有实测 SnowLuma，不宣称已经兼容。原生插件接口与 OneBot 协议也不能混为一谈。
 

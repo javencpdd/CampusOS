@@ -1,0 +1,45 @@
+CampusOS v1.2.299-dev | 2026-12-30 | PostgreSQL 16 | GOMAXPROCS=4 | make modular-search-performance
+Two isolated fresh databases per run. 10 warmups and 100 HTTP samples per input. Plan rows are candidates before authorization.
+Synthetic items in one public collection (10%) and one campus-only collection (90%). No concurrent writer. Indices and heap warmed.
+
+baseline | migrations through 000029 | ANY predicates for both kinds
+rows=10000 public=1000
+candidates=common plans=search_items_terms rows=32 shared_hit=255 shared_read=0 temp_write=0
+candidates=rare plans=search_items_terms rows=10 shared_hit=12 shared_read=0 temp_write=0
+candidates=empty plans=search_items_terms rows=0 shared_hit=3 shared_read=0 temp_write=0
+candidates=inaccessible plans=search_items_time rows=0 shared_hit=302 shared_read=0 temp_write=0
+request=common samples=100 p50_us=5317 p95_us=6537
+request=rare samples=100 p50_us=2941 p95_us=3631
+request=empty samples=100 p50_us=1509 p95_us=1889
+request=inaccessible samples=100 p50_us=7864 p95_us=9224
+rows=100000 public=10000
+candidates=common plans=search_items_terms rows=32 shared_hit=2518 shared_read=0 temp_write=0
+candidates=rare plans=search_items_terms rows=32 shared_hit=102 shared_read=0 temp_write=0
+candidates=empty plans=search_items_terms rows=0 shared_hit=3 shared_read=0 temp_write=0
+candidates=inaccessible plans=search_items_time rows=0 shared_hit=2998 shared_read=0 temp_write=0
+request=common samples=100 p50_us=14131 p95_us=30197
+request=rare samples=100 p50_us=5784 p95_us=9014
+request=empty samples=100 p50_us=1601 p95_us=2069
+request=inaccessible samples=100 p50_us=54300 p95_us=66045
+
+candidate | migrations through 000030 | equality for a single visible scope
+scope_index_bytes=1024000
+rows=10000 public=1000
+candidates=common plans=search_items_terms rows=32 shared_hit=255 shared_read=0 temp_write=0
+candidates=rare plans=search_items_terms rows=10 shared_hit=12 shared_read=0 temp_write=0
+candidates=empty plans=search_items_terms rows=0 shared_hit=3 shared_read=0 temp_write=0
+candidates=inaccessible plans=search_items_scope rows=0 shared_hit=260 shared_read=0 temp_write=0
+request=common samples=100 p50_us=5078 p95_us=6012
+request=rare samples=100 p50_us=3221 p95_us=5493
+request=empty samples=100 p50_us=1642 p95_us=2327
+request=inaccessible samples=100 p50_us=2210 p95_us=2602
+scope_index_bytes=10125312
+rows=100000 public=10000
+candidates=common plans=search_items_terms rows=32 shared_hit=2518 shared_read=0 temp_write=0
+candidates=rare plans=search_items_terms rows=32 shared_hit=102 shared_read=0 temp_write=0
+candidates=empty plans=search_items_terms rows=0 shared_hit=3 shared_read=0 temp_write=0
+candidates=inaccessible plans=search_items_scope rows=0 shared_hit=2577 shared_read=0 temp_write=0
+request=common samples=100 p50_us=14513 p95_us=21514
+request=rare samples=100 p50_us=5231 p95_us=8971
+request=empty samples=100 p50_us=1809 p95_us=3092
+request=inaccessible samples=100 p50_us=7515 p95_us=11800

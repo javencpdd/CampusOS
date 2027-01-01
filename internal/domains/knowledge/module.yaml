@@ -1,0 +1,3 @@
+id: knowledge
+name: 校园知识
+requires: [community, documents, identity]

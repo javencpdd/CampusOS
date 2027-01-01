@@ -1,0 +1,3 @@
+id: moderation
+name: 举报与处置
+requires: [identity, community]

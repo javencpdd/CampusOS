@@ -1,0 +1,64 @@
+[
+  {
+    "name": "cases",
+    "title": "审核案件",
+    "purpose": "按版块和目标版本归并举报。帖子、回复、作者和版块 ID 为逻辑引用，不保存正文。",
+    "fields": [
+      "id",
+      "board_id",
+      "target_kind",
+      "target_id",
+      "target_revision",
+      "author_id",
+      "state",
+      "revision",
+      "created_at",
+      "updated_at"
+    ],
+    "migration": "000007_moderation.sql",
+    "indexes": [
+      "active_case_per_target",
+      "cases_by_board",
+      "cases_by_author"
+    ]
+  },
+  {
+    "name": "reports",
+    "title": "举报",
+    "purpose": "记录案件来源。同一账号只能为同一案件提交一次，审核端不提供举报人 ID。",
+    "fields": [
+      "id",
+      "case_id",
+      "reporter_id",
+      "reason",
+      "created_at"
+    ],
+    "migration": "000007_moderation.sql",
+    "references": {
+      "case_id": "moderation.cases.id"
+    },
+    "indexes": [
+      "reports_by_actor"
+    ]
+  },
+  {
+    "name": "actions",
+    "title": "处置记录",
+    "purpose": "按版本追加审核与申诉动作、理由和内容版本，关联账号使用逻辑引用。",
+    "fields": [
+      "id",
+      "case_id",
+      "actor_kind",
+      "actor_id",
+      "action",
+      "reason",
+      "case_revision",
+      "target_revision",
+      "created_at"
+    ],
+    "migration": "000007_moderation.sql",
+    "references": {
+      "case_id": "moderation.cases.id"
+    }
+  }
+]

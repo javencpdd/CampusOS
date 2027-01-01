@@ -1,8 +1,8 @@
 # CampusOS QQ 文档助手 · OneBot 适配插件 0.1.0
 
-> 最新更新时间：2026-11-15（Asia/Shanghai）
+> 2027-01-01 · 独立适配器
 
-独立运行的 QQ 机器人适配插件，通过现有 NapCat 的 OneBot 11 正向 WebSocket 接收事件并回复；不是 NapCat 原生插件或 CampusOS v5 包，不能导入两者的插件管理页。本机 NapCat 构建只加载硬编码官方 ID 的原生插件，因此本例使用标准协议，不修改加载器或伪装官方 ID。其他 OneBot 实现尚未实测。
+适配器通过现有 NapCat 的 OneBot 11 正向 WebSocket 接收事件并回复，在独立进程内运行。请勿导入 NapCat 原生插件目录、论坛管理端或 Windows 客户端。其他 OneBot 实现尚未实测。
 
 群内指令：`/campus 帮助`、`/campus ping`、`/campus 官网`、`/campus 搜索 插件`。支持指令前 @ 当前机器人。搜索随包八篇公开项目文档，最多返回三条来源；不保存群聊历史，不读取私人知识、不调用模型。`ping` 只检查适配插件，不代表平台 API 在线。
 

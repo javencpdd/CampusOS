@@ -1,6 +1,6 @@
 # 软件团队协作（software-company）Skill 使用说明
 
-> 更新时间：2026-09-25（Asia/Shanghai）
+> 更新时间：2027-01-01（Asia/Shanghai）
 >
 > 规范源：[`skills/sources/software-company/SKILL.md`](../sources/software-company/SKILL.md)  
 > 仓库发现入口：[`.agents/skills/software-company/SKILL.md`](../../.agents/skills/software-company/SKILL.md)
@@ -45,7 +45,7 @@
 | 原始导出约定 | CampusOS 适配方式 |
 | --- | --- |
 | 每次必须 `TeamCreate`，成员只能通过指定工具中转 | 无明确多代理授权时由单代理顺序完成视角审查；不虚构团队产出。 |
-| 默认 Vite + React + MUI + Python + SQLite | 先读现有 Go、Vue、PostgreSQL、Docker 和 `plugins/` 代码，不擅自换技术栈。 |
+| 默认 Vite + React + MUI + Python + SQLite | 按[源码地图](../../docs/architecture/源码物理布局与重构路线.md)区分 Go 领域、Vue 论坛与后台、Windows 桌面及两类插件。 |
 | 工程师尽量一次写完全部文件再总审 | 按可验证纵向切片实现并立即运行定向检查。 |
 | QA 硬性两轮、所有源码文件逐一对应测试文件 | 以行为和风险确定测试范围，修复根因并重验，不用轮次上限代替验收。 |
 | 固定输出 `docs/system_design.md` 和 Mermaid 文件 | 复用当前计划、架构、API、测试和进度文档；只有关系复杂或用户要求时才新增图。 |

@@ -1,0 +1,14 @@
+<UserControl Foreground="{DynamicResource Ink}" x:Class="CampusOS.Client.Desktop.Views.ModelBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Padding="12,6" Background="{DynamicResource Hint}" CornerRadius="8" Margin="0,4,0,8">
+        <WrapPanel VerticalAlignment="Center">
+            <TextBlock x:Name="Guide" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" MaxWidth="350" />
+            <ComboBox x:Name="Targets" AutomationProperties.Name="选择个人模型" DisplayMemberPath="Display"
+                Width="210" Margin="0,4,10,4" ToolTip="{Binding SelectedItem.Display, ElementName=Targets}" />
+            <Button x:Name="UseSelection" Click="Request" />
+            <Button x:Name="UseDraft" Click="Request" Content="改写全文" />
+            <Button x:Name="Configure" Click="Settings" Content="模型设置" />
+        </WrapPanel>
+    </Border>
+</UserControl>

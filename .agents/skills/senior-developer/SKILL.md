@@ -5,7 +5,7 @@ description: "Apply CampusOS's senior-engineering delivery discipline to an impl
 
 # Repository Skill bridge
 
-> 更新时间：2026-08-28
+> 更新时间：2027-01-01
 
 Immediately read [senior-developer canonical instructions](../../../skills/sources/senior-developer/SKILL.md) completely before taking task actions, then follow them faithfully.
 

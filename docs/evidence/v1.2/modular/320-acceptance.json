@@ -1,0 +1,670 @@
+{
+  "milestone": "M13",
+  "date": "2026-12-31",
+  "stage": "v1.2-dev",
+  "runtime": "v1.1.0-dev",
+  "platform": {
+    "os": "Ubuntu 22.04 amd64",
+    "cpu": "Intel Xeon E5-2686 v4 @ 2.30GHz",
+    "postgres": "16.14",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "chrome": "158.0.8127.107",
+    "axe": "4.10.3",
+    "go": "go1.25.0",
+    "node": "v22.22.2",
+    "pnpm": "8.15.9",
+    "platform": "linux-amd64"
+  },
+  "release": {
+    "baseCommit": "be7904559962d5fc3d0afe5627ec4af61b24163c",
+    "revision": "69557a1d43ea11045d6e783ebdd9776094d86fb33eb27dffcf8dd7487080ba48",
+    "modifiedInputs": true,
+    "migration": 33
+  },
+  "selected_inputs": 843,
+  "rebuild_offline_identical": true,
+  "sha256": {
+    "SHA256SUMS": "2a30efff73a624c0f0530b78845200cdb87ef2fbb47346f8159015a01deda653",
+    "source.tar.gz": "47ae705d1766c44041323ef3056016cc3580bc01c27b7ba708f4fd1cb352932b",
+    "campusos-linux-amd64.tar.gz": "e514a7d5ac7e7ab51c9ad891e35a46d0c8a6bb2e6e5a0b58dc58204eff8e7e92",
+    "runtime/MANIFEST.sha256": "1afd7b4412d3beb0e21f4d205827cf234d9563d599c301a52dee1e285f8f3147",
+    "campusos-image.tar": "eceea06e0b9512a7fe55ebbbcf4e456649d7025a60d269b814ce4f58ef4089e7",
+    "campusos-theme-v3-linux-amd64.zip": "901ebe420c0bbd8959acc907fffa12d836181733a6b710c23ed003399b04f2cb",
+    "review.html": "bb5b156e3609e3a5ce19f7634ad20acb0ded73f2d032424cb57ad2b3e178e4c6",
+    "review.json": "31a845200ef0349e1937786f317842fe33a44d50a8e6c31356f132e54076571c",
+    "320-performance.txt": "164d9e40ed61c702360c15b690caf592ffb8c910950244e9cd26b8b03b6fdf1d"
+  },
+  "docker_image": "sha256:f21dc50fa9d470b04b90b3b3ea12559b38330e1dad904a2db753ad6c24a7987b",
+  "previous_same_schema": {
+    "revision": "e3af68bb5174453c08e1d8cc7a63c0bf6445acdf2a9cc8d9122519b33612c266",
+    "checksum": "982b26868d52b3fda3b5ea53cebeda882bd0af476445de360a974b37c16f6f41"
+  },
+  "checks": {
+    "go_test_packages_each": 141,
+    "go_vet": [
+      "default",
+      "campusos_modular"
+    ],
+    "http_operations": 169,
+    "migrations": {
+      "default": 38,
+      "modular": 33
+    },
+    "required_postgres": {
+      "styles": {
+        "top_level": 8,
+        "pass_events": 186
+      },
+      "outbox": {
+        "top_level": 1,
+        "pass_events": 1
+      },
+      "public-list": {
+        "top_level": 5,
+        "pass_events": 26
+      },
+      "recovery": {
+        "top_level": 1,
+        "pass_events": 1
+      },
+      "scheduled-backup": {
+        "top_level": 1,
+        "pass_events": 1
+      },
+      "snapshot-restore": {
+        "top_level": 1,
+        "pass_events": 1
+      },
+      "plugin-state": {
+        "top_level": 1,
+        "pass_events": 6
+      },
+      "plugin-ui-lifecycle": {
+        "top_level": 1,
+        "pass_events": 5
+      },
+      "plugin-inventory": {
+        "top_level": 1,
+        "pass_events": 1
+      }
+    },
+    "browser_files": 37,
+    "browser_scenarios": 52,
+    "web_unit": 62,
+    "admin_unit": 28,
+    "standalone_targets": 3,
+    "docker_dev": {
+      "test_go": "1.25.14",
+      "initial_failed_dotenv_tests": 3,
+      "passed_packages_after_test_isolation": 141
+    },
+    "comparison_cold_before_split_and_precompression": {
+      "requests": 12,
+      "api": 3,
+      "js": 178807,
+      "css": 35660
+    }
+  },
+  "visual": {
+    "display": [
+      "light",
+      "dark"
+    ],
+    "viewports": [
+      [
+        1366,
+        910
+      ],
+      [
+        820,
+        1040
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        760
+      ]
+    ],
+    "pairs_per_page": 13,
+    "presets": {
+      "pages": 96,
+      "axe_violations": 0,
+      "axe_rule_passes": 2104,
+      "manual_review_pages": 54,
+      "supplemental_count": 172,
+      "supplemental_min_ratio": 9.14234,
+      "palette_min_ratio": 6.00088
+    },
+    "operations": {
+      "pages": 14,
+      "axe_violations": 0,
+      "axe_rule_passes": 314,
+      "manual_review_pages": 6,
+      "supplemental_count": 22,
+      "supplemental_min_ratio": 6.42868,
+      "palette_min_ratio": 6.02722
+    },
+    "operation_names": [
+      "成员登录",
+      "阅读与讨论",
+      "发布帖子",
+      "个人中心",
+      "个人主页装扮",
+      "管理台登录",
+      "风格包目录",
+      "导入校验",
+      "官方风格库",
+      "风格编辑器",
+      "配色与控件",
+      "首页布局与排序",
+      "品牌与插画",
+      "发布前深浅对照"
+    ],
+    "preset_metrics": [
+      {
+        "id": "campus-spring",
+        "name": "春日校园",
+        "target": "web",
+        "resources": {
+          "resources": 12,
+          "api": 6,
+          "editions": 1,
+          "packBytes": 741,
+          "js": 68781,
+          "css": 8648,
+          "jsDecoded": 181941,
+          "cssDecoded": 33422
+        }
+      },
+      {
+        "id": "blue-academy",
+        "name": "青蓝学府",
+        "target": "web",
+        "resources": {
+          "resources": 12,
+          "api": 6,
+          "editions": 1,
+          "packBytes": 751,
+          "js": 68781,
+          "css": 8648,
+          "jsDecoded": 181941,
+          "cssDecoded": 33422
+        }
+      },
+      {
+        "id": "daylight",
+        "name": "极简白昼",
+        "target": "web",
+        "resources": {
+          "resources": 12,
+          "api": 6,
+          "editions": 1,
+          "packBytes": 718,
+          "js": 68781,
+          "css": 8648,
+          "jsDecoded": 181941,
+          "cssDecoded": 33422
+        }
+      },
+      {
+        "id": "youth",
+        "name": "青春活力",
+        "target": "web",
+        "resources": {
+          "resources": 12,
+          "api": 6,
+          "editions": 1,
+          "packBytes": 730,
+          "js": 68781,
+          "css": 8648,
+          "jsDecoded": 181941,
+          "cssDecoded": 33422
+        }
+      },
+      {
+        "id": "classic-forum",
+        "name": "经典论坛",
+        "target": "web",
+        "resources": {
+          "resources": 12,
+          "api": 6,
+          "editions": 1,
+          "packBytes": 739,
+          "js": 68781,
+          "css": 8648,
+          "jsDecoded": 181941,
+          "cssDecoded": 33422
+        }
+      },
+      {
+        "id": "study-night",
+        "name": "深夜自习室",
+        "target": "web",
+        "resources": {
+          "resources": 12,
+          "api": 6,
+          "editions": 1,
+          "packBytes": 739,
+          "js": 68781,
+          "css": 8648,
+          "jsDecoded": 181941,
+          "cssDecoded": 33422
+        }
+      },
+      {
+        "id": "admin-standard",
+        "name": "标准管理",
+        "target": "admin",
+        "resources": {
+          "resources": 11,
+          "api": 4,
+          "editions": 1,
+          "packBytes": 656,
+          "js": 59166,
+          "css": 5545,
+          "jsDecoded": 156025,
+          "cssDecoded": 18666
+        }
+      },
+      {
+        "id": "admin-compact",
+        "name": "紧凑高效",
+        "target": "admin",
+        "resources": {
+          "resources": 11,
+          "api": 4,
+          "editions": 1,
+          "packBytes": 666,
+          "js": 59166,
+          "css": 5545,
+          "jsDecoded": 156025,
+          "cssDecoded": 18666
+        }
+      },
+      {
+        "id": "admin-night",
+        "name": "深色管理",
+        "target": "admin",
+        "resources": {
+          "resources": 11,
+          "api": 4,
+          "editions": 1,
+          "packBytes": 657,
+          "js": 59166,
+          "css": 5545,
+          "jsDecoded": 156025,
+          "cssDecoded": 18666
+        }
+      },
+      {
+        "id": "space-portrait",
+        "name": "晴日肖像",
+        "target": "personal-space",
+        "resources": {
+          "resources": 13,
+          "api": 5,
+          "editions": 1,
+          "packBytes": 665,
+          "js": 66167,
+          "css": 7343,
+          "jsDecoded": 173562,
+          "cssDecoded": 26414
+        }
+      },
+      {
+        "id": "space-postcard",
+        "name": "夏日明信片",
+        "target": "personal-space",
+        "resources": {
+          "resources": 13,
+          "api": 5,
+          "editions": 1,
+          "packBytes": 664,
+          "js": 66167,
+          "css": 7343,
+          "jsDecoded": 173562,
+          "cssDecoded": 26414
+        }
+      },
+      {
+        "id": "space-journal",
+        "name": "图书馆手记",
+        "target": "personal-space",
+        "resources": {
+          "resources": 13,
+          "api": 5,
+          "editions": 1,
+          "packBytes": 676,
+          "js": 66167,
+          "css": 7343,
+          "jsDecoded": 173562,
+          "cssDecoded": 26414
+        }
+      }
+    ],
+    "mode_change_api_requests": 0,
+    "comparison": {
+      "browser": "158.0.8127.107",
+      "total": 110,
+      "identical": 100,
+      "changed": [
+        {
+          "key": "visual-classic-forum-1366-light",
+          "pixels": 38,
+          "maxDelta": 178,
+          "box": [
+            1285,
+            680,
+            1292,
+            690
+          ]
+        },
+        {
+          "key": "visual-classic-forum-1366-dark",
+          "pixels": 38,
+          "maxDelta": 161,
+          "box": [
+            1285,
+            680,
+            1292,
+            690
+          ]
+        },
+        {
+          "key": "visual-classic-forum-820-light",
+          "pixels": 41,
+          "maxDelta": 176,
+          "box": [
+            767,
+            640,
+            774,
+            650
+          ]
+        },
+        {
+          "key": "visual-classic-forum-820-dark",
+          "pixels": 41,
+          "maxDelta": 158,
+          "box": [
+            767,
+            640,
+            774,
+            650
+          ]
+        },
+        {
+          "key": "visual-classic-forum-390-light",
+          "pixels": 36,
+          "maxDelta": 171,
+          "box": [
+            352,
+            703,
+            358,
+            712
+          ]
+        },
+        {
+          "key": "visual-classic-forum-390-dark",
+          "pixels": 36,
+          "maxDelta": 154,
+          "box": [
+            352,
+            703,
+            358,
+            712
+          ]
+        },
+        {
+          "key": "visual-classic-forum-320-light",
+          "pixels": 34,
+          "maxDelta": 163,
+          "box": [
+            284,
+            703,
+            291,
+            712
+          ]
+        },
+        {
+          "key": "visual-classic-forum-320-dark",
+          "pixels": 33,
+          "maxDelta": 147,
+          "box": [
+            284,
+            703,
+            291,
+            712
+          ]
+        },
+        {
+          "key": "visual-ui-reading",
+          "pixels": 46,
+          "maxDelta": 178,
+          "box": [
+            169,
+            251,
+            176,
+            262
+          ]
+        },
+        {
+          "key": "visual-ui-metadata",
+          "pixels": 4,
+          "maxDelta": 1,
+          "box": [
+            711,
+            187,
+            713,
+            189
+          ]
+        }
+      ]
+    }
+  },
+  "web_phases": [
+    {
+      "phase": "cold",
+      "requests": 12,
+      "api": 3,
+      "js": 68370,
+      "css": 6903,
+      "jsDecoded": 178819,
+      "cssDecoded": 25245
+    },
+    {
+      "phase": "login",
+      "requests": 4,
+      "api": 4,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "navigate",
+      "requests": 4,
+      "api": 2,
+      "js": 6270,
+      "css": 2603,
+      "jsDecoded": 15341,
+      "cssDecoded": 10681
+    },
+    {
+      "phase": "back",
+      "requests": 2,
+      "api": 2,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "foreground-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "background-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "resume",
+      "requests": 4,
+      "api": 4,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "relogin",
+      "requests": 6,
+      "api": 6,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    }
+  ],
+  "deployments": {
+    "native": {
+      "smoke": "passed",
+      "appearance": "passed",
+      "faults": {
+        "baseline": "e3af68bb5174453c08e1d8cc7a63c0bf6445acdf2a9cc8d9122519b33612c266",
+        "candidate": "69557a1d43ea11045d6e783ebdd9776094d86fb33eb27dffcf8dd7487080ba48",
+        "damagedInstallRejected": true,
+        "instancePreserved": true,
+        "migration": 33,
+        "originalPreserved": true,
+        "outageLiveStatus": 204,
+        "outageReadyResponseMs": 502,
+        "outageReadyStatus": 503,
+        "platform": "linux-amd64",
+        "readyAfterDatabaseUnpauseMs": 19,
+        "recoveredReadyStatus": 204,
+        "rollbackAndVerifyMs": 517,
+        "sessionsPreserved": true,
+        "staleSwitchRejected": true,
+        "switchAndVerifyMs": 866,
+        "threadPreserved": true,
+        "uninitializedStartupRejected": true
+      },
+      "recovery": {
+        "platform": "native",
+        "revision": "69557a1d43ea11045d6e783ebdd9776094d86fb33eb27dffcf8dd7487080ba48",
+        "schema": 33,
+        "recovery_point_utc": "2026-12-31T09:48:48.673097Z",
+        "backup_manifest_sha256": "21f46f284f9653b2276c93ef24cd5cd3e0c09a1681c408728e8c52d54f863f5b",
+        "tables": 63,
+        "objects": 1,
+        "object_bytes": 19,
+        "original_sha256": "ef2b895161177bad688146e5ec768ce0632144a654f0daca6e256f67bbfa20e2",
+        "backup_ms": 308,
+        "restore_ms": [
+          2308,
+          2212
+        ],
+        "review_ms": [
+          555,
+          625
+        ],
+        "activate_ms": 721,
+        "exercise_to_ready_ms": 7770,
+        "retained": [
+          "post",
+          "document binding",
+          "original file",
+          "owner login"
+        ],
+        "verified": [
+          "online backup refusal",
+          "wrong snapshot checksum refusal",
+          "quarantine",
+          "live source lock",
+          "two-candidate race",
+          "source seal",
+          "revoked user and admin sessions",
+          "new target write"
+        ]
+      }
+    },
+    "docker": {
+      "smoke": "passed",
+      "appearance": "passed",
+      "faults": {
+        "candidate": "69557a1d43ea11045d6e783ebdd9776094d86fb33eb27dffcf8dd7487080ba48",
+        "migration": 33,
+        "original_bytes": 34,
+        "original_sha256": "bd50430834e2367c4f15f4753396ccdc9df03bc8215833d1c052fefbb9f928a9",
+        "outage": {
+          "container_unhealthy_ms": 30292,
+          "rejected_ms": 505,
+          "restored_ms": 28
+        },
+        "previous": "e3af68bb5174453c08e1d8cc7a63c0bf6445acdf2a9cc8d9122519b33612c266",
+        "result": "passed"
+      },
+      "recovery": {
+        "platform": "docker",
+        "revision": "69557a1d43ea11045d6e783ebdd9776094d86fb33eb27dffcf8dd7487080ba48",
+        "schema": 33,
+        "recovery_point_utc": "2026-12-31T09:50:39.669233Z",
+        "backup_manifest_sha256": "d4395da68d6ad8a9535760f360634516d8a80365d59616b729808bc30537ec1d",
+        "tables": 63,
+        "objects": 1,
+        "object_bytes": 19,
+        "original_sha256": "ef2b895161177bad688146e5ec768ce0632144a654f0daca6e256f67bbfa20e2",
+        "backup_ms": 1399,
+        "restore_ms": [
+          4554,
+          4368
+        ],
+        "review_ms": [
+          2151,
+          2023
+        ],
+        "activate_ms": 2511,
+        "exercise_to_ready_ms": 46102,
+        "retained": [
+          "post",
+          "document binding",
+          "original file",
+          "owner login"
+        ],
+        "verified": [
+          "online backup refusal",
+          "wrong snapshot checksum refusal",
+          "quarantine",
+          "live source lock",
+          "two-candidate race",
+          "source seal",
+          "revoked user and admin sessions",
+          "new target write"
+        ]
+      }
+    }
+  },
+  "not_exercised": [
+    "systemd service installation",
+    "Windows Docker Desktop",
+    "separate LAN client",
+    "physical mobile devices and IME",
+    "screen reader",
+    "production workload and downtime targets",
+    "migration of a live legacy deployment"
+  ]
+}

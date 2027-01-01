@@ -1,35 +1,31 @@
-# CampusOS 项目官网与官方文档
+# CampusOS 文档站维护
 
-> 更新时间：2026-10-28（Asia/Shanghai）
+> 更新于 2027-01-01 · [文档门户](../docs/README.md)
 
-本目录是独立的 VitePress 站点：`/` 为项目官网，使用产品场景、能力介绍、开发入口与当前进展组织内容；其余路径提供官方教程。站点不依赖 Admin 登录、CampusOS API、外部字体或在线资源服务。
-
-在仓库根目录运行：
+首页使用 `index.md` 的版本元数据和 `.vitepress/theme/CampusHome.vue`。产品导航、侧栏和本地搜索在 `.vitepress/config.mts` 中维护。面向新读者时从[项目介绍](guide/introduction.md)开始。
 
 ```bash
-pnpm --dir docs-site install --frozen-lockfile
-pnpm --dir docs-site dev
+cd docs-site
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-默认地址：`http://localhost:3002`。
+开发预览默认端口 3002。在仓库根执行 `make docs-build docs-links readme-check version-check`，生成 `docs-site/.vitepress/dist/`。`make docs-browser` 还会在已配置 `CAMPUSOS_BROWSER` 的 Chrome 中离线检查整站日期、路由、锚点、搜索、键盘操作、横向溢出和选定页面的无障碍规则。结果见 `build/docs-review/`。独立静态站需要支持无后缀链接，不能将不存在的页面全部返回首页。
 
-| 入口 | 路径 |
-| --- | --- |
-| 项目官网 | `/` |
-| 项目介绍与文档 | `/guide/introduction` |
-| 完整入门 | `/guide/getting-started` |
-| 开发者学习路线 | `/guide/developer-learning-path` |
-| 知识检索与有据问答 | `/guide/public-knowledge-search`、`/guide/cited-rag` |
-| v5 插件开发 | `/plugins/overview` |
-| 当前进展 | `/project/current-roadmap` |
+`make docs-links` 会检查本地文件与 Markdown 锚点、当期进度表及正文日期是否一致、仓库技能发现入口是否与各自源文件同步。
 
-构建与预览：
+## 更新日期与共用正文
 
-```bash
-pnpm --dir docs-site build
-pnpm --dir docs-site preview
+每个发布页面在 Markdown 文件头部维护自己的日期，使用北京时间、半角单引号和真实日历日期。
+
+```yaml
+---
+updatedAt: '2027-01-01'
+---
 ```
 
-文档正文位于本目录的 Markdown 文件，导航与元信息位于 `.vitepress/config.mts`。官网布局与交互位于 `.vitepress/theme/CampusHome.vue`，样式由 `home.css` 管理；`custom.css` 保留文档阅读样式。官网场景为明确标注的静态示意，不连接真实社区或模型。
+日期随内容更新。不要使用打包时间、文件复制时间或最后一次 Git 提交批量覆盖日期。首页和项目进度页从同一份页面元数据渲染正文中的日期。构建会拒绝缺失或无效的日期。
 
-维护时同步[项目介绍](guide/introduction.md)、[当前进展](project/current-roadmap.md)、仓库根 README 与 `docs/README.md`。运行版本标识保持与 `internal/platform/version/version.go` 一致；开发阶段由 `config/project-status.json` 明确选择主计划，`make version-check` 分别校验两者及四个入口。不能从运行版本推断开发阶段，也不能因为更新页面而宣布正式发布。
+配置、部署、恢复和风格包页面会引用 `docs/help/` 中指定的正文。修改共用段落时，用 `rg '@include:' docs-site -g '*.md'` 核对受影响的页面及日期。构建时保留这四份指南及管理包清单示例。
+
+编辑公开目录中的源文档后运行 `node integrations/napcat-campusos/tools/catalog.mjs` 和 `make qqbot-check`。不要将私有配置、设备凭证、用户数据或运行环境日志引入站点。更多说明见[文档版本说明](project/document-lifecycle.md)。

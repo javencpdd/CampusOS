@@ -1,0 +1,41 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "space-portrait",
+  "name": "晴日肖像",
+  "target": "personal-space",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "钟楼封面和圆形头像，简介、留言和兴趣依次排列。",
+  "tokens": {
+    "accent": "#205a4c",
+    "night": "#97dfbe",
+    "highlight": "#ffc96b",
+    "mode": "system",
+    "font": "sans",
+    "size": "normal",
+    "density": "regular",
+    "corners": "soft",
+    "buttons": "pill",
+    "shadow": "soft",
+    "icons": "regular",
+    "motion": "subtle"
+  },
+  "layout": {
+    "desktop": "center",
+    "width": "normal",
+    "regions": [
+      "bio",
+      "note",
+      "interests"
+    ],
+    "tablet": "stack",
+    "mobile": "stack"
+  },
+  "surfaces": {
+    "texture": "glow",
+    "hero": "campus",
+    "profile": "portrait"
+  }
+}

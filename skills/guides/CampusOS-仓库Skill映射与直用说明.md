@@ -1,6 +1,6 @@
 # CampusOS 仓库 Skill 映射与直用说明
 
-> 更新时间：2026-08-03
+> 更新时间：2027-01-01
 
 ## 结论
 
@@ -35,6 +35,8 @@ $campusos-project-onboarding
 
 ## 维护
 
+项目入口以 [项目状态](../../config/project-status.json) 为准，架构目标见[规划入口](../../docs/plan/README.md)。同步证据写入 `development_stage` 对应的进度目录。
+
 修改规范源文件后执行：
 
 ```powershell
@@ -49,4 +51,4 @@ python3 skills/sources/campusos-skill-repository-sync/scripts/sync_skill_bridges
 python3 skills/sources/campusos-skill-repository-sync/scripts/sync_skill_bridges.py --root . --check
 ```
 
-同步脚本不会自动删除意外出现的桥接目录；它会报错并要求维护者先检查，避免误删其他项目级 Skill。
+规范源的正文中保留一行 `> 更新时间：YYYY-MM-DD`，使用北京时间的实际更新日期。同步脚本校验日期后原样传给发现入口。日期缺失、重复、无效或桥接目录多余时，检查会报错。脚本保留已有额外目录，无变化的文件不会重复写入。

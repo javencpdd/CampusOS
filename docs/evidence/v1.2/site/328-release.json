@@ -1,0 +1,119 @@
+{
+  "revision": "609281b1ec135405500aa14142a2588e941386a525a2753ced20a140eaad25cc",
+  "checksum": "b45fb807527a1e50b21043fe0bfce15ae00cecfdaa9db5cad8dca2fb9ae434bd",
+  "inputs": 875,
+  "base": "be7904559962d5fc3d0afe5627ec4af61b24163c",
+  "dirty": true,
+  "rebuild": true,
+  "upgrade": [
+    {
+      "auditPreserved": true,
+      "freshAccessRequired": true,
+      "migration": [
+        36,
+        39
+      ],
+      "originalAndDocumentChecked": true,
+      "ownerVerified": true,
+      "privacyVerified": true,
+      "sessionsRevoked": true,
+      "source": "63b6f1d6bc83d96cccc875ba01bd0c0b5ab00ddd77b8ec9991c8bdd1ef0e7e02",
+      "sourceSealed": true,
+      "target": "609281b1ec135405500aa14142a2588e941386a525a2753ced20a140eaad25cc"
+    }
+  ],
+  "recovery": [
+    {
+      "platform": "native",
+      "revision": "609281b1ec135405500aa14142a2588e941386a525a2753ced20a140eaad25cc",
+      "schema": 39,
+      "recovery_point_utc": "2026-12-31T14:24:59.984693Z",
+      "backup_manifest_sha256": "06bc70e8ceafe66a4611de08a01e39d203053ede732e98a36baa0416eac3c246",
+      "tables": 77,
+      "objects": 1,
+      "object_bytes": 19,
+      "original_sha256": "ef2b895161177bad688146e5ec768ce0632144a654f0daca6e256f67bbfa20e2",
+      "backup_ms": 383,
+      "restore_ms": [
+        2365,
+        2296
+      ],
+      "review_ms": [
+        655,
+        670
+      ],
+      "activate_ms": 745,
+      "exercise_to_ready_ms": 8362,
+      "retained": [
+        "post",
+        "document binding",
+        "original file",
+        "owner login"
+      ],
+      "verified": [
+        "online backup refusal",
+        "wrong snapshot checksum refusal",
+        "quarantine",
+        "live source lock",
+        "two-candidate race",
+        "source seal",
+        "revoked user and admin sessions",
+        "new target write"
+      ]
+    },
+    {
+      "platform": "docker",
+      "revision": "609281b1ec135405500aa14142a2588e941386a525a2753ced20a140eaad25cc",
+      "schema": 39,
+      "recovery_point_utc": "2026-12-31T14:27:19.174033Z",
+      "backup_manifest_sha256": "de640d8d8ec88b93d3d03c4c742c3981b8958409d0814b6c746983a681c61330",
+      "tables": 77,
+      "objects": 1,
+      "object_bytes": 19,
+      "original_sha256": "ef2b895161177bad688146e5ec768ce0632144a654f0daca6e256f67bbfa20e2",
+      "backup_ms": 1509,
+      "restore_ms": [
+        4712,
+        5677
+      ],
+      "review_ms": [
+        1919,
+        1937
+      ],
+      "activate_ms": 2303,
+      "exercise_to_ready_ms": 45095,
+      "retained": [
+        "post",
+        "document binding",
+        "original file",
+        "owner login"
+      ],
+      "verified": [
+        "online backup refusal",
+        "wrong snapshot checksum refusal",
+        "quarantine",
+        "live source lock",
+        "two-candidate race",
+        "source seal",
+        "revoked user and admin sessions",
+        "new target write"
+      ]
+    }
+  ],
+  "visual": {
+    "native": {
+      "browser": "158.0.8127.107",
+      "pages": 14,
+      "deferredContrastChecks": 22,
+      "lowestSupplementalRatio": 6.428676485350816,
+      "packs": 12
+    },
+    "docker": {
+      "browser": "158.0.8127.107",
+      "pages": 14,
+      "deferredContrastChecks": 22,
+      "lowestSupplementalRatio": 6.428676485350816,
+      "packs": 12
+    }
+  }
+}

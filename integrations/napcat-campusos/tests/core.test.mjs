@@ -34,3 +34,13 @@ test('ranked AND search has at most three results; no-hit and help are useful', 
   assert.match(reply('搜索 a\nb', config, docs), /用法/);
   assert.throws(() => validateCatalog({ schema: 'campusos.public-docs/v1', documents: [{ ...docs[0], path: '../secret.html' }] }));
 });
+
+test('the personal API article is a public guide, arbitrary API and credential routes are never links', () => {
+  const catalog = path => ({ schema: 'campusos.public-docs/v1', documents: [{ ...docs[0], path }] });
+  const publicArticle = validateCatalog(catalog('api/personal.html'));
+  assert.match(reply('搜索 插件', config, publicArticle), /http:\/\/example.test:3002\/api\/personal\.html/);
+  for (const path of ['api/session.html', 'api/personal/v1/device', 'api/personal.html?key=secret',
+    'api/../guide/personal.html', 'api/personal.html\n', ['guide/index.html']]) {
+    assert.throws(() => validateCatalog(catalog(path)));
+  }
+});

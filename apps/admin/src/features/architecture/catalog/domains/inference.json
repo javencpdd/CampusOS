@@ -1,0 +1,120 @@
+[
+  {
+    "name": "policy",
+    "title": "旧成员模型策略",
+    "purpose": "历史成员模型策略和私有文档开关已关闭，不能激活管理场景。",
+    "fields": [
+      "singleton",
+      "id",
+      "revision",
+      "enabled",
+      "target_id",
+      "target_digest",
+      "allow_private",
+      "daily_limit",
+      "per_user",
+      "concurrent_limit",
+      "timeout_seconds",
+      "output_tokens",
+      "changed_at"
+    ],
+    "migration": "000025_inference.sql"
+  },
+  {
+    "name": "runs",
+    "title": "历史成员运行",
+    "purpose": "只保留旧调用历史、已撤销预留和待人工核对的旧账务。",
+    "fields": [
+      "id",
+      "permit_id",
+      "user_id",
+      "policy_revision",
+      "target_id",
+      "target_digest",
+      "private_document",
+      "day_utc",
+      "revision",
+      "state",
+      "reason",
+      "input_bytes",
+      "output_bytes",
+      "output_tokens",
+      "created_at",
+      "expires_at",
+      "sent_at",
+      "finished_at",
+      "resolution",
+      "reviewed_at"
+    ],
+    "migration": "000025_inference.sql",
+    "indexes": [
+      "runs_active",
+      "runs_day",
+      "runs_recent",
+      "runs_unresolved"
+    ]
+  },
+  {
+    "name": "admin_scenes",
+    "title": "管理模型场景",
+    "purpose": "所有者批准的连接、远端模型摘要、日额度和并发限制。",
+    "fields": [
+      "id",
+      "scene_id",
+      "revision",
+      "enabled",
+      "provider_id",
+      "model_id",
+      "target_digest",
+      "daily_limit",
+      "per_admin",
+      "concurrent_limit",
+      "timeout_seconds",
+      "output_tokens",
+      "approved_by",
+      "changed_at"
+    ],
+    "migration": "000036_admin_models.sql"
+  },
+  {
+    "name": "admin_runs",
+    "title": "管理模型试用记录",
+    "purpose": "按管理员与命令唯一，记录预留、外发状态、计费日期、凭据编号和核对结论。禁止保存提示词和回答。",
+    "fields": [
+      "id",
+      "admin_id",
+      "command_id",
+      "scene_id",
+      "scene_revision",
+      "provider_id",
+      "model_id",
+      "target_digest",
+      "day_utc",
+      "state",
+      "reason",
+      "input_bytes",
+      "output_tokens",
+      "output_bytes",
+      "revision",
+      "created_at",
+      "expires_at",
+      "sent_at",
+      "finished_at",
+      "resolution",
+      "evidence_id",
+      "review_reason",
+      "reviewed_by",
+      "reviewed_at"
+    ],
+    "migration": "000036_admin_models.sql",
+    "references": {
+      "scene_id": "inference.admin_scenes.scene_id"
+    },
+    "indexes": [
+      "admin_runs_active",
+      "admin_runs_open",
+      "admin_runs_recent",
+      "admin_runs_usage"
+    ]
+  }
+]

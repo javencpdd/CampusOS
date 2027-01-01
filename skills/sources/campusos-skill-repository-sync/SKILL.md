@@ -5,7 +5,7 @@ description: Maintain CampusOS repository-local Codex Skills, their portable `.a
 
 # CampusOS Skill Repository Sync
 
-> 更新时间：2026-08-03
+> 更新时间：2027-01-01
 
 Keep the Git-tracked Skill source, Codex discovery entry, and developer guide synchronized without copying anything into a user's system directory.
 
@@ -22,7 +22,7 @@ Read [repository-discovery-contract.md](references/repository-discovery-contract
 ## Workflow
 
 1. Resolve the repository root and inspect `.gitignore` before treating a missing bridge or source as deleted.
-2. Add or update the canonical Skill under `skills/sources/<skill-name>/`. Keep frontmatter limited to `name` and `description`, and include an update date in the body.
+2. Add or update the canonical Skill under `skills/sources/<skill-name>/`. Keep frontmatter limited to `name` and `description`, and include one `> 更新时间：YYYY-MM-DD` line in the body. Use the actual edit date in Asia/Shanghai. The bridge copies it deterministically.
 3. Add or update its usage guide under `skills/guides/` and link it from `skills/guides/README.md`.
 4. Generate portable discovery bridges:
 
@@ -37,7 +37,7 @@ Read [repository-discovery-contract.md](references/repository-discovery-contract
    ```
 
 6. Run the official `skill-creator` `quick_validate.py` against every directory in `skills/sources/` and `.agents/skills/`.
-7. Update current documentation, `docs-site/contributing/workflow.md`, and the active `docs/进度/v0.13-dev/` evidence. Do not rewrite historical progress records merely because their old commands reflect the layout at that time.
+7. Update current documentation, `docs-site/contributing/workflow.md`, and the relevant progress evidence under `docs/进度/<stage>/`. Read `development_stage` from `config/project-status.json`. Do not rewrite historical progress records merely because their old commands reflect the layout at that time.
 8. Run repository link checks and `git diff --check`. Do not commit or push unless the user explicitly requests it.
 
 ## Bridge rules

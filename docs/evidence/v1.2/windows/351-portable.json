@@ -1,0 +1,133 @@
+{
+  "testVersion": "1.0.0.0",
+  "runtime": "10.0.16",
+  "wasmtime": "51.0.2",
+  "unsignedMsixSha256": "127e792b3cced9d5f79ced214fe358837632f8b2b8e6037fb80961db0c73cfc3",
+  "msixBytes": 109358518,
+  "files": 609,
+  "blocks": 4161,
+  "changedExecutableRejected": true,
+  "signatureEntryRequired": true,
+  "nativeAcceptance": false,
+  "signed": false,
+  "platform": "linux-x64",
+  "msixSdkRevision": "25a65f5c1690930813bcc10cdf1d59fa865f2bb1",
+  "msixSdkSourceSha256": "bfea002a590edb00c3e7bfebbb8dd697c94bdd3b3365bc10373e38003cd46441",
+  "tests": [
+    "tests/windows/msix.py",
+    "tests/windows/maintenance.ps1",
+    "make desktop-integration"
+  ],
+  "integration": {
+    "sites": 2,
+    "devices": 4,
+    "credentialWriteFault": true,
+    "approvalWriteFault": true,
+    "crossDeviceRevocation": true,
+    "oldApprovalRejectedAfterReimport": true,
+    "unconfirmedGrantCount": 0,
+    "unconfirmedTokenCount": 0,
+    "declinedDevices": 4,
+    "cancelledAtConfirmation": true,
+    "priorConnectionPreserved": true,
+    "corruptRegistrationIgnoredForCleanup": true,
+    "conflictingMarkerPreserved": true,
+    "independentRevocation": true,
+    "releasedReservation": {
+      "newDocument": true,
+      "newVersion": true,
+      "explicitConfirmation": true,
+      "createReplayIdempotent": true,
+      "documentCommandPreserved": true
+    }
+  },
+  "excluded": [
+    "Windows 11 x64 AppContainer and DPAPI",
+    "WPF controls",
+    "trusted signature and timestamp",
+    "installation and rollback"
+  ],
+  "deviceSuffixCharacters": 6,
+  "windowsChecksStagedOnly": [
+    "IPv6 destination preview",
+    "key cleared on origin edit",
+    "offline copy of post and document",
+    "installed WASM echo and isolation",
+    "WPF color selection, profile switch and lock",
+    "Light and dark dashboard, plugin and model screenshots at 860 and 1180",
+    "device import preview, resource IDs and cancellation",
+    "WPF model setup, reading, decline via UI Automation, selected text consent and edited draft",
+    "Offline reopened editor after unlink and damaged plugin inventory notice",
+    "Signed tag-digest through AppContainer and the narrow forum API"
+  ],
+  "palettes": {
+    "Light": {
+      "text": {
+        "pairs": 13,
+        "minRatio": 6.0656
+      },
+      "controls": {
+        "pairs": 6,
+        "minRatio": 3.2842
+      }
+    },
+    "Dark": {
+      "text": {
+        "pairs": 13,
+        "minRatio": 6.4215
+      },
+      "controls": {
+        "pairs": 6,
+        "minRatio": 3.9959
+      }
+    }
+  },
+  "portableReading": {
+    "site": "ephemeral loopback",
+    "fixtureOperations": 8,
+    "modelConnectionsOnDecline": 0,
+    "approvedRequests": 1,
+    "selectedCharacters": 3,
+    "forumEdits": 0,
+    "localDraftsAfterDisconnect": 1,
+    "offlineReopened": true,
+    "wrongOriginDiscarded": true,
+    "unreadableSiblingIsolated": true,
+    "reconnectPreservedDraft": true,
+    "explicitCleanup": true
+  },
+  "signedPlugin": {
+    "module": "campusos.tag-digest",
+    "embeddedSampleMatches": true,
+    "userModulesExecuted": false,
+    "temporarySigningKey": true,
+    "scope": "posts.campus.read",
+    "boards": 1,
+    "grants": 2,
+    "searches": 2,
+    "declinedSaveEntries": 0,
+    "approvedSaveEntries": 1,
+    "withdrawnVisibleEntries": 0,
+    "revoked": true,
+    "forumContentUnchanged": true,
+    "nativeWorker": false
+  },
+  "uploadOutcomes": {
+    "failedUploads": 4,
+    "cancelStatuses": [
+      409,
+      503,
+      204,
+      409
+    ],
+    "ticketChangedAfterAttempt": 3,
+    "automaticRetries": 0
+  },
+  "sdkDebugPathFound": false,
+  "metadataChecks": {
+    "managedAssemblies": 10,
+    "embeddedSymbolsRejected": true,
+    "oldSdkRejected": true,
+    "wrongVersionRejected": true
+  }
+}

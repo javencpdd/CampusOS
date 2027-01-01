@@ -1,0 +1,108 @@
+[
+  {
+    "name": "boards",
+    "title": "版块",
+    "purpose": "定义可发布内容的版块及启停状态。",
+    "fields": [
+      "id",
+      "name",
+      "enabled",
+      "revision"
+    ],
+    "migration": "000001_foundation.sql"
+  },
+  {
+    "name": "threads",
+    "title": "帖子",
+    "purpose": "保存正文、作者、可见范围、状态及版本。000013 增加内容种类，000014 增加列表标签和归档标记。业务流转与原件仍由各领域维护。",
+    "fields": [
+      "id",
+      "board_id",
+      "author_id",
+      "title",
+      "body",
+      "visibility",
+      "status",
+      "revision",
+      "created_at",
+      "updated_at",
+      "kind",
+      "feed_label",
+      "archived"
+    ],
+    "migration": "000001_foundation.sql",
+    "indexes": [
+      "threads_by_board",
+      "threads_by_author",
+      "threads_member_feed",
+      "threads_mine_board",
+      "threads_feed_kind",
+      "threads_mine_kind"
+    ],
+    "references": {
+      "board_id": "community.boards.id"
+    }
+  },
+  {
+    "name": "replies",
+    "title": "回复",
+    "purpose": "成员帖下的正文、作者及可见版本。父帖或版块不可用时不可读取。",
+    "fields": [
+      "id",
+      "thread_id",
+      "author_id",
+      "body",
+      "status",
+      "revision",
+      "created_at",
+      "updated_at"
+    ],
+    "migration": "000008_discussion.sql",
+    "references": {
+      "thread_id": "community.threads.id"
+    },
+    "indexes": [
+      "replies_by_thread"
+    ]
+  },
+  {
+    "name": "likes",
+    "title": "点赞",
+    "purpose": "每人对帖子或回复保留一条带修订号的点赞状态，取消点赞保留版本。",
+    "fields": [
+      "id",
+      "actor_id",
+      "thread_id",
+      "reply_id",
+      "active",
+      "revision",
+      "changed_at"
+    ],
+    "migration": "000008_discussion.sql",
+    "references": {
+      "thread_id": "community.threads.id",
+      "reply_id": "community.replies.id"
+    },
+    "indexes": [
+      "likes_thread",
+      "likes_reply"
+    ]
+  },
+  {
+    "name": "thread_tags",
+    "title": "普通帖标签",
+    "purpose": "每帖最多五个规范化标签，保留显示名并支持按规范名精确筛选。",
+    "fields": [
+      "thread_id",
+      "tag_norm",
+      "display"
+    ],
+    "migration": "000038_thread_tags.sql",
+    "references": {
+      "thread_id": "community.threads.id"
+    },
+    "indexes": [
+      "thread_tags_by_name"
+    ]
+  }
+]

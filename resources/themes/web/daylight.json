@@ -1,0 +1,48 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "daylight",
+  "name": "极简白昼",
+  "target": "web",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "清爽的单栏阅读页，收窄正文，减少装饰和动效。",
+  "tokens": {
+    "accent": "#334154",
+    "night": "#bbddf7",
+    "highlight": "#ffe4b2",
+    "mode": "light",
+    "font": "serif",
+    "size": "normal",
+    "density": "airy",
+    "corners": "square",
+    "buttons": "rounded",
+    "shadow": "none",
+    "icons": "fine",
+    "motion": "none"
+  },
+  "layout": {
+    "desktop": "reader",
+    "width": "narrow",
+    "regions": [
+      "boards",
+      "feed",
+      "shortcuts"
+    ],
+    "tablet": "stack",
+    "mobile": "drawer",
+    "navigation": [
+      "community",
+      "knowledge",
+      "documents",
+      "inbox"
+    ]
+  },
+  "surfaces": {
+    "texture": "plain",
+    "hero": "minimal",
+    "list": "rows",
+    "reading": "focus"
+  }
+}

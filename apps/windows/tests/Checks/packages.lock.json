@@ -1,0 +1,74 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "CampusOS.Broker": {
+        "type": "Project",
+        "dependencies": {
+          "CampusOS.Forum": "[1.0.0-dev, )",
+          "CampusOS.Plugins": "[1.0.0-dev, )",
+          "CampusOS.Protocol": "[1.0.0-dev, )"
+        }
+      },
+      "CampusOS.EngineChecks": {
+        "type": "Project",
+        "dependencies": {
+          "CampusOS.PluginWorker": "[1.0.0-dev, )"
+        }
+      },
+      "CampusOS.Forum": {
+        "type": "Project",
+        "dependencies": {
+          "CampusOS.Personal": "[1.0.0-dev, )",
+          "CampusOS.Vault": "[1.0.0-dev, )"
+        }
+      },
+      "CampusOS.Models": {
+        "type": "Project",
+        "dependencies": {
+          "CampusOS.Vault": "[1.0.0-dev, )"
+        }
+      },
+      "campusos.personal": {
+        "type": "Project"
+      },
+      "campusos.pluginpackages": {
+        "type": "Project"
+      },
+      "CampusOS.Plugins": {
+        "type": "Project",
+        "dependencies": {
+          "CampusOS.PluginPackages": "[1.0.0-dev, )",
+          "CampusOS.Vault": "[1.0.0-dev, )"
+        }
+      },
+      "CampusOS.PluginWorker": {
+        "type": "Project",
+        "dependencies": {
+          "CampusOS.Protocol": "[1.0.0-dev, )",
+          "Wasmtime": "[51.0.2, 51.0.2]"
+        }
+      },
+      "CampusOS.Protocol": {
+        "type": "Project"
+      },
+      "CampusOS.Vault": {
+        "type": "Project"
+      },
+      "Wasmtime": {
+        "type": "CentralTransitive",
+        "requested": "[51.0.2, 51.0.2]",
+        "resolved": "51.0.2",
+        "contentHash": "GMSOkLtx66c1lZB2g2vNdy8jmNzdp4tK5JUV3GfByelfkI5dltYhDDKReBwFOF/nzESUtuocxxY8oU0VFaxN/Q=="
+      }
+    },
+    "net10.0/win-x64": {
+      "Wasmtime": {
+        "type": "CentralTransitive",
+        "requested": "[51.0.2, 51.0.2]",
+        "resolved": "51.0.2",
+        "contentHash": "GMSOkLtx66c1lZB2g2vNdy8jmNzdp4tK5JUV3GfByelfkI5dltYhDDKReBwFOF/nzESUtuocxxY8oU0VFaxN/Q=="
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+**
+!bin/server
+!bin/campusosctl
+!web/**
+!admin/**
+!MANIFEST.sha256
+!LICENSE
+!THIRD_PARTY.txt
+!release.json
+!deploy/docker/modular/entrypoint.sh

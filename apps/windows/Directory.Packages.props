@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="../../sdk/windows-plugins/dotnet/Directory.Packages.props" />
+</Project>

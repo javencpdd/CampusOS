@@ -1,62 +1,25 @@
-.git
-.github
-.idea
-.vscode
-.env
-.env.*
-!.env.example
-node_modules
-**/node_modules
-bin
-build
-dist
-tmp
-backups
-.campusos
-coverage.out
-coverage.html
-*.log
-
-web/dist
-web/.vite
-admin/dist
-admin/.vite
-docs-site/.vitepress/cache
-docs-site/.vitepress/dist
-docs-site/.vitepress/.temp
-
-# Runtime-owned data must travel through a backup or volume, never through an
-# image build context. Versioned module descriptors, plugin examples and
-# resource packages remain available as first-start seed data.
-data/personal-space/**
-!data/personal-space/.gitkeep
-data/plugin_data/**
-!data/plugin_data/.gitkeep
-data/module_data/**
-!data/module_data/personal-space/
-!data/module_data/personal-space/styles/
-!data/module_data/personal-space/styles/*.json
-data/images/**
-!data/images/.gitkeep
-data/logs/**
-data/config/**
-!data/config/.gitkeep
-data/dist/**
-!data/dist/.gitkeep
-data/skills/**
-!data/skills/.gitkeep
-
-# Go tests execute from each package directory. Exclude any package-local
-# runtime data left by an interrupted or misconfigured container test.
-internal/**/data
-internal/**/data/**
-
-docs
-examples
-skills
-tests
-sh
-
-# Local verification artifacts and caches are not image inputs.
-.cache
-**/.cache
+# Production builds use only a verified release's runtime as context.
+# Default repository context is restricted to development build inputs.
+**
+!go.mod
+!go.sum
+!deploy/docker/dev-api.sh
+!deploy/docker/dev-management.sh
+!build/dev-cache/vendor/**
+!apps/package.json
+!apps/pnpm-lock.yaml
+!apps/pnpm-workspace.yaml
+!apps/tsconfig.base.json
+!apps/web/package.json
+!apps/web/tsconfig.json
+!apps/web/vite.config.ts
+!apps/web/index.html
+!apps/admin/package.json
+!apps/admin/tsconfig.json
+!apps/admin/vite.config.ts
+!apps/admin/index.html
+!packages/*/package.json
+!tests/browser/package.json
+!docs-site/package.json
+!docs-site/pnpm-lock.yaml
+!docs-site/.vitepress/config.mts

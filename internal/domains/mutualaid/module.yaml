@@ -1,0 +1,3 @@
+id: mutualaid
+name: 校园互助
+requires: [community, identity]

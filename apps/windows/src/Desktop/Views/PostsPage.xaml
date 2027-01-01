@@ -1,0 +1,47 @@
+<local:ClientPage x:Class="CampusOS.Client.Desktop.Views.PostsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:CampusOS.Client.Desktop.Views">
+    <DockPanel Margin="0,0,8,8">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" x:Name="Write" Style="{StaticResource Primary}" Content="写帖子" Click="New" />
+            <TextBlock x:Name="Heading" Style="{StaticResource Heading}" />
+        </DockPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16,12">
+            <WrapPanel>
+                <StackPanel Width="174" Margin="0,0,12,0">
+                    <Label Target="{Binding ElementName=Boards}" Content="版块" />
+                    <ComboBox x:Name="Boards" DisplayMemberPath="Name" />
+                </StackPanel>
+                <StackPanel Width="142" Margin="0,0,12,0">
+                    <Label Target="{Binding ElementName=TagInput}" Content="标签" />
+                    <ComboBox x:Name="TagInput" IsEditable="True" IsTextSearchEnabled="False" />
+                </StackPanel>
+                <StackPanel Width="196" Margin="0,0,12,0" x:Name="SearchPane">
+                    <Label Target="{Binding ElementName=Keyword}" Content="关键词" />
+                    <TextBox x:Name="Keyword" MaxLength="128" TextWrapping="NoWrap" />
+                </StackPanel>
+                <Button VerticalAlignment="Bottom" Margin="0,0,0,10" Content="查找" IsDefault="True" Click="Search" />
+            </WrapPanel>
+        </Border>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <Button x:Name="ReadSelected" Content="阅读所选帖子" Click="Read" Style="{StaticResource Primary}" />
+            <Button x:Name="Previous" Content="上一页" Click="PreviousPage" />
+            <Button x:Name="Next" Content="下一页" Click="NextPage" />
+            <TextBlock x:Name="Count" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" />
+        </WrapPanel>
+        <ListBox x:Name="Results" AutomationProperties.Name="帖子列表" Background="{DynamicResource Page}"
+            BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+            MouseDoubleClick="Read" PreviewKeyDown="OpenWithKey">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Margin="16,14">
+                        <TextBlock Text="{Binding Context}" FontSize="13" />
+                        <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="SemiBold" Margin="0,7,0,5" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Excerpt}" TextWrapping="Wrap" MaxHeight="49" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</local:ClientPage>

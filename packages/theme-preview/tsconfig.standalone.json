@@ -1,0 +1,5 @@
+{
+  "extends": "../../apps/tsconfig.base.json",
+  "compilerOptions": { "types": [] },
+  "include": ["standalone/index.ts", "src/**/*.ts", "src/**/*.vue"]
+}

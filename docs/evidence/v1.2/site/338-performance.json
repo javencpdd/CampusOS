@@ -1,0 +1,388 @@
+{
+  "revision": "8ce0ffd435c4fd6ce57a712332707e9f66896a01ff1b1c546822f30ef72ec7e1",
+  "commands": [
+    "xvfb-run -a make performance",
+    "make list-performance",
+    "make search-performance"
+  ],
+  "testEnvironment": {
+    "go": "go1.25.0",
+    "node": "v22.22.2",
+    "pnpm": "8.15.9",
+    "platform": "linux-amd64",
+    "postgresqlMajor": 16,
+    "browser": "158.0.8127.107",
+    "GOMAXPROCSForServerTests": 4
+  },
+  "idleSecondsPerWindow": 5,
+  "traffic": [
+    {
+      "phase": "admin-cold",
+      "requests": 9,
+      "api": 1,
+      "js": 62615,
+      "css": 5951,
+      "jsDecoded": 159856,
+      "cssDecoded": 20197
+    },
+    {
+      "phase": "admin-plugins",
+      "requests": 6,
+      "api": 5,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "admin-search-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "admin-models",
+      "requests": 3,
+      "api": 1,
+      "js": 7513,
+      "css": 848,
+      "jsDecoded": 19458,
+      "cssDecoded": 2446
+    },
+    {
+      "phase": "admin-foreground-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "admin-background-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "admin-resume-device-policy",
+      "requests": 7,
+      "api": 5,
+      "js": 3255,
+      "css": 902,
+      "jsDecoded": 6968,
+      "cssDecoded": 902
+    },
+    {
+      "phase": "cold",
+      "requests": 16,
+      "api": 3,
+      "js": 70072,
+      "css": 7713,
+      "jsDecoded": 176805,
+      "cssDecoded": 26159
+    },
+    {
+      "phase": "login",
+      "requests": 4,
+      "api": 4,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "navigate",
+      "requests": 4,
+      "api": 2,
+      "js": 6675,
+      "css": 2658,
+      "jsDecoded": 16380,
+      "cssDecoded": 10942
+    },
+    {
+      "phase": "back",
+      "requests": 2,
+      "api": 2,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "foreground-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "background-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "resume",
+      "requests": 4,
+      "api": 4,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "relogin",
+      "requests": 6,
+      "api": 6,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    }
+  ],
+  "threadBaseline": {
+    "samples": 400,
+    "sqlCount": 3,
+    "http_us": [
+      1704,
+      2359
+    ],
+    "handler_us": [
+      1427,
+      1898
+    ],
+    "sql_us": [
+      1362,
+      1801
+    ]
+  },
+  "percentileOrder": [
+    "p50_us",
+    "p95_us"
+  ],
+  "samplesPerRequest": 100,
+  "latencyByFixtureRowCount": {
+    "TestIdleWork": {
+      "10000": {
+        "idle_events": [
+          342,
+          443
+        ],
+        "idle_assets": [
+          469,
+          670
+        ],
+        "idle_webhook": [
+          530,
+          678
+        ],
+        "idle_mail": [
+          487,
+          585
+        ],
+        "idle_inference": [
+          441,
+          627
+        ],
+        "readyz": [
+          518,
+          823
+        ]
+      },
+      "100000": {
+        "idle_events": [
+          258,
+          307
+        ],
+        "idle_assets": [
+          539,
+          655
+        ],
+        "idle_webhook": [
+          506,
+          621
+        ],
+        "idle_mail": [
+          462,
+          694
+        ],
+        "idle_inference": [
+          486,
+          720
+        ],
+        "readyz": [
+          628,
+          920
+        ]
+      }
+    },
+    "TestListPlan": {
+      "10000": {
+        "first": [
+          2864,
+          3545
+        ],
+        "kind": [
+          3121,
+          4096
+        ],
+        "kind_board": [
+          3570,
+          6160
+        ],
+        "kind_mine": [
+          3285,
+          4070
+        ],
+        "kind_empty": [
+          3238,
+          4438
+        ],
+        "kind_mine_empty": [
+          2231,
+          2928
+        ],
+        "deep": [
+          2698,
+          3900
+        ],
+        "empty": [
+          2241,
+          3048
+        ],
+        "board": [
+          2866,
+          4343
+        ],
+        "mine": [
+          3808,
+          5303
+        ],
+        "mine_board": [
+          3603,
+          8402
+        ],
+        "rare": [
+          3095,
+          4118
+        ],
+        "mine_rare": [
+          3232,
+          4061
+        ],
+        "publish": [
+          4907,
+          7048
+        ]
+      },
+      "100000": {
+        "first": [
+          3007,
+          4114
+        ],
+        "kind": [
+          2717,
+          3971
+        ],
+        "kind_board": [
+          2932,
+          5594
+        ],
+        "kind_mine": [
+          3140,
+          4295
+        ],
+        "kind_empty": [
+          1848,
+          2920
+        ],
+        "kind_mine_empty": [
+          2944,
+          4370
+        ],
+        "deep": [
+          3351,
+          4742
+        ],
+        "empty": [
+          2109,
+          3107
+        ],
+        "board": [
+          3347,
+          4701
+        ],
+        "mine": [
+          2873,
+          3786
+        ],
+        "mine_board": [
+          3091,
+          5030
+        ],
+        "rare": [
+          3085,
+          4300
+        ],
+        "mine_rare": [
+          2775,
+          3908
+        ],
+        "publish": [
+          4565,
+          6563
+        ]
+      }
+    },
+    "TestKnowledgePlans": {
+      "10000": {
+        "common": [
+          5817,
+          7059
+        ],
+        "rare": [
+          3422,
+          4357
+        ],
+        "empty": [
+          1816,
+          2331
+        ],
+        "inaccessible": [
+          2393,
+          3182
+        ]
+      },
+      "100000": {
+        "common": [
+          17965,
+          22928
+        ],
+        "rare": [
+          4540,
+          5794
+        ],
+        "empty": [
+          1858,
+          2504
+        ],
+        "inaccessible": [
+          8103,
+          10299
+        ]
+      }
+    }
+  }
+}

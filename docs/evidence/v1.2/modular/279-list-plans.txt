@@ -1,0 +1,86 @@
+CampusOS v1.2.279-dev | 2026-12-30 | PostgreSQL 16 | GOMAXPROCS=4 | make modular-list-performance
+Unprefixed plans use the installed indexes. Baseline runs remove the four optional listing indexes in a rolled back transaction.
+rows=10000 insert_ms=905 index_bytes=4808704 feed_bytes=573440 mine_board_bytes=1212416 kind_bytes=688128 mine_kind_bytes=73728
+case=first rows=21 temp_write=0 shared_hit=26 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Memoize(Index Scan[boards_pkey])))
+baseline=first rows=21 temp_write=0 shared_hit=1001 plan=Limit(Sort(Hash Join(Seq Scan,Hash(Seq Scan))))
+case=kind rows=21 temp_write=0 shared_hit=39 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Memoize(Index Scan[boards_pkey])))
+baseline=kind rows=21 temp_write=0 shared_hit=1018 plan=Limit(Sort(Nested Loop(Seq Scan,Memoize(Index Scan[boards_pkey]))))
+case=kind_board rows=21 temp_write=0 shared_hit=165 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Materialize(Seq Scan)))
+case=kind_mine rows=21 temp_write=0 shared_hit=158 plan=Limit(Sort(Nested Loop(Bitmap Heap Scan(Bitmap Index Scan[threads_mine_kind]),Materialize(Seq Scan))))
+baseline=kind_mine rows=21 temp_write=0 shared_hit=1001 plan=Limit(Sort(Nested Loop(Seq Scan,Materialize(Seq Scan))))
+case=kind_empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Seq Scan))
+baseline=kind_empty rows=0 temp_write=0 shared_hit=1000 plan=Limit(Sort(Nested Loop(Seq Scan,Seq Scan)))
+case=kind_mine_empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_mine_kind],Seq Scan))
+baseline=kind_mine_empty rows=0 temp_write=0 shared_hit=1000 plan=Limit(Sort(Nested Loop(Seq Scan,Seq Scan)))
+case=deep rows=21 temp_write=0 shared_hit=14 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+baseline=deep rows=21 temp_write=0 shared_hit=54 plan=Limit(Sort(Nested Loop(Seq Scan,Bitmap Heap Scan(Bitmap Index Scan[threads_by_board]))))
+case=empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Seq Scan))
+case=board rows=21 temp_write=0 shared_hit=51 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+case=mine rows=21 temp_write=0 shared_hit=28 plan=Limit(Nested Loop(Index Scan[threads_by_author],Memoize(Index Scan[boards_pkey])))
+case=mine_board rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_board rows=21 temp_write=0 shared_hit=82 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+case=rare rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_by_board],Materialize(Seq Scan)))
+case=mine_rare rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_rare rows=21 temp_write=0 shared_hit=1001 plan=Limit(Sort(Nested Loop(Seq Scan,Seq Scan)))
+request=first samples=100 p50_us=2364 p95_us=4016
+request=kind samples=100 p50_us=3063 p95_us=4856
+request=kind_board samples=100 p50_us=2751 p95_us=5536
+request=kind_mine samples=100 p50_us=2976 p95_us=5020
+request=kind_empty samples=100 p50_us=1714 p95_us=2970
+request=kind_mine_empty samples=100 p50_us=2693 p95_us=5004
+request=deep samples=100 p50_us=2988 p95_us=4991
+request=empty samples=100 p50_us=1788 p95_us=3141
+request=board samples=100 p50_us=2867 p95_us=5407
+request=mine samples=100 p50_us=3199 p95_us=5016
+request=mine_board samples=100 p50_us=3154 p95_us=5110
+request=rare samples=100 p50_us=2277 p95_us=3503
+request=mine_rare samples=100 p50_us=4161 p95_us=6051
+request=publish samples=100 p50_us=5444 p95_us=8059
+kind=post indexes=all enabled=false batch=500 runs=5 median_ms=18.471 median_wal_bytes=561952
+kind=post indexes=all enabled=true batch=500 runs=5 median_ms=29.157 median_wal_bytes=765424
+kind=post indexes=mine_kind enabled=false batch=500 runs=5 median_ms=24.579 median_wal_bytes=765496
+kind=post indexes=mine_kind enabled=true batch=500 runs=5 median_ms=26.528 median_wal_bytes=768336
+kind=secondhand indexes=mine_kind enabled=false batch=500 runs=5 median_ms=30.258 median_wal_bytes=772192
+kind=secondhand indexes=mine_kind enabled=true batch=500 runs=5 median_ms=31.595 median_wal_bytes=871128
+rows=100000 insert_ms=7700 index_bytes=48275456 feed_bytes=5578752 mine_board_bytes=12476416 kind_bytes=6791168 mine_kind_bytes=638976
+case=first rows=21 temp_write=0 shared_hit=27 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Memoize(Index Scan[boards_pkey])))
+baseline=first rows=21 temp_write=0 shared_hit=10187 plan=Limit(Gather Merge(Sort(Hash Join(Seq Scan,Hash(Seq Scan)))))
+case=kind rows=21 temp_write=0 shared_hit=42 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Memoize(Index Scan[boards_pkey])))
+baseline=kind rows=21 temp_write=0 shared_hit=10187 plan=Limit(Gather Merge(Sort(Hash Join(Seq Scan,Hash(Seq Scan)))))
+case=kind_board rows=21 temp_write=0 shared_hit=172 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Materialize(Seq Scan)))
+case=kind_mine rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_mine_kind],Materialize(Seq Scan)))
+baseline=kind_mine rows=21 temp_write=0 shared_hit=215 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+case=kind_empty rows=0 temp_write=0 shared_hit=3 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Seq Scan))
+baseline=kind_empty rows=0 temp_write=0 shared_hit=10090 plan=Limit(Nested Loop(Gather Merge(Sort(Seq Scan)),Seq Scan))
+case=kind_mine_empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_mine_kind],Seq Scan))
+baseline=kind_mine_empty rows=0 temp_write=0 shared_hit=10000 plan=Limit(Sort(Nested Loop(Gather(Seq Scan),Seq Scan)))
+case=deep rows=21 temp_write=0 shared_hit=12 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+baseline=deep rows=21 temp_write=0 shared_hit=64 plan=Limit(Sort(Nested Loop(Seq Scan,Index Scan[threads_by_board])))
+case=empty rows=0 temp_write=0 shared_hit=3 plan=Limit(Sort(Hash Join(Index Scan[threads_member_feed],Hash(Seq Scan))))
+case=board rows=21 temp_write=0 shared_hit=53 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+case=mine rows=21 temp_write=0 shared_hit=30 plan=Limit(Nested Loop(Index Scan[threads_by_author],Memoize(Index Scan[boards_pkey])))
+case=mine_board rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_board rows=21 temp_write=0 shared_hit=84 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+case=rare rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_by_board],Materialize(Seq Scan)))
+case=mine_rare rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_rare rows=21 temp_write=0 shared_hit=1031 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+request=first samples=100 p50_us=2045 p95_us=2634
+request=kind samples=100 p50_us=2233 p95_us=3136
+request=kind_board samples=100 p50_us=2444 p95_us=3674
+request=kind_mine samples=100 p50_us=2129 p95_us=2793
+request=kind_empty samples=100 p50_us=1329 p95_us=1664
+request=kind_mine_empty samples=100 p50_us=1463 p95_us=2082
+request=deep samples=100 p50_us=2050 p95_us=2505
+request=empty samples=100 p50_us=1308 p95_us=1921
+request=board samples=100 p50_us=2105 p95_us=2835
+request=mine samples=100 p50_us=2066 p95_us=2579
+request=mine_board samples=100 p50_us=2095 p95_us=2955
+request=rare samples=100 p50_us=2487 p95_us=3681
+request=mine_rare samples=100 p50_us=2400 p95_us=3351
+request=publish samples=100 p50_us=3718 p95_us=7425
+kind=post indexes=all enabled=false batch=500 runs=5 median_ms=15.332 median_wal_bytes=561784
+kind=post indexes=all enabled=true batch=500 runs=5 median_ms=23.241 median_wal_bytes=765016
+kind=post indexes=mine_kind enabled=false batch=500 runs=5 median_ms=20.259 median_wal_bytes=757912
+kind=post indexes=mine_kind enabled=true batch=500 runs=5 median_ms=22.224 median_wal_bytes=760736
+kind=secondhand indexes=mine_kind enabled=false batch=500 runs=5 median_ms=22.746 median_wal_bytes=765128
+kind=secondhand indexes=mine_kind enabled=true batch=500 runs=5 median_ms=26.707 median_wal_bytes=853216

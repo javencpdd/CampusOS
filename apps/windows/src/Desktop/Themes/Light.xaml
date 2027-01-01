@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Page" Color="#F3F6FA" />
+    <SolidColorBrush x:Key="Panel" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Ink" Color="#142B42" />
+    <SolidColorBrush x:Key="Muted" Color="#435C73" />
+    <SolidColorBrush x:Key="Stroke" Color="#70869B" />
+    <SolidColorBrush x:Key="Brand" Color="#155E63" />
+    <SolidColorBrush x:Key="OnBrand" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Link" Color="#075E68" />
+    <SolidColorBrush x:Key="Hint" Color="#E2F3EF" />
+    <SolidColorBrush x:Key="Alert" Color="#9F342B" />
+</ResourceDictionary>

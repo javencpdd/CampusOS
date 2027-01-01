@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "providers": [
+    {
+      "id": "school",
+      "label": "校园网关",
+      "protocol": "chat-completions",
+      "url": "https://campus.example/chat",
+      "credential": "CHAT"
+    }
+  ],
+  "models": [
+    {
+      "id": "draft",
+      "providerId": "school",
+      "label": "校园模型",
+      "remoteModel": "alpha-v1",
+      "capability": "text",
+      "maxOutputTokens": 1024
+    }
+  ]
+}

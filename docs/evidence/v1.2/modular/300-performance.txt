@@ -1,0 +1,38 @@
+CampusOS v1.2.300-dev | 2026-12-30 | PostgreSQL 16 | GOMAXPROCS=4 | xvfb-run -a make modular-performance | Chrome 158.0.8127.107
+rows=10000
+request=idle_events samples=100 p50_us=279 p95_us=358
+idle index=deliveries_due rows=0 shared_hit=2 temp_write=0
+request=idle_assets samples=100 p50_us=462 p95_us=582
+idle index=object_cleanup_due rows=0 shared_hit=1 temp_write=0
+request=idle_webhook samples=100 p50_us=421 p95_us=512
+idle index=deliveries_due rows=0 shared_hit=1 temp_write=0
+request=idle_mail samples=100 p50_us=447 p95_us=545
+idle index=mail_due rows=0 shared_hit=1 temp_write=0
+request=idle_inference samples=100 p50_us=412 p95_us=541
+idle index=runs_active rows=0 shared_hit=1 temp_write=0
+request=readyz samples=100 p50_us=287 p95_us=387
+rows=100000
+request=idle_events samples=100 p50_us=328 p95_us=541
+idle index=deliveries_due rows=0 shared_hit=2 temp_write=0
+request=idle_assets samples=100 p50_us=428 p95_us=769
+idle index=object_cleanup_due rows=0 shared_hit=1 temp_write=0
+request=idle_webhook samples=100 p50_us=416 p95_us=508
+idle index=deliveries_due rows=0 shared_hit=1 temp_write=0
+request=idle_mail samples=100 p50_us=394 p95_us=476
+idle index=mail_due rows=0 shared_hit=1 temp_write=0
+request=idle_inference samples=100 p50_us=390 p95_us=432
+idle index=runs_active rows=0 shared_hit=1 temp_write=0
+request=readyz samples=100 p50_us=271 p95_us=348
+go1.25.0 linux/amd64 GOMAXPROCS=4 PostgreSQL=16.14 pool=8 workers=4 warmup=40
+samples=400 sql_count=map[3:400]
+http_us p50=1196 p95=1697
+handler_us p50=993 p95=1441
+sql_us p50=950 p95=1363
+{"phase":"cold","requests":12,"api":3,"js":154027,"css":14069}
+{"phase":"login","requests":4,"api":4,"js":0,"css":0}
+{"phase":"navigate","requests":4,"api":2,"js":8265,"css":4144}
+{"phase":"back","requests":2,"api":2,"js":0,"css":0}
+{"phase":"foreground-idle","requests":0,"api":0,"js":0,"css":0}
+{"phase":"background-idle","requests":0,"api":0,"js":0,"css":0}
+{"phase":"resume","requests":4,"api":4,"js":0,"css":0}
+{"phase":"relogin","requests":6,"api":6,"js":0,"css":0}

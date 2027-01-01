@@ -1,0 +1,17 @@
+{
+  "name": "@campusos/ui-web",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./shell": "./src/shell.ts",
+    "./community": "./src/community.ts",
+    "./profile": "./src/profile.ts"
+  },
+  "dependencies": {
+    "vue": "3.5.38",
+    "@campusos/icons": "workspace:*",
+    "@campusos/theme-schema": "workspace:*",
+    "@campusos/layout-engine": "workspace:*"
+  }
+}

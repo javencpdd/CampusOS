@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "target": "admin",
+  "publisher": "campus",
+  "id": "review-hints",
+  "version": "1.0.0",
+  "hostApi": 1,
+  "capability": "moderation.queue-hints",
+  "rules": [
+    {"when": {"state": "appealed"}, "hint": "independent-review"},
+    {"when": {"state": "pending", "ageBand": "over-24h"}, "hint": "backlog"},
+    {"when": {"countBand": "five-plus"}, "hint": "multiple-reports"}
+  ]
+}

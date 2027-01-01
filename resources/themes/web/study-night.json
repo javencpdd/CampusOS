@@ -1,0 +1,48 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "study-night",
+  "name": "深夜自习室",
+  "target": "web",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "星轨、深色背景和大图信息流，阅读页使用舒展的大字排版。",
+  "tokens": {
+    "accent": "#313d7d",
+    "night": "#b4bdff",
+    "highlight": "#f7ce8e",
+    "mode": "dark",
+    "font": "editorial",
+    "size": "large",
+    "density": "airy",
+    "corners": "soft",
+    "buttons": "rounded",
+    "shadow": "soft",
+    "icons": "fine",
+    "motion": "subtle"
+  },
+  "layout": {
+    "desktop": "stream",
+    "width": "normal",
+    "regions": [
+      "boards",
+      "feed",
+      "shortcuts"
+    ],
+    "tablet": "split",
+    "mobile": "dock",
+    "navigation": [
+      "community",
+      "documents",
+      "knowledge",
+      "inbox"
+    ]
+  },
+  "surfaces": {
+    "texture": "glow",
+    "hero": "orbit",
+    "list": "feature",
+    "reading": "roomy"
+  }
+}

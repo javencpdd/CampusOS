@@ -1,0 +1,3 @@
+id: publishing
+name: 文章与附件
+requires: [assets, community, identity, moderation]

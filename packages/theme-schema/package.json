@@ -1,0 +1,10 @@
+{
+  "name": "@campusos/theme-schema",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@campusos/api-client": "workspace:*",
+    "@campusos/design-tokens": "workspace:*"
+  }
+}

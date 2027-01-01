@@ -1,0 +1,90 @@
+<local:ClientPage x:Class="CampusOS.Client.Desktop.Views.PluginPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:CampusOS.Client.Desktop.Views">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,10,0">
+            <TextBlock Style="{StaticResource Heading}" Text="本地插件" />
+            <TextBlock Style="{StaticResource Note}" Text="每个站点和账号单独安装。插件只在你运行命令时启动，无法取得密钥或调用个人模型。" />
+            <local:IsolationNotice x:Name="EnvironmentCheck" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <WrapPanel>
+                        <Button x:Name="ImportButton" Content="导入或升级 .cosuser" Click="Import" IsEnabled="False" Style="{StaticResource Primary}" />
+                        <Button Content="重试服务器撤销" Click="Retry" />
+                    </WrapPanel>
+                    <TextBlock x:Name="PendingNotice" Visibility="Collapsed" Style="{StaticResource Note}"
+                        Foreground="{DynamicResource Alert}" AutomationProperties.LiveSetting="Polite" />
+                    <CheckBox x:Name="Development" Content="本页允许自编的未签名包" Margin="0,10,0,12" Click="ToggleDevelopment" />
+                    <TextBlock x:Name="Inventory" Style="{StaticResource Section}" />
+                    <ComboBox x:Name="Installed" DisplayMemberPath="Display" AutomationProperties.Name="已安装插件"
+                        SelectionChanged="Selection" />
+                    <StackPanel x:Name="Details" Visibility="Collapsed">
+                        <TextBlock x:Name="Identity" Style="{StaticResource Note}" />
+                        <WrapPanel>
+                            <Button x:Name="DisableButton" Content="停用并撤销授权" Click="Disable" />
+                            <Button Content="卸载" Style="{StaticResource Danger}" Click="Uninstall" />
+                            <CheckBox x:Name="EraseState" VerticalAlignment="Center" Content="卸载时清除私有收藏" />
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <Border x:Name="AccessCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="允许哪些操作" Style="{StaticResource Section}" />
+                    <TextBlock Style="{StaticResource Note}" Text="按需勾选。灰色权限超出这台设备的授权。每次重新授权都会封存此前的收藏。" />
+                    <StackPanel x:Name="Choices" />
+                    <StackPanel x:Name="BoardFields" Visibility="Collapsed">
+                        <Label Target="{Binding ElementName=Boards}" Content="允许访问的单个版块" Margin="0,8,0,0" />
+                        <DockPanel>
+                            <Button x:Name="ReadBoards" DockPanel.Dock="Right" Content="读取可用版块" Click="FetchBoards" Margin="10,4,0,10" />
+                            <ComboBox x:Name="Boards" IsEditable="True" IsTextSearchEnabled="False" DisplayMemberPath="Display"
+                                ToolTip="从列表选择版块，或输入版块编号" />
+                        </DockPanel>
+                    </StackPanel>
+                    <Button x:Name="ApproveButton" Content="核对并授权" Click="Authorize" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+            <Border x:Name="CommandCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Section}" Text="运行一次" />
+                    <Label Target="{Binding ElementName=Commands}" Content="插件命令" />
+                    <ComboBox x:Name="Commands" DisplayMemberPath="Label" />
+                    <StackPanel x:Name="SearchFields">
+                        <WrapPanel>
+                            <StackPanel Width="162" Margin="0,0,12,0">
+                                <Label Target="{Binding ElementName=TagInput}" Content="检索标签" />
+                                <TextBox x:Name="TagInput" MaxLength="24" />
+                            </StackPanel>
+                            <StackPanel Width="244">
+                                <Label Target="{Binding ElementName=Keyword}" Content="关键词（选填）" />
+                                <TextBox x:Name="Keyword" MaxLength="128" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="PostFields">
+                        <Label Target="{Binding ElementName=TargetPost}" Content="指定本人的帖子编号（读写本人帖子时填写）" />
+                        <TextBox x:Name="TargetPost" MaxLength="36" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Note}" Text="检索词会交给此插件。离线体验只使用内置示例，支持检索和收藏演示。上传和修改需另行确认。" />
+                    <WrapPanel>
+                        <Button x:Name="RunButton" Content="运行命令" Click="RunCommand" Style="{StaticResource Primary}" />
+                        <Button x:Name="TryButton" Content="离线体验" Click="Demo" />
+                        <Button x:Name="ReopenButton" Content="重新核对收藏" Click="Reopen" />
+                    </WrapPanel>
+                    <TextBlock x:Name="Outcome" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite" />
+                    <ItemsControl x:Name="Results">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,6">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Id}" Foreground="{DynamicResource Muted}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</local:ClientPage>

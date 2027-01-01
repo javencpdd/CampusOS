@@ -1,0 +1,26 @@
+CampusOS v1.2.279-dev | 2026-12-30 | PostgreSQL 16 | GOMAXPROCS=4 | xvfb-run -a make modular-performance | Chrome 158.0.8127.107
+rows=10000
+request=idle_events samples=100 p50_us=274 p95_us=418
+idle index=deliveries_due rows=0 shared_hit=2 temp_write=0
+request=idle_assets samples=100 p50_us=416 p95_us=984
+idle index=object_cleanup_due rows=0 shared_hit=1 temp_write=0
+request=readyz samples=100 p50_us=428 p95_us=721
+rows=100000
+request=idle_events samples=100 p50_us=408 p95_us=811
+idle index=deliveries_due rows=0 shared_hit=2 temp_write=0
+request=idle_assets samples=100 p50_us=424 p95_us=630
+idle index=object_cleanup_due rows=0 shared_hit=1 temp_write=0
+request=readyz samples=100 p50_us=445 p95_us=1039
+go1.25.0 linux/amd64 GOMAXPROCS=4 PostgreSQL=16.14 pool=8 workers=4 warmup=40
+samples=400 sql_count=map[3:400]
+http_us p50=1274 p95=2122
+handler_us p50=1049 p95=1741
+sql_us p50=1007 p95=1658
+{"phase":"cold","requests":12,"api":3,"js":146440,"css":13763}
+{"phase":"login","requests":4,"api":4,"js":0,"css":0}
+{"phase":"navigate","requests":4,"api":2,"js":8265,"css":4144}
+{"phase":"back","requests":2,"api":2,"js":0,"css":0}
+{"phase":"foreground-idle","requests":0,"api":0,"js":0,"css":0}
+{"phase":"background-idle","requests":0,"api":0,"js":0,"css":0}
+{"phase":"resume","requests":4,"api":4,"js":0,"css":0}
+{"phase":"relogin","requests":6,"api":6,"js":0,"css":0}

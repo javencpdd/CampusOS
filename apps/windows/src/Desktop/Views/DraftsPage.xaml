@@ -1,0 +1,23 @@
+<local:ClientPage x:Class="CampusOS.Client.Desktop.Views.DraftsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:CampusOS.Client.Desktop.Views">
+    <DockPanel Margin="0,0,8,14">
+        <TextBlock Style="{StaticResource Heading}" Text="本地草稿" DockPanel.Dock="Top" />
+        <TextBlock x:Name="Info" Style="{StaticResource Note}" DockPanel.Dock="Top" />
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+            <Button x:Name="OpenSelected" Content="打开草稿" Click="Open" Style="{StaticResource Primary}" />
+            <Button Content="新建文档草稿" Click="Create" />
+            <Button Content="删除草稿" Click="Remove" Style="{StaticResource Danger}" />
+            <Button x:Name="Connect" Content="返回账号" Click="Back" Visibility="Collapsed" />
+        </WrapPanel>
+        <ListBox x:Name="Drafts" DisplayMemberPath="Label" AutomationProperties.Name="当前账号的本地草稿"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled" BorderThickness="0" Padding="12" MouseDoubleClick="Open">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="10,14" />
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+    </DockPanel>
+</local:ClientPage>

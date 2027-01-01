@@ -1,7 +1,7 @@
 # CampusOS 开发流程 Skill 使用说明
 
-> 更新时间：2026-12-19（Asia/Shanghai）
-> 当前基线：`v0.13.0`
+> 2027-01-01（Asia/Shanghai）
+> 运行版本 `v1.1.0-dev`，开发阶段 `v1.2-dev`。
 > 实现目录：`skills/sources/campusos-dev-nocommit/`、`skills/sources/campusos-dev-workflow/`
 
 ## 1. 两个入口的区别
@@ -28,8 +28,8 @@
 使用 $campusos-dev-workflow 完成、验证并本地提交一个 CampusOS 任务，不要 push。
 ```
 
-两个 Skill 都会优先使用用户明确指定的阶段；未指定时从 `docs/进度/`、`docs/计划书总结/` 和当前计划推断。
-从 [文档门户](../../docs/README.md) 进入当前计划，查看同阶段进度和待验收范围。
+以用户指定的任务为准。[项目状态](../../config/project-status.json) 的 `plan` 指向[统一架构规划](../../docs/plan/README.md)，`development_stage` 指向进度记录所属阶段。
+A、B、C 分别规划管理端、个人 API 和 Windows 客户端。继续开发时核对[实施路线与验收](../../docs/plan/04-实施路线与验收.md)、最新进度和当前源码。
 
 ## 3. 工作流程
 
@@ -37,7 +37,7 @@
 2. 执行 `git status --short`，保护用户已有修改。
 3. 读取当前计划权威入口、对应模块、最新进度和任务相关文档。
 4. 一次完成一个可独立验证的任务。
-5. 在 `docs/进度/<stage>/` 使用下一个可用编号记录真实实现和验证。
+5. 在 `docs/进度/<stage>/` 使用下一个可用编号记录真实实现和验证。在[进度索引](../../docs/进度/README.md)登记相同日期的链接，并同步更新索引日期。
 6. 运行基础门禁与影响范围测试。
 7. 只有 `campusos-dev-workflow` 被明确授权时才创建本地 commit；两个入口都不自动 push。
 
@@ -49,7 +49,7 @@ Windows PowerShell：
 git diff --check
 python scripts/check-line-endings.py --include-untracked
 $env:GOCACHE = (Join-Path (Get-Location) '.cache\go-build')
-go test ./internal/modules/<owner>/...
+go test ./internal/domains/community/...
 ```
 
 Linux、WSL2、Git Bash：
@@ -57,7 +57,7 @@ Linux、WSL2、Git Bash：
 ```bash
 git diff --check
 python3 scripts/check-line-endings.py --include-untracked
-GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./internal/modules/<owner>/...
+GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./internal/domains/community/...
 ```
 
 文档任务还需执行 `python scripts/check-doc-links.py`；Docker、migration、Web/Admin、OpenAPI 等任务按专项 Skill
@@ -71,9 +71,8 @@ skills/sources/campusos-dev-nocommit/scripts/check_task.sh v1.2-dev
 skills/sources/campusos-dev-workflow/scripts/check_task.sh v1.2-dev
 ```
 
-脚本适用于 Bash，会显示阶段、计划、进度和 Git 状态。`auto` 模式会在 Linux、WSL2、Git Bash 和 Windows
-环境运行全仓 Go 测试；gRPC 进程测试已使用平台本地可执行 fixture，路径断言也会规范化为 POSIX 形式。可以用
-`CAMPUSOS_SKILL_RUN_GO=true|false` 显式覆盖；耗时门禁仍应按任务影响选择，不把脚本输出代替 Docker、迁移或浏览器证据。
+脚本使用 Bash 和 Python 3 展示统一规划入口、进度和 Git 状态。可省略阶段参数使用项目配置，也可指定阶段查看相应进度。
+通过 `CAMPUSOS_SKILL_RUN_GO=true|false` 可显式选择是否运行全仓 Go 测试。文档检查可选 false。Docker、迁移与浏览器验收分别记录实际执行结果。
 
 ## 6. 仓库直用与维护
 

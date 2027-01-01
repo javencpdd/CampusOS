@@ -1,0 +1,31 @@
+[
+  {
+    "name": "schema_history",
+    "title": "结构版本",
+    "purpose": "顺序保存迁移文件名、内容校验值和结构摘要，防止误用其他基线。",
+    "fields": [
+      "version",
+      "name",
+      "checksum",
+      "structure",
+      "applied_at"
+    ],
+    "migration": "000001_foundation.sql"
+  },
+  {
+    "name": "instance",
+    "title": "实例与写入代次",
+    "purpose": "记录当前实例标识、写入代次与恢复阶段。未核对的还原库和已封存的来源库都禁止提供服务。",
+    "fields": [
+      "singleton",
+      "id",
+      "epoch",
+      "state",
+      "snapshot_id",
+      "manifest_digest",
+      "counterpart",
+      "changed_at"
+    ],
+    "migration": "000031_instance_epoch.sql"
+  }
+]

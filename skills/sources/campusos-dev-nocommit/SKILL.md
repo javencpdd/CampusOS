@@ -5,14 +5,14 @@ description: Complete CampusOS implementation or documentation tasks with versio
 
 # CampusOS Dev No Commit
 
-> 更新时间：2026-12-19
+> 更新时间：2027-01-01
 
 ## Core Rule
 
 Complete one coherent CampusOS development task at a time for the active version stage. For each completed task:
 
-1. Identify the target stage from the explicit request and the active plan linked in `docs/README.md`.
-2. Read the matching plan and latest progress documents.
+1. Identify the requested work and read the development stage and plan entry in `config/project-status.json`.
+2. Read the relevant milestone in `docs/plan/` and the latest progress evidence for the selected stage.
 3. Implement the scoped code or documentation change.
 4. Add or update one progress document under `docs/进度/<stage>/`.
 5. Run validation appropriate to the touched files.
@@ -25,10 +25,10 @@ Read `references/campusos-versioned-dev.md` when selecting a stage, choosing the
 Use the active CampusOS workspace or derive the repository root from this Skill directory. Never assume a particular
 drive, home directory, or operating system.
 
-Common version-stage paths:
+Plan and progress paths
 
 ```text
-docs/项目计划书v<major>/项目计划v<version>/
+docs/plan/README.md
 docs/进度/<stage>/
 ```
 
@@ -47,39 +47,38 @@ git branch --show-current
 
 If the worktree is dirty, distinguish existing user changes from changes needed for the current task. Do not revert unrelated changes.
 
-Determine the stage in this order:
-
-1. Use the explicit user request when it names a stage, such as `v0.13-dev`.
-2. Read the active plan linked from `docs/README.md` and its matching progress directory.
-3. Use the matching directory under `docs/项目计划书v<major>/项目计划v<version>/`, but first confirm it is an active implementation authority rather than a historical or planning-only document.
-4. If still unclear, ask one concise question before editing.
+Use the requested stage if specified. Otherwise `development_stage` in `config/project-status.json`
+selects the progress directory. The `plan` field points to the single architecture plan. Stages A (admin and Web), B (personal API) and C (Windows)
+are planned independently of runtime versions and historical delivery records.
 
 ### 2. Read Context
 
-Read the matching plan and latest progress docs for the chosen stage.
-
-Examples:
+Read the plan entry and the latest progress for the selected stage. For the current working tree:
 
 ```bash
-find docs/进度/v0.13-dev -maxdepth 1 -type f | sort -V
-sed -n '1,240p' docs/项目计划书v0/项目计划v0.13/00-v0.13版本计划书.md
+cat config/project-status.json
+cat docs/plan/README.md
+cat docs/plan/04-实施路线与验收.md
+find docs/进度/v1.2-dev -maxdepth 1 -type f | sort -V | tail -n 5
 ```
 
-For historical compatibility work, read that stage's plan and progress only after confirming it is not the current
-operation authority.
+Historical reports in `docs/evidence/` and prior progress describe the versions they tested.
 
 ### 3. Select Scope
 
-Prefer the next incomplete P0/P1 item from the current version plan. Keep the scope narrow and coherent.
+Follow the user's requested scope. For a continuation, select work using the milestone dependencies, actual
+implementation and acceptance evidence. Check the target paths in `docs/plan/02-源码与部署布局.md` against
+the current source map before deciding where to edit.
 
-Examples:
+Start with the physical source map in `docs/architecture/源码物理布局与重构路线.md`.
 
-- Core/Feature work belongs under `internal/modules/`, with descriptors under `modules/` when needed.
-- Plugin runtime and Host API work belongs under `internal/plugin`.
-- Docker development belongs under `scripts/docker-dev.*`, `compose.dev.yml`, and `deploy/docker/`.
-- Frontend user experience work belongs under `web/` or `admin/` and needs API-contract verification when data is involved.
+- `cmd/server` and `internal/app` assemble the site. Domain code lives in `internal/domains` and cross-domain use cases in `internal/flows`. Check the single `migrations/modular` chain with `make database-check`.
+- `apps/web` and `apps/admin` are separate browser clients. Verify audience-specific HTTP interfaces under `contracts/http`. Use `make theme-test visual` for the style matrix.
+- Admin rules live in `internal/extensions`, `sdk/admin-plugins` and `plugins/admin`. The only site model path is `internal/domains/inference` for confirmed administrator text.
+- Personal tools use `contracts/http/personal-v1.openapi.json` and `sdk/personal-api`. Personal plugins and AI belong to `apps/windows`. Consult `deploy/windows/README.md` before making distribution claims.
+- Docker development starts at `scripts/docker-dev.sh` or `scripts/docker-dev.ps1`. Deployment and recovery use the independently verified server package.
 - Progress documentation belongs under `docs/进度/<stage>/`.
-- User-facing plan updates belong under `docs/项目计划书v<major>/项目计划v<version>/` only when plan scope or status changes.
+- Keep target architecture and acceptance changes in the relevant chapter of `docs/plan/`.
 
 ### 4. Progress Documentation
 
@@ -92,16 +91,15 @@ docs/进度/<stage>/<stage-without-dev>.<task-number>-dev.md
 Examples:
 
 ```text
-docs/进度/v0.13-dev/v0.13.35-dev.md
+docs/进度/v1.2-dev/v1.2.333-dev.md
 ```
 
-Use the next available task number in that stage. Keep the standard sections:
+Use the next available task number in that stage. Add one dated link in `docs/进度/README.md` using the same Asia/Shanghai date, and refresh the index date. Keep the standard sections:
 
 ```markdown
-# CampusOS v0.X.Y-dev 进度说明
+# CampusOS v1.2.N-dev 进度说明
 
-> 日期：YYYY-MM-DD
-> 状态：已完成
+> YYYY-MM-DD · 简述本次工作和验收范围
 
 ## 1. 本次目标
 
@@ -122,19 +120,19 @@ Always run the non-destructive base checks:
 
 ```bash
 git diff --check
-python scripts/check-line-endings.py --include-untracked
+python3 scripts/check-line-endings.py --include-untracked
 ```
 
-Add validation based on changed files. Run targeted Go tests before `go test ./...`; use a disk-backed workspace-local `GOCACHE` by default on Windows and Linux. Do not run stateful migration commands against the developer database merely
+Add validation based on changed files. Run targeted Go tests before `make test`. Use a disk-backed workspace-local `GOCACHE` by default on Windows and Linux. Do not run stateful migration commands against the developer database merely
 for a documentation-only change.
 
 Examples:
 
 ```bash
-cd web && pnpm build
-cd admin && pnpm build
-make migrate-up
-make migrate-status
+make web-build admin-build ui-test
+make database-check lineages
+make architecture-check test browser
+make docs-browser
 python3 - <<'PY'
 from pathlib import Path
 import yaml
@@ -148,7 +146,7 @@ Optional helper:
 
 ```bash
 skills/sources/campusos-dev-nocommit/scripts/check_task.sh
-skills/sources/campusos-dev-nocommit/scripts/check_task.sh v0.13-dev
+skills/sources/campusos-dev-nocommit/scripts/check_task.sh v1.2-dev
 ```
 
 ## Output Summary

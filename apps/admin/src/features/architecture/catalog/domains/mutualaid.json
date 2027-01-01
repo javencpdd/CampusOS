@@ -1,0 +1,19 @@
+[
+  {
+    "name": "requests",
+    "title": "互助事项",
+    "purpose": "以帖子 ID 关联互助类型、地点、当前参与人和进度。参与人仅向双方展示。000015 记录最新进度的接收者与帖子版本。",
+    "fields": [
+      "thread_id",
+      "category",
+      "location",
+      "state",
+      "participant_id",
+      "revision",
+      "changed_at",
+      "notify_user_id",
+      "notify_thread_revision"
+    ],
+    "migration": "000014_campus_activities.sql"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "author": "CampusOS",
+  "description": "读书会的双栏信息流",
+  "engine": "3",
+  "id": "river",
+  "license": "MIT",
+  "name": "江畔",
+  "schema": "campusos.style-pack/v3",
+  "target": "web",
+  "version": "1.0.0"
+}

@@ -8,12 +8,12 @@ const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const repoRoot = path.resolve(pluginRoot, '../..');
 // Explicit public allowlist. Never crawl progress records, configuration or user files.
 const sources = [
-  ['guide/getting-started', '项目快速入门', 'CampusOS 开发前提和使用入口。'],
+  ['guide/getting-started', '第一次发帖', '进入论坛、选择版块、使用标签和发布内容。'],
   ['guide/module-plugin-resource-boundaries', '插件、模块与资源边界', '了解平台插件的合同、隔离和授权边界。'],
-  ['guide/public-knowledge-search', '公开知识搜索', '公开知识集合、来源与检索能力的使用说明。'],
-  ['guide/private-knowledge', '私人知识', '个人文档的访问限制及私人知识使用方式。'],
-  ['guide/cited-rag', '引用式 RAG 问答', '基于知识来源的引用问答及其条件。'],
-  ['guide/managed-ai', '受管 AI', '受管模型配置与使用说明。'],
+  ['guide/public-knowledge-search', '校园检索', '检索校园帖子、官方资料和本人选入的文档。'],
+  ['api/personal', '个人 API v1', '设备凭证、标签搜索、帖子与文档权限。'],
+  ['guide/windows', 'Windows 客户端', '连接站点、使用个人插件和模型。'],
+  ['guide/managed-ai', '管理模型与个人模型', '两类 AI 的接入范围和确认方式。'],
   ['deployment/development', '开发部署', '本地开发环境、端口和启动方式。'],
   ['plugins/qqbot-napcat-tutorial', 'QQ 文档助手插件教程', '从需求、指令和测试到 NapCat 插件安装。']
 ];

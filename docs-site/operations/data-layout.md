@@ -1,31 +1,25 @@
-# 数据保存在哪里
+---
+updatedAt: '2027-01-01'
+---
 
-> 最新更新时间：2026-11-17（Asia/Shanghai）。当前 v1.2 数据布局与检查入口。
+# 数据目录
 
-CampusOS 将数据库记录、业务文件、部署材料与备份分别保存。删除容器通常保留命名卷和宿主绑定目录；恢复需要同时准备对应数据、文件和独立密钥。
+一个站点包括一份程序、一套 PostgreSQL 16 数据库、一个可选的私有原件目录和独立的运行设置。请把它们和离线备份分开管理。
 
-| 类别 | 保存位置 | 如何保管 |
+| 内容 | 原生部署 | Docker 发布实例 |
 | --- | --- | --- |
-| 账号、权限、帖子、用户设置、插件配置与对象元数据 | PostgreSQL | 在线数据库备份包含全部表；完整恢复须按当前授权复核 |
-| 用户附件、文档、头像和图片 | `data/personal-space/<owner>/` | 与数据库对象记录/额度一同停写备份和对账 |
-| 当前插件包、私有数据与检查点 | `PLUGIN_DATA_DIR/v5/` | 与数据库同一备份集合，不恢复旧 Grant/Consent |
-| 主题等资源、普通配置与 Logo | `RESOURCE_DIR`、`data/config`；Logo 跟随资源根的同级 `config/branding` | 由统一路径清单归档；自定义路径会检查冲突 |
-| env、主密钥、私人索引密钥、签名和验签材料 | 部署方独立目录/文件 | 单独安全保管；普通归档不包含全部部署材料 |
-| 当前/上一份数据库导出、策略与状态 | 开发 `backups/database/dev/`、正式 `backups/database/deploy/` | 私有目录，默认仅手动；失败保留上一份 |
-| 日志、依赖和构建缓存 | 有界日志与项目缓存 | 与业务数据区分，不因无容器引用就删除数据库卷 |
+| 程序与网页 | `/opt/campusos/releases/<修订>/`，由 `current` 指向 | 已核验的只读程序镜像 |
+| 设置 | `/etc/campusos/instance.env` | 项目内 `stack.env`、`instance.env` 和 `secrets/` |
+| 业务数据 | 由 `CAMPUSOS_DATABASE_URL` 指向的独立库 | 项目专属 `postgres` 卷 |
+| 文件原件 | `CAMPUSOS_DATA_DIR`，默认部署示例为 `/var/lib/campusos` | `originals` 卷 |
+| 备份 | 站点目录之外的独立存储 | 维护进程使用 `backups` 卷，再单独离机保存 |
 
-数据库不是每张表对应一个可编辑的本地文件。运行记录由 PostgreSQL 负责，备份是恢复快照。插件配置也不应在数据库、prepared JSON 与旧个人空间配置之间双向同步。
+## 数据和文件如何关联
 
-只读盘点在 API 的运行环境执行：
+数据库保存账号关系、帖子、授权、文档与每个版本的原件引用。磁盘文件采用服务器分配的键，显示名称不决定路径。启用原件后，`objects/.volume-id` 绑定当前实例。发现卷不匹配时应核对数据库和挂载路径，不能直接改写标识。
 
-```bash
-go build -o bin/campusosctl ./cmd/campusosctl
-bin/campusosctl storage layout --check
-python3 scripts/docker-storage.py inventory
-```
+站点管理端的「数据架构」用于核对领域表、字段及外键，「原件与容量」用于核对存储。停写后可运行 `campusosctl instance assets check`。不要按文件名删除对象。
 
-CLI 返回目录和归档映射，不返回口令、用户记录或文件正文，也不创建数据目录。原生 API 与 CLI 的 Config.Load 从进程环境或工作目录 `.env` 解析 RESOURCE_DIR 及遗留目录；外观、Logo、主题和个人主页样式在启动时接收同一资源根。更改后需重启进程，Docker 目录/挂载仍应由部署工具应用；管理端常用配置白名单不包含这些目录。MODULE_DATA_DIR 等留存目录不改变当前模块的数据库或用户文件位置。
+## 哪些内容需要另外保管
 
-整站备份与数据库备份都拒绝放进业务文件、公开资源或独立密钥目录。恢复前检查目标配置与数据根：v3 归档中的 `data/*` 是规范化布局，自定义源目录不代表工具会自动搬到任意目标。数据目录不吻合时先调整目标部署，再进行离线恢复及授权复核。
-
-操作见[备份与恢复](./recovery.md)。完整所有权矩阵与本轮审查保存在仓库 `docs/architecture/数据存储与备份边界.md`，可从仓库文档门户进入。
+站点外部凭据、程序校验信息和备份摘要独立保存。开发站的 `deploy/docker/.site-dev/` 有单独的配置。Windows 资料在当前 Windows 用户的本机目录。服务器的[离线备份](/operations/recovery)无法还原个人电脑的草稿或模型连接。

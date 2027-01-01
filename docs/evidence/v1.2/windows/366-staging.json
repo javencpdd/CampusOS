@@ -1,0 +1,51 @@
+{
+  "platform": "linux-x64",
+  "sdk": "10.0.405",
+  "signed": false,
+  "nativeAcceptance": false,
+  "before": {
+    "windowDifferentProjectDlls": 7,
+    "isolationDifferentProjectDlls": 5
+  },
+  "versions": [
+    {
+      "version": "1.0.0.0",
+      "files": 610,
+      "application": {
+        "files": 601,
+        "sha256": "fbc132bdfbadd404f93a2d5e6cb13531b13d705c71c0aecee9337d32b5a6560f"
+      },
+      "windowShared": 407,
+      "isolationShared": 194,
+      "worker": 194
+    },
+    {
+      "version": "2.13.4.0",
+      "files": 610,
+      "application": {
+        "files": 601,
+        "sha256": "37d82eff087ea080e46123f8aa09b278e3c3c13059d44d326c325139ec569e90"
+      },
+      "windowShared": 407,
+      "isolationShared": 194,
+      "worker": 194
+    }
+  ],
+  "sharedProjectDllsChanged": 0,
+  "previousApplicationPreserved": true,
+  "matchedTestPrograms": true,
+  "independentOnlyDifference": "sample.cosuser signed with a fresh disposable key per build",
+  "stagedInputTests": 3,
+  "sourceAndHarnessTests": 18,
+  "temporaryWpfProjectIgnored": true,
+  "unexpectedProjectsRejected": 3,
+  "temporaryPowerShellCopyVerified": true,
+  "wrongFilesRejected": [
+    "window/CampusOS.Forum.dll",
+    "isolation/CampusOS.Plugins.dll",
+    "signing-copy/CampusOS.Desktop.exe",
+    "isolation/worker/wasmtime.dll"
+  ],
+  "restoredCopyPassed": true,
+  "unsignedInventoryRejected": true
+}

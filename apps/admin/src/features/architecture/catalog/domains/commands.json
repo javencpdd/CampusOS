@@ -1,0 +1,19 @@
+[
+  {
+    "name": "receipts",
+    "title": "命令结果",
+    "purpose": "按主体、操作、命令键和输入摘要识别重复写入。只保存目标版本及关联 ID，不保存正文。",
+    "fields": [
+      "actor_kind",
+      "actor_id",
+      "operation",
+      "command_id",
+      "input_digest",
+      "resource_id",
+      "revision",
+      "correlation_id",
+      "recorded_at"
+    ],
+    "migration": "000003_command_log.sql"
+  }
+]

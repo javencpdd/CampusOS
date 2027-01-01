@@ -1,0 +1,158 @@
+CampusOS modular Linux | 2026-12-31 | PostgreSQL 16.14 | Chrome 158 | GOMAXPROCS=4
+Revision 84a049abd9f43ed900c8048602bf6db020bcb5f3055961be03b5e65ddd4fbd82
+make modular-performance, modular-list-performance, modular-search-performance all passed
+Local fixtures. These are measurements, not deployment response-time promises.
+
+TestIdleWork/10000
+request=idle_events samples=100 p50_us=372 p95_us=527
+idle index=deliveries_due rows=0 shared_hit=2 temp_write=0
+request=idle_assets samples=100 p50_us=466 p95_us=618
+idle index=object_cleanup_due rows=0 shared_hit=1 temp_write=0
+request=idle_webhook samples=100 p50_us=462 p95_us=609
+idle index=deliveries_due rows=0 shared_hit=1 temp_write=0
+request=idle_mail samples=100 p50_us=491 p95_us=642
+idle index=mail_due rows=0 shared_hit=1 temp_write=0
+request=idle_inference samples=100 p50_us=509 p95_us=631
+idle index=runs_active rows=0 shared_hit=1 temp_write=0
+request=readyz samples=100 p50_us=386 p95_us=560
+
+TestIdleWork/100000
+request=idle_events samples=100 p50_us=276 p95_us=382
+idle index=deliveries_due rows=0 shared_hit=2 temp_write=0
+request=idle_assets samples=100 p50_us=476 p95_us=588
+idle index=object_cleanup_due rows=0 shared_hit=1 temp_write=0
+request=idle_webhook samples=100 p50_us=475 p95_us=744
+idle index=deliveries_due rows=0 shared_hit=1 temp_write=0
+request=idle_mail samples=100 p50_us=515 p95_us=795
+idle index=mail_due rows=0 shared_hit=1 temp_write=0
+request=idle_inference samples=100 p50_us=484 p95_us=656
+idle index=runs_active rows=0 shared_hit=1 temp_write=0
+request=readyz samples=100 p50_us=406 p95_us=542
+
+TestThreadBaseline
+go1.25.0 linux/amd64 GOMAXPROCS=4 PostgreSQL=16.14 pool=8 workers=4 warmup=40
+samples=400 sql_count=map[3:400]
+http_us p50=1595 p95=2214
+handler_us p50=1304 p95=1870
+sql_us p50=1234 p95=1801
+{"phase":"cold","requests":12,"api":3,"js":154097,"css":14069}
+{"phase":"login","requests":4,"api":4,"js":0,"css":0}
+{"phase":"navigate","requests":4,"api":2,"js":8265,"css":4144}
+{"phase":"back","requests":2,"api":2,"js":0,"css":0}
+{"phase":"foreground-idle","requests":0,"api":0,"js":0,"css":0}
+{"phase":"background-idle","requests":0,"api":0,"js":0,"css":0}
+{"phase":"resume","requests":4,"api":4,"js":0,"css":0}
+{"phase":"relogin","requests":6,"api":6,"js":0,"css":0}
+--- PASS: TestBrowser (18.90s)
+
+TestListPlan/10000
+rows=10000 insert_ms=879 index_bytes=4800512 feed_bytes=573440 mine_board_bytes=1212416 kind_bytes=688128 mine_kind_bytes=73728
+case=first rows=21 temp_write=0 shared_hit=26 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Memoize(Index Scan[boards_pkey])))
+baseline=first rows=21 temp_write=0 shared_hit=1001 plan=Limit(Sort(Hash Join(Seq Scan,Hash(Seq Scan))))
+case=kind rows=21 temp_write=0 shared_hit=39 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Memoize(Index Scan[boards_pkey])))
+baseline=kind rows=21 temp_write=0 shared_hit=1018 plan=Limit(Sort(Nested Loop(Seq Scan,Memoize(Index Scan[boards_pkey]))))
+case=kind_board rows=21 temp_write=0 shared_hit=165 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Materialize(Seq Scan)))
+case=kind_mine rows=21 temp_write=0 shared_hit=158 plan=Limit(Sort(Nested Loop(Bitmap Heap Scan(Bitmap Index Scan[threads_mine_kind]),Materialize(Seq Scan))))
+baseline=kind_mine rows=21 temp_write=0 shared_hit=1001 plan=Limit(Sort(Nested Loop(Seq Scan,Materialize(Seq Scan))))
+case=kind_empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Seq Scan))
+baseline=kind_empty rows=0 temp_write=0 shared_hit=1000 plan=Limit(Sort(Nested Loop(Seq Scan,Seq Scan)))
+case=kind_mine_empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_mine_kind],Seq Scan))
+baseline=kind_mine_empty rows=0 temp_write=0 shared_hit=1000 plan=Limit(Sort(Nested Loop(Seq Scan,Seq Scan)))
+case=deep rows=21 temp_write=0 shared_hit=11 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+baseline=deep rows=21 temp_write=0 shared_hit=54 plan=Limit(Sort(Nested Loop(Seq Scan,Bitmap Heap Scan(Bitmap Index Scan[threads_by_board]))))
+case=empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Seq Scan))
+case=board rows=21 temp_write=0 shared_hit=52 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+case=mine rows=21 temp_write=0 shared_hit=27 plan=Limit(Nested Loop(Index Scan[threads_by_author],Memoize(Index Scan[boards_pkey])))
+case=mine_board rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_board rows=21 temp_write=0 shared_hit=83 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+case=rare rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_by_board],Materialize(Seq Scan)))
+case=mine_rare rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_rare rows=21 temp_write=0 shared_hit=1001 plan=Limit(Sort(Nested Loop(Seq Scan,Seq Scan)))
+request=first samples=100 p50_us=2433 p95_us=3074
+request=kind samples=100 p50_us=2456 p95_us=3201
+request=kind_board samples=100 p50_us=2566 p95_us=3409
+request=kind_mine samples=100 p50_us=2615 p95_us=3802
+request=kind_empty samples=100 p50_us=1769 p95_us=2526
+request=kind_mine_empty samples=100 p50_us=1792 p95_us=2313
+request=deep samples=100 p50_us=2639 p95_us=3594
+request=empty samples=100 p50_us=1920 p95_us=3230
+request=board samples=100 p50_us=2901 p95_us=4071
+request=mine samples=100 p50_us=2621 p95_us=4212
+request=mine_board samples=100 p50_us=2403 p95_us=3017
+request=rare samples=100 p50_us=2358 p95_us=3115
+request=mine_rare samples=100 p50_us=2445 p95_us=3468
+request=publish samples=100 p50_us=3922 p95_us=5299
+kind=post indexes=all enabled=false batch=500 runs=5 median_ms=21.364 median_wal_bytes=565488
+kind=post indexes=all enabled=true batch=500 runs=5 median_ms=26.082 median_wal_bytes=765608
+kind=post indexes=mine_kind enabled=false batch=500 runs=5 median_ms=26.719 median_wal_bytes=769208
+kind=post indexes=mine_kind enabled=true batch=500 runs=5 median_ms=22.322 median_wal_bytes=761872
+kind=secondhand indexes=mine_kind enabled=false batch=500 runs=5 median_ms=27.560 median_wal_bytes=780280
+kind=secondhand indexes=mine_kind enabled=true batch=500 runs=5 median_ms=33.869 median_wal_bytes=867840
+
+TestListPlan/100000
+rows=100000 insert_ms=8503 index_bytes=48242688 feed_bytes=5578752 mine_board_bytes=12468224 kind_bytes=6791168 mine_kind_bytes=638976
+case=first rows=21 temp_write=0 shared_hit=26 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Memoize(Index Scan[boards_pkey])))
+baseline=first rows=21 temp_write=0 shared_hit=10187 plan=Limit(Gather Merge(Sort(Hash Join(Seq Scan,Hash(Seq Scan)))))
+case=kind rows=21 temp_write=0 shared_hit=42 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Memoize(Index Scan[boards_pkey])))
+baseline=kind rows=21 temp_write=0 shared_hit=10187 plan=Limit(Gather Merge(Sort(Hash Join(Seq Scan,Hash(Seq Scan)))))
+case=kind_board rows=21 temp_write=0 shared_hit=172 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Materialize(Seq Scan)))
+case=kind_mine rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_mine_kind],Materialize(Seq Scan)))
+baseline=kind_mine rows=21 temp_write=0 shared_hit=210 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+case=kind_empty rows=0 temp_write=0 shared_hit=3 plan=Limit(Nested Loop(Index Scan[threads_feed_kind],Seq Scan))
+baseline=kind_empty rows=0 temp_write=0 shared_hit=10090 plan=Limit(Nested Loop(Gather Merge(Sort(Seq Scan)),Seq Scan))
+case=kind_mine_empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_mine_kind],Seq Scan))
+baseline=kind_mine_empty rows=0 temp_write=0 shared_hit=10000 plan=Limit(Sort(Nested Loop(Gather(Seq Scan),Seq Scan)))
+case=deep rows=21 temp_write=0 shared_hit=13 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+baseline=deep rows=21 temp_write=0 shared_hit=62 plan=Limit(Sort(Nested Loop(Seq Scan,Index Scan[threads_by_board])))
+case=empty rows=0 temp_write=0 shared_hit=3 plan=Limit(Sort(Hash Join(Index Scan[threads_member_feed],Hash(Seq Scan))))
+case=board rows=21 temp_write=0 shared_hit=47 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+case=mine rows=21 temp_write=0 shared_hit=29 plan=Limit(Nested Loop(Index Scan[threads_by_author],Memoize(Index Scan[boards_pkey])))
+case=mine_board rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_board rows=21 temp_write=0 shared_hit=84 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+case=rare rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_by_board],Materialize(Seq Scan)))
+case=mine_rare rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_rare rows=21 temp_write=0 shared_hit=1021 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+request=first samples=100 p50_us=2346 p95_us=2887
+request=kind samples=100 p50_us=2466 p95_us=3201
+request=kind_board samples=100 p50_us=2805 p95_us=4388
+request=kind_mine samples=100 p50_us=2545 p95_us=4034
+request=kind_empty samples=100 p50_us=1517 p95_us=1916
+request=kind_mine_empty samples=100 p50_us=1578 p95_us=2114
+request=deep samples=100 p50_us=2263 p95_us=3433
+request=empty samples=100 p50_us=1629 p95_us=2069
+request=board samples=100 p50_us=2125 p95_us=3064
+request=mine samples=100 p50_us=2183 p95_us=3199
+request=mine_board samples=100 p50_us=2316 p95_us=3893
+request=rare samples=100 p50_us=2097 p95_us=2875
+request=mine_rare samples=100 p50_us=2099 p95_us=2766
+request=publish samples=100 p50_us=4015 p95_us=4912
+kind=post indexes=all enabled=false batch=500 runs=5 median_ms=23.905 median_wal_bytes=562048
+kind=post indexes=all enabled=true batch=500 runs=5 median_ms=29.710 median_wal_bytes=768488
+kind=post indexes=mine_kind enabled=false batch=500 runs=5 median_ms=31.731 median_wal_bytes=768848
+kind=post indexes=mine_kind enabled=true batch=500 runs=5 median_ms=32.183 median_wal_bytes=765040
+kind=secondhand indexes=mine_kind enabled=false batch=500 runs=5 median_ms=31.323 median_wal_bytes=772920
+kind=secondhand indexes=mine_kind enabled=true batch=500 runs=5 median_ms=35.086 median_wal_bytes=852440
+
+TestKnowledgePlans/10000
+scope_index_bytes=1024000
+rows=10000 public=1000
+candidates=common plans=search_items_terms rows=32 shared_hit=255 shared_read=0 temp_write=0
+candidates=rare plans=search_items_terms rows=10 shared_hit=12 shared_read=0 temp_write=0
+candidates=empty plans=search_items_terms rows=0 shared_hit=3 shared_read=0 temp_write=0
+candidates=inaccessible plans=search_items_scope rows=0 shared_hit=260 shared_read=0 temp_write=0
+request=common samples=100 p50_us=11101 p95_us=17157
+request=rare samples=100 p50_us=3772 p95_us=5379
+request=empty samples=100 p50_us=1750 p95_us=2243
+request=inaccessible samples=100 p50_us=2294 p95_us=3178
+
+TestKnowledgePlans/100000
+scope_index_bytes=10125312
+rows=100000 public=10000
+candidates=common plans=search_items_terms rows=32 shared_hit=2518 shared_read=0 temp_write=0
+candidates=rare plans=search_items_terms rows=32 shared_hit=102 shared_read=0 temp_write=0
+candidates=empty plans=search_items_terms rows=0 shared_hit=3 shared_read=0 temp_write=0
+candidates=inaccessible plans=search_items_scope rows=0 shared_hit=2577 shared_read=0 temp_write=0
+request=common samples=100 p50_us=16877 p95_us=20674
+request=rare samples=100 p50_us=4764 p95_us=5670
+request=empty samples=100 p50_us=1665 p95_us=2189
+request=inaccessible samples=100 p50_us=8441 p95_us=10093

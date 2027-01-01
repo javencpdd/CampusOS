@@ -1,0 +1,39 @@
+{
+  "name": "@campusos/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vue-tsc --noEmit && vite build && node ../../tools/frontend/precompress.mjs",
+    "dev": "vite",
+    "test": "vitest run --maxWorkers=3 --minWorkers=1"
+  },
+  "dependencies": {
+    "@campusos/api-client": "workspace:*",
+    "@campusos/article-ui": "workspace:*",
+    "@campusos/http-client": "workspace:*",
+    "@campusos/review-ui": "workspace:*",
+    "@campusos/session": "workspace:*",
+    "@campusos/ui": "workspace:*",
+    "prosemirror-commands": "1.7.3",
+    "prosemirror-history": "1.5.3",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.26.0",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.46.0",
+    "vue": "3.5.38",
+    "vue-router": "4.6.4",
+    "@campusos/design-tokens": "workspace:*",
+    "@campusos/ui-web": "workspace:*",
+    "@campusos/icons": "workspace:*",
+    "@campusos/theme-schema": "workspace:*",
+    "@campusos/theme-engine": "workspace:*",
+    "@campusos/layout-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "5.2.4",
+    "typescript": "5.9.3",
+    "vite": "5.4.21",
+    "vitest": "1.6.1",
+    "vue-tsc": "2.2.12"
+  }
+}

@@ -1,0 +1,54 @@
+.ops, .ops .columns, .ops .stats { display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr); font-variant-numeric: tabular-nums }
+.ops .columns { grid-template-columns: repeat(2, minmax(0,1fr)) }
+.ops .panel, .ops .identity { padding: 1.2rem 1.4rem }
+.ops .identity { border-bottom: 1px solid var(--border); color: var(--muted); font-size: .93rem }
+.ops .section-title { display: flex; align-items: center; gap: .55rem; justify-content: space-between; flex-wrap: wrap }
+.ops .section-title .tag { margin: 0 }
+.ops .stats { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1.1rem; padding: 1.2rem 1.4rem }
+.ops .stats div + div { border-left: 1px solid var(--border); padding-left: 1.25rem }
+.ops .stats span, .ops .panel .muted { color: var(--muted); font-size: .9rem }
+.ops .stats strong { display: block; font-size: 1.9rem; font-weight: 620; margin: .1rem 0 }
+.ops .stats small { line-height: 1.45 }
+.ops .stats strong small { display: inline; font-size: 1rem; font-weight: 500 }
+.ops .issue { color: var(--danger); font-weight: 650 }
+.ops a { color: var(--accent); font-weight: 630; text-underline-offset: .2rem }
+.ops a:hover { text-decoration-thickness: 2px }
+.ops article { padding-top: .85rem; font-size: .95rem }
+.ops article small { margin-top: .3rem }
+.ops article + article { border-top: 1px solid var(--border); margin-top: .9rem }
+.ops details { margin-top: .6rem; overflow-wrap: anywhere }
+.ops summary { cursor: pointer; color: var(--accent); min-height: 32px; line-height: 32px; width: fit-content }
+.ops dl { display: grid; gap: .35rem 1rem; grid-template-columns: auto minmax(0,1fr) }
+.ops dd { margin: 0; color: var(--navy) }
+.ops table { margin-top: 1rem; width: 100%; border-collapse: collapse; font-size: .91rem }
+.ops th, .ops td { padding: .7rem .55rem; text-align: right }
+.ops th { font-weight: 560 }
+.ops thead th { color: var(--muted); font-size: .85rem; background: var(--canvas); white-space: nowrap }
+.ops td, .ops tbody th { border-bottom: 1px solid var(--border) }
+.ops th:first-child { text-align: left; overflow-wrap: anywhere }
+.ops tbody tr:hover { background: var(--canvas) }
+.ops code { overflow-wrap: anywhere }
+@media (max-width: 830px), (min-width: 981px) and (max-width: 1120px) {
+  .ops .samples th, .ops .samples td { padding-inline: .3rem }
+  .ops .stats div + div { padding-left: .9rem }
+}
+@media (max-width: 720px) {
+  .ops .panel, .ops .identity, .ops .stats { padding: 1rem }
+  .ops .columns { grid-template-columns: minmax(0,1fr) }
+  .ops .stats { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.1rem .5rem }
+  .ops .stats div:nth-child(odd) { border: 0; padding-left: 0 }
+  .ops .stats div:nth-child(even) { padding-left: .75rem }
+  .ops .stats strong { font-size: 1.6rem }
+  .ops table, .ops tbody { display: block }
+  .ops thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .ops tr { display: grid; gap: .45rem .6rem; grid-template-columns: repeat(2,minmax(0,1fr)); border-top: 1px solid var(--border); padding: .8rem 0 }
+  .ops tbody th, .ops .samples th, .ops td, .ops .samples td { border: 0; padding: 0; overflow-wrap: anywhere }
+  .ops th { grid-column: 1/-1 }
+  .ops td { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .2rem }
+  .ops td::before { content: attr(data-label); color: var(--muted); font-weight: 400; font-size: .85rem }
+}
+@media (max-width: 420px) {
+  .ops dl { grid-template-columns: minmax(0,1fr) }
+  .ops dd { margin-bottom: .3rem }
+  .ops .stats small { font-size: .8rem }
+}

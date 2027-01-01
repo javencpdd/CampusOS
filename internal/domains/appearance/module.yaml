@@ -1,0 +1,3 @@
+id: appearance
+name: 站点外观
+requires: [identity]

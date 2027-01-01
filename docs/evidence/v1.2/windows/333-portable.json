@@ -1,0 +1,20 @@
+{
+  "testVersion": "1.0.0.0",
+  "runtime": "10.0.16",
+  "wasmtime": "51.0.2",
+  "unsignedMsixSha256": "c852b510156e44c9b4b3c12ff0942bcc68eabafd9279e85e8d618521c6d916d5",
+  "msixBytes": 109343311,
+  "files": 609,
+  "blocks": 4161,
+  "changedExecutableRejected": true,
+  "signatureEntryRequired": true,
+  "nativeAcceptance": false,
+  "signed": false,
+  "platform": "linux-x64",
+  "msixSdkRevision": "25a65f5c1690930813bcc10cdf1d59fa865f2bb1",
+  "msixSdkSourceSha256": "bfea002a590edb00c3e7bfebbb8dd697c94bdd3b3365bc10373e38003cd46441",
+  "tests": [
+    "tests/windows/msix.py",
+    "tests/windows/maintenance.ps1"
+  ]
+}

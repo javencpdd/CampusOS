@@ -1,0 +1,109 @@
+[
+  {
+    "name": "volume",
+    "title": "原件目录标识",
+    "purpose": "实例级标识，与受管目录的标识文件一致时才允许读写。",
+    "fields": [
+      "singleton",
+      "id",
+      "created_at"
+    ],
+    "migration": "000011_asset_library.sql"
+  },
+  {
+    "name": "quotas",
+    "title": "原件配额",
+    "purpose": "账户的容量、上传预留和已确认占用。回收完成后才释放已用容量。",
+    "fields": [
+      "owner_id",
+      "capacity",
+      "reserved",
+      "used"
+    ],
+    "migration": "000011_asset_library.sql"
+  },
+  {
+    "name": "objects",
+    "title": "原件和预留",
+    "purpose": "私有原件的元数据、摘要、确认状态、版本和处理期限。对象键由 ID 确定。",
+    "fields": [
+      "id",
+      "owner_id",
+      "name",
+      "media_type",
+      "size_bytes",
+      "expected_sha256",
+      "sha256",
+      "state",
+      "revision",
+      "deadline",
+      "created_at",
+      "updated_at"
+    ],
+    "migration": "000011_asset_library.sql",
+    "references": {
+      "owner_id": "assets.quotas.owner_id"
+    },
+    "indexes": [
+      "library_by_owner",
+      "object_cleanup_due"
+    ]
+  },
+  {
+    "name": "bindings",
+    "title": "原件物理引用",
+    "purpose": "阻止回收仍有引用的原件。业务读取权限由来源逐次复核。",
+    "fields": [
+      "id",
+      "object_id",
+      "source",
+      "created_at"
+    ],
+    "migration": "000011_asset_library.sql",
+    "references": {
+      "object_id": "assets.objects.id"
+    },
+    "indexes": [
+      "bindings_by_object"
+    ]
+  },
+  {
+    "name": "inspections",
+    "title": "原件对账记录",
+    "purpose": "本机校验的时间和差异汇总，只含计数。",
+    "fields": [
+      "id",
+      "checked_at",
+      "examined",
+      "missing",
+      "corrupt",
+      "untracked",
+      "quota_drift",
+      "pending",
+      "broken_bindings"
+    ],
+    "migration": "000012_asset_inspections.sql",
+    "indexes": [
+      "inspections_recent"
+    ]
+  },
+  {
+    "name": "personal_uploads",
+    "title": "个人上传用途",
+    "purpose": "记录授权标识、预留目标及新建文档的唯一绑定。独立上传与文档上传分别授权。",
+    "fields": [
+      "object_id",
+      "grant_ref",
+      "purpose",
+      "target_id",
+      "bound_id"
+    ],
+    "migration": "000039_personal_files.sql",
+    "references": {
+      "object_id": "assets.objects.id"
+    },
+    "indexes": [
+      "personal_objects_by_grant"
+    ]
+  }
+]

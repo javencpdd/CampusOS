@@ -5,7 +5,7 @@ description: 将产品、架构、工程、测试和交付五种视角用于 Cam
 
 # Repository Skill bridge
 
-> 更新时间：2026-08-28
+> 更新时间：2027-01-01
 
 Immediately read [software-company canonical instructions](../../../skills/sources/software-company/SKILL.md) completely before taking task actions, then follow them faithfully.
 

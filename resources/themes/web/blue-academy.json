@@ -1,0 +1,48 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "blue-academy",
+  "name": "青蓝学府",
+  "target": "web",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "图书馆门户将工具入口放在上方，图文卡片方便查找课程与资料。",
+  "tokens": {
+    "accent": "#214d85",
+    "night": "#9fd8ff",
+    "highlight": "#f1c671",
+    "mode": "system",
+    "font": "editorial",
+    "size": "normal",
+    "density": "regular",
+    "corners": "compact",
+    "buttons": "rounded",
+    "shadow": "soft",
+    "icons": "regular",
+    "motion": "subtle"
+  },
+  "layout": {
+    "desktop": "portal",
+    "width": "wide",
+    "regions": [
+      "shortcuts",
+      "boards",
+      "feed"
+    ],
+    "tablet": "split",
+    "mobile": "dock",
+    "navigation": [
+      "knowledge",
+      "documents",
+      "community",
+      "inbox"
+    ]
+  },
+  "surfaces": {
+    "texture": "grid",
+    "hero": "books",
+    "list": "cards",
+    "reading": "roomy"
+  }
+}

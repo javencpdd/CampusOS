@@ -1,0 +1,8 @@
+.list { padding: 0 clamp(16px, 3.1vw, 30px) 12px; overflow-wrap: anywhere }
+header, footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .55rem; padding: 1.15rem 0 }
+h2 { font-size: 1.22rem }
+article { padding: 1rem 0 1.3rem; border-top: 1px solid var(--line) }
+article p, header span { color: var(--muted); font-size: .88rem }
+article button, .notice button { background: transparent; color: var(--brand); min-height: 44px; padding: 0; text-align: left; font-weight: 650; white-space: normal; overflow-wrap: anywhere }
+article button:hover, .notice button { text-decoration: underline; text-underline-offset: 4px }
+h3 { font-size: 1.12rem; margin: 0 }

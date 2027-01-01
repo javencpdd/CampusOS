@@ -1,0 +1,40 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "admin-compact",
+  "name": "紧凑高效",
+  "target": "admin",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "顶部导航配合紧凑的斑马纹记录，在宽屏同时核对更多条目。",
+  "tokens": {
+    "accent": "#234974",
+    "night": "#b5d9ff",
+    "highlight": "#f3cb79",
+    "mode": "system",
+    "font": "sans",
+    "size": "normal",
+    "density": "compact",
+    "corners": "compact",
+    "buttons": "rounded",
+    "shadow": "none",
+    "icons": "fine",
+    "motion": "none"
+  },
+  "layout": {
+    "desktop": "top",
+    "width": "wide",
+    "regions": [
+      "system",
+      "community",
+      "resources"
+    ],
+    "tablet": "stack",
+    "mobile": "drawer"
+  },
+  "surfaces": {
+    "texture": "plain",
+    "records": "zebra"
+  }
+}

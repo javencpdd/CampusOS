@@ -1,0 +1,3 @@
+id: inference
+name: 受管模型
+requires: [identity]

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "profiles",
+    "title": "个人主页",
+    "purpose": "成员展示须本人开启。主页 ID 独立于账号。全站偏好和头像引用私有。空间模板、封面、卡片与展示区域随资料保存，隐藏字段由服务端移除。",
+    "fields": [
+      "id",
+      "owner_id",
+      "bio",
+      "members",
+      "theme_id",
+      "binding_id",
+      "object_id",
+      "revision",
+      "updated_at",
+      "presentation"
+    ],
+    "migration": "000019_personal_space.sql"
+  }
+]

@@ -1,212 +1,69 @@
-name: CI
+name: Site checks
 
-# CI 流程：用于验证每次提交和 PR 是否仍能通过后端测试、数据库迁移和前端构建。
 "on":
   push:
-    branches:
-      - main
-      - develop
-      - "feature/**"
-      - "fix/**"
-      - "codex/**"
+    branches: [main, develop, "architecture/**", "feature/**", "fix/**", "codex/**"]
   pull_request:
-    branches:
-      - main
-      - develop
   workflow_dispatch:
 
-# CI 只需要读取仓库内容，不需要写权限。
 permissions:
   contents: read
 
-# 同一分支只保留最新一次 CI，避免连续 push 时浪费 runner。
 concurrency:
-  group: test-${{ github.ref }}
+  group: site-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  GOFLAGS: -mod=mod
-  NODE_VERSION: "22"
-  PNPM_VERSION: "8"
-  DB_HOST: localhost
-  DB_PORT: "5432"
-  DB_USER: campusos
-  DB_NAME: campusos
-  DB_PASSWORD: campusos_dev
-  DATABASE_DSN: postgres://campusos:campusos_dev@localhost:5432/campusos?sslmode=disable
-
 jobs:
-  cross-platform-text:
-    name: Text Policy (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
-
+  desktop-package:
+    runs-on: windows-2025
+    timeout-minutes: 25
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          python-version: "3.12"
+          global-json-file: apps/windows/global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Verify desktop assemblies, policies and unsigned MSIX
+        shell: pwsh
+        run: ./tests/windows/pack.ps1
 
-      - name: Check Git attributes, UTF-8 and line endings
-        run: python scripts/check-line-endings.py
-
-      - name: Test Linux admin bootstrap command with isolated fixtures
-        if: runner.os == 'Linux'
-        run: python -m unittest scripts/test_bootstrap_admin.py -v
-
-  backend:
-    name: Backend Test
+  isolated:
     runs-on: ubuntu-latest
-
-    # PostgreSQL 用于验证 migrations 和需要数据库的后端测试。
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: campusos
-          POSTGRES_USER: campusos
-          POSTGRES_PASSWORD: campusos_dev
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U campusos -d campusos"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
+    timeout-minutes: 60
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      # go-version-file 会读取 go.mod 中的 Go 版本，避免 workflow 和项目配置漂移。
-      - name: Setup Go
-        uses: actions/setup-go@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
-
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-
-      - name: Download Go modules
-        run: go mod download
-
-      - name: Test migration timing across wall-clock rollback
-        run: python3 -m unittest scripts/test_migration_timing.py -v
-
-      - name: Run database migrations
-        run: make migrate-up
-
-      - name: Show migration status
-        run: make migrate-status
-
-      - name: Audit data and validate schema contract
-        run: |
-          POSTGRES_CONTAINER="$(docker ps --filter "id=${{ job.services.postgres.id }}" --format '{{.Names}}')"
-          echo "Using PostgreSQL container: $POSTGRES_CONTAINER"
-          export POSTGRES_CONTAINER
-          make database-check
-
-      - name: Run Go vet
-        run: go vet ./...
-
-      - name: Run Go tests
-        run: go test ./... -v -count=1
-
-      - name: Run required PostgreSQL tests
-        run: make required-postgres-check
-
-      # contracts-check also validates the v1.2 Principal SDK Schema.
-      - name: Setup pnpm for contract checks
-        uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v4
         with:
-          version: ${{ env.PNPM_VERSION }}
-          run_install: false
-
-      - name: Setup Node.js for contract checks
-        uses: actions/setup-node@v4
+          version: "8.15.9"
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: "22.22.2"
           cache: pnpm
-          cache-dependency-path: sdk/typescript/pnpm-lock.yaml
-
-      - name: Install SDK contract dependencies
-        run: pnpm --dir sdk/typescript install --frozen-lockfile
-
-      - name: Check API and authorization contract drift
-        run: make contracts-check
-
-      - name: Check current documentation links
-        run: make docs-links
-
-      - name: Check modular architecture boundaries
-        run: make architecture-check
-
-      - name: Build Go server
-        run: go build -o bin/campusos-server ./cmd/server/main.go
-
-  frontend:
-    name: Frontend Build (${{ matrix.app }})
-    runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - app: web
-            working-directory: web
-          - app: admin
-            working-directory: admin
-          - app: docs
-            working-directory: docs-site
-          - app: plugin-sdk
-            working-directory: sdk/typescript
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+          cache-dependency-path: |
+            apps/pnpm-lock.yaml
+            docs-site/pnpm-lock.yaml
+      - uses: actions/setup-dotnet@v4
         with:
-          version: ${{ env.PNPM_VERSION }}
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: ${{ matrix.working-directory }}/pnpm-lock.yaml
-
-      - name: Install dependencies
-        working-directory: ${{ matrix.working-directory }}
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint and format-check Web
-        if: matrix.app == 'web'
-        working-directory: web
+          global-json-file: sdk/personal-api/dotnet/global.json
+      - name: Install separate browser and documentation workspaces
         run: |
-          pnpm lint
-          pnpm format:check
-
-      - name: Run component tests
-        if: matrix.app == 'web' || matrix.app == 'admin'
-        working-directory: ${{ matrix.working-directory }}
-        run: pnpm test:component
-
-      # Web/Admin 会先做类型检查，文档站和 TypeScript SDK 也必须在同一门禁中构建。
-      - name: Build ${{ matrix.app }}
-        working-directory: ${{ matrix.working-directory }}
-        run: pnpm build
+          make install
+          pnpm --dir docs-site install --frozen-lockfile
+          echo "CAMPUSOS_BROWSER=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+      - name: Validate dependencies and contracts
+        run: |
+          go mod tidy -diff
+          go vet ./...
+          make check
+          make source-kits
+          (cd build && sha256sum --check source-kits.sha256)
+          make admin-kit-check personal-check
+          make plugin-kit-check windows-kit-check desktop-integration
+      - name: Build the documentation and verify offline navigation
+        run: make docs-browser qqbot-check

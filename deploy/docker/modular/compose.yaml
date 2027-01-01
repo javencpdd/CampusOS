@@ -1,0 +1,82 @@
+# Always supply the generated stack.env from the private instance directory.
+x-runtime: &runtime
+  image: ${CAMPUSOS_IMAGE:?missing verified image}
+  pull_policy: never
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777"]
+  env_file: [./instance.env]
+  environment:
+    CAMPUSOS_EXPECTED_REVISION: ${CAMPUSOS_EXPECTED_REVISION:?missing revision}
+    CAMPUSOS_DB_HOST: pg-${COMPOSE_PROJECT_NAME:?missing project}
+    CAMPUSOS_HTTP_ADDR: 0.0.0.0:18100
+    CAMPUSOS_DATA_DIR: /var/lib/campusos
+    CAMPUSOS_WEB_DIST: /opt/campusos/web
+    CAMPUSOS_ADMIN_DIST: /opt/campusos/admin
+  secrets: [application_password]
+  depends_on:
+    database:
+      condition: service_healthy
+  stop_grace_period: 25s
+
+services:
+  database:
+    image: postgres@sha256:e013e867e712fec275706a6c51c966f0bb0c93cfa8f51000f85a15f9865a28cb
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+    secrets: [database_password, application_password]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - type: bind
+        source: ./init-db.sh
+        target: /docker-entrypoint-initdb.d/010-campusos.sh
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      backend:
+        aliases: ["pg-${COMPOSE_PROJECT_NAME}"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "campusos", "-d", "campusos"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    stop_grace_period: 45s
+
+  site:
+    <<: *runtime
+    command: [server]
+    volumes: [originals:/var/lib/campusos]
+    networks: [backend, access]
+    ports: ["127.0.0.1:${CAMPUSOS_PORT:?missing host port}:18100"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "2", "-O", "/dev/null", "http://127.0.0.1:18100/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  ctl:
+    <<: *runtime
+    profiles: [maintenance]
+    command: [help]
+    networks: [backend]
+    volumes:
+      - originals:/var/lib/campusos
+      - backups:/mnt/campusos-backups
+
+networks:
+  backend:
+    internal: true
+  access: {}
+volumes:
+  postgres: {}
+  originals: {}
+  backups: {}
+secrets:
+  database_password:
+    file: ./secrets/database
+  application_password:
+    file: ./secrets/application

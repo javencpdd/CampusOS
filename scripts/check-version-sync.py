@@ -52,77 +52,21 @@ def main() -> int:
             r'^\s*Number\s*=\s*"(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)"',
             "application version",
         )
-        major_minor = ".".join(application.split(".")[:2])
-        expected_sdk = f"v{major_minor}"
-
         docs_package = json.loads(read("docs-site/package.json"))["version"]
         if docs_package != application:
-            errors.append(
-                f"docs-site package version={docs_package}, expected={application}"
-            )
-
-        typescript_sdk = json.loads(read("sdk/typescript/package.json"))["version"]
-        expected_typescript_sdk = application if "-" in application else f"{application}-dev"
-        if typescript_sdk != expected_typescript_sdk:
-            errors.append(
-                "TypeScript SDK package version="
-                f"{typescript_sdk}, expected={expected_typescript_sdk}"
-            )
-
-        go_sdk = match(
-            "sdk/go/hostapi.go",
-            r'^\s*SDKVersion\s*=\s*"(v\d+\.\d+)"',
-            "Go SDK version",
-        )
-        if go_sdk != expected_sdk:
-            errors.append(f"Go SDK version={go_sdk}, expected={expected_sdk}")
-
-        openapi = match(
-            "docs/api/openapi-v0.6-current.yaml",
-            r"(?m)^\s*version:\s*([^\s]+)\s*$",
-            "OpenAPI version",
-        )
+            errors.append(f"docs-site version={docs_package}, expected={application}")
         expected_openapi = f"{application}-experimental"
-        if openapi != expected_openapi:
-            errors.append(f"OpenAPI version={openapi}, expected={expected_openapi}")
+        for audience in ("", "web.", "admin.", "machine.", "personal-v1."):
+            name = f"contracts/http/{audience}openapi.json"
+            actual = json.loads(read(name))["info"]["version"]
+            if actual != expected_openapi:
+                errors.append(f"{name} version={actual}, expected={expected_openapi}")
 
-        deployment_tag = match(
-            "deploy/docker/.env.example",
-            r"^CAMPUSOS_IMAGE_TAG=([^\s#]+)$",
-            "deployment image tag",
-        )
-        if deployment_tag != application:
-            errors.append(
-                f"deployment image tag={deployment_tag}, expected={application}"
-            )
-
-        dockerfile_version = match(
-            "deploy/docker/Dockerfile",
-            r"^ARG CAMPUSOS_VERSION=([^\s#]+)$",
-            "Docker image version",
-        )
-        if dockerfile_version != application:
-            errors.append(
-                f"Docker image version={dockerfile_version}, expected={application}"
-            )
-
-        for path in (
-            "compose.deploy.yml",
-            "deploy/docker/components/compose.api.yml",
-            "deploy/docker/components/compose.web.yml",
-            "deploy/docker/components/compose.admin.yml",
-            "deploy/docker/components/compose.docs.yml",
-        ):
-            default_tags = re.findall(r"\$\{CAMPUSOS_IMAGE_TAG:-([^}]+)\}", read(path))
-            if not default_tags:
-                errors.append(f"{path} does not define a default image tag")
-            for tag in default_tags:
-                if tag != application:
-                    errors.append(f"{path} default image tag={tag}, expected={application}")
-
+        # Deployment uses a pinned build digest. Runtime version metadata and
+        # package identity are verified together by the release builder.
         display = f"v{application}"
         # Runtime release identity and the explicitly selected development plan
-        # can advance independently. Keep every runtime/package/tag check above.
+        # can advance independently. Each HTTP audience follows the runtime.
         development_stage = current_development_stage()
         for path in (
             "README.md",
@@ -145,7 +89,7 @@ def main() -> int:
     print(
         "version sync check passed: "
         f"application={application}, development_stage={development_stage}, "
-        f"sdk={expected_sdk}, openapi={expected_openapi}"
+        f"openapi={expected_openapi}"
     )
     return 0
 

@@ -5,7 +5,7 @@ description: Quickly onboard an agent to the CampusOS repository, current versio
 
 # CampusOS Project Onboarding
 
-> 更新时间：2026-12-19
+> 更新时间：2027-01-01
 
 ## Purpose
 
@@ -20,13 +20,14 @@ The snapshot is useful, but it is not a substitute for checking live files. Trea
 2. Read `references/current-project-status.md`.
 3. Run `scripts/context_snapshot.sh` when current git status, migrations, docs, or skill inventory matters.
 4. Read only the task-relevant source files after the snapshot:
-   - Active plan and release status: follow the version section of `docs/README.md`.
-   - Current progress: read the latest numerically versioned files in the active `docs/进度/<stage>/` directory.
+   - Architecture plan: use the `plan` entry in `config/project-status.json` to open `docs/plan/README.md`. Consult `docs/plan/04-实施路线与验收.md` for the admin, personal API and Windows stages. Read chapters 05 and 06 for their separate plugin and model boundaries.
+   - Runtime and release status: verify current code and `README.md`. Read the documentation portal at `docs/README.md`.
+   - Current progress: `development_stage` selects `docs/进度/<stage>/`. Check the latest numbered records and treat historical reports under `docs/evidence/` as evidence for the tested scope only.
    - Documentation status: `docs/help/README.md`, `docs/README.md`
-   - Runtime setup: `README.md`, `.env.example`, `Makefile`, `compose.dev.yml`, `compose.deploy.yml`, `scripts/`
-   - Backend implementation: `modules/`, `internal/modules/`, `internal/platform/`, `internal/plugin/`, `cmd/`, `pkg/`
-   - Frontend implementation: `web/src/`, `admin/src/`, `docs-site/`
-   - Plugins, resources and SDK: `plugins/`, `data/resources/`, `sdk/`, `examples/plugins/`, `cmd/campusosctl/`
+   - Runtime setup in `README.md`, `Makefile`, `scripts/docker-dev.*`, `deploy/` and `docs/help/模块化部署.md`.
+   - Backend in `cmd/`, `internal/app/`, `internal/domains/`, `internal/flows/`, `internal/operations/`, `internal/extensions/` and `internal/platform/`.
+   - Browser applications in `apps/web/src/`, `apps/admin/src/`, `packages/` and `docs-site/`.
+   - Windows desktop in `apps/windows/`. Separate examples in `plugins/admin/` and `plugins/windows/`. SDKs and protocols in `sdk/` and `contracts/`. Appearance in `resources/themes/`.
 5. Before editing, check `git status --short` and do not overwrite unrelated user changes.
 6. Select a task-specific Skill when it applies:
    - Ordinary task without commit: `campusos-dev-nocommit`
@@ -36,11 +37,10 @@ The snapshot is useful, but it is not a substitute for checking live files. Trea
    - Migration/data architecture: `campusos-data-architecture-sync`
    - README/document routing: `campusos-readme-update`
 7. After edits, validate based on impact:
-   - Go/backend: `GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./... -count=1`
-   - Migrations/data: `make required-postgres-check` and the relevant migration drill against owned test targets
-   - User frontend: `cd web && pnpm lint && pnpm format:check && pnpm build`
-   - Admin frontend: `cd admin && pnpm test:component && pnpm build`
-   - Docs frontend: `cd docs-site && pnpm build`
+   - Go backend and data use `make test database-check lineages` on isolated targets.
+   - Web and Admin use `make ui-test browser`. For styles add `make visual theme-test`.
+   - Public docs use `make docs-browser qqbot-check`.
+   - Personal API uses `make personal-check`. Desktop uses `make windows-check desktop-integration` plus separate Windows evidence.
    - Documentation: `make readme-check && make docs-links`
    - Architecture: `make architecture-check`
    - Docker development: `make docker-dev-test` and `make docker-deploy-check`
@@ -52,10 +52,10 @@ The snapshot is useful, but it is not a substitute for checking live files. Trea
 
 When using this skill to brief the user or another agent, summarize:
 
-- Current completed stage and next recommended stage.
+- Current implementation, milestone evidence and the next relevant task.
 - Key implemented modules.
 - Native and Docker run/validation commands.
-- Core Module, Built-in Feature, External Plugin, and Resource Package boundaries.
+- Server domains, administration, browser, personal API, desktop and style boundaries.
 - Boundaries that must not be overstated.
 - Files or directories the agent should read next for the requested task.
 

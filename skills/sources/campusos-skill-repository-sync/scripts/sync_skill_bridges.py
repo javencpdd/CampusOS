@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -11,7 +13,7 @@ from pathlib import Path
 
 BRIDGE_BODY = """# Repository Skill bridge
 
-> 更新时间：2026-08-28
+> 更新时间：{updated}
 
 Immediately read [{name} canonical instructions]({canonical}) completely before taking task actions, then follow them faithfully.
 
@@ -39,9 +41,19 @@ def frontmatter(text: str, path: Path) -> tuple[str, str]:
 
 
 def expected_bridge(source: Path, bridge: Path) -> tuple[str, str]:
-    header, name = frontmatter(source.read_text(encoding="utf-8"), source)
+    text = source.read_text(encoding="utf-8")
+    header, name = frontmatter(text, source)
+    dates = re.findall(r"^> 更新时间：(\d{4}-\d{2}-\d{2})(?:（Asia/Shanghai）)?$", text, re.MULTILINE)
+    if len(dates) != 1:
+        raise ValueError(f"{source}: expected one update date in the body")
+    try:
+        updated = date.fromisoformat(dates[0])
+    except ValueError as exc:
+        raise ValueError(f"{source}: invalid update date {dates[0]}") from exc
     canonical = Path("../../../skills/sources") / source.parent.name / "SKILL.md"
-    body = BRIDGE_BODY.format(name=name, canonical=canonical.as_posix(), folder=source.parent.name)
+    body = BRIDGE_BODY.format(
+        name=name, canonical=canonical.as_posix(), folder=source.parent.name, updated=updated
+    )
     return header + "\n" + body, name
 
 
@@ -71,8 +83,11 @@ def synchronize(root: Path, write: bool) -> list[str]:
 
         if write:
             bridge_dir.mkdir(parents=True, exist_ok=True)
-            bridge_file.write_text(content, encoding="utf-8", newline="\n")
-            if metadata_source.is_file():
+            if not bridge_file.exists() or bridge_file.read_bytes() != content.encode("utf-8"):
+                bridge_file.write_text(content, encoding="utf-8", newline="\n")
+            if metadata_source.is_file() and (
+                not metadata_target.exists() or metadata_target.read_bytes() != metadata_source.read_bytes()
+            ):
                 metadata_target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(metadata_source, metadata_target)
         else:

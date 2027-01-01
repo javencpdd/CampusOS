@@ -1,29 +1,18 @@
 # CampusOS Docker 开发 Skill 使用说明
 
-> 更新时间：2026-08-03
-> Skill：`campusos-docker-development`
-> 实现目录：`skills/sources/campusos-docker-development/`
+> 更新时间：2027-01-01
 
-## 适用场景
+[技能索引](README.md) · [开发站操作手册](../../docs-site/deployment/docker-development.md) · [发布实例](../../docs/help/模块化部署.md)
 
-用于 Windows PowerShell 与 Linux/WSL2/Git Bash 的 Docker 开发首配、`.env.dev.local`、`up/rebuild`、源码热
-更新、Docker Hub 代理、3000–3002 LAN 暴露、平台日志、健康检查和安全停止。它不替代生产部署认证，也不会
-把当前机器成功写成全平台认证。
+使用 `$campusos-docker-development` 核对开发站的安装、调试、重建、端口和健康状态。Bash 和 PowerShell 启动器共用 `scripts/docker_dev.py`。模板和开发镜像位于 `deploy/docker/`，依赖图由 `compose.dev.yml` 定义。
 
-推荐调用：
-
-```text
-使用 $campusos-docker-development 检查这个 CampusOS Docker 开发问题，并同步 Windows/Linux 行为和文档。
-```
-
-## 核心判断
-
-| 改动 | 动作 |
+| 变更 | 操作 |
 | --- | --- |
-| 普通 Go/Vue/VitePress 源码 | 依赖热更新，无需命令 |
-| `.env.dev.local`、端口、运行环境、挂载 | `docker-dev.* up` |
-| Dockerfile、package/lockfile、Compose build、`deploy/docker/dev-*` | `docker-dev.* rebuild` |
-| Docker Desktop 自身代理/DNS/引擎 | 修改后重启 Docker Desktop |
+| 首次创建 | `setup`，按需启动独立项目。不得复用旧站数据库 |
+| 修改浏览器源码或文档 | Vite 热更新。外部共用片段须在文档服务中显式只读挂载 |
+| 修改 Go 源码 | 开发 API 重新构建，成功后才切换 |
+| 开发端口、管理插件公钥、模拟模型 | 私有设置目录中的 `settings.env` 和 `management.env`，执行 `config`、`up` |
+| 修改构建输入、依赖或工作区清单 | `rebuild` |
+| 保留数据停止开发站 | `down` |
 
-Skill 强制保持 API、PostgreSQL、Redis、NATS loopback-only；LAN 模式只允许显式开放三个 UI 端口。完整合同在
-`references/docker-development-contract.md`，验证复用仓库已有 Docker、LAN、换行和文档检查器。
+运行 `make docker-dev-test docker-deploy-check` 验证命令和挂载。使用独立命名项目、回环端口、临时凭据做真实演练。确认管理凭据不会进入网页、文档服务或 Compose 输出。不要在排错时打印凭据或重置其他项目的卷。

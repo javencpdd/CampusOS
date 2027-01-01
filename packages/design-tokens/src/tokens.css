@@ -1,0 +1,109 @@
+/* A nested preview or profile owns its whole palette, including derived values. */
+:root, [data-theme-scope] {
+  color-scheme: light;
+  --tone: #124d43;
+  --night: #8ae0c5;
+  --brand: var(--tone);
+  --on-brand: #fff;
+  --paper: #ffffff;
+  --ink: #192e33;
+  --muted: #4d6269;
+  --line: color-mix(in srgb, var(--ink) 14%, var(--paper));
+  --edge: color-mix(in srgb, var(--ink) 46%, var(--paper));
+  --canvas: color-mix(in srgb, var(--tone) 4%, var(--paper));
+  --pale: color-mix(in srgb, var(--tone) 8%, var(--paper));
+  --hero: color-mix(in srgb, var(--tone) 12%, var(--paper));
+  --focus: var(--brand);
+  --ok: #165c40;
+  --ok-wash: #e1f5e9;
+  --warn: #70420d;
+  --warn-wash: #fff1cd;
+  --danger: #962e25;
+  --danger-wash: #ffede9;
+  --code: #172b38;
+  --code-text: #f6fafb;
+  --overlay: rgb(9 25 33 / 50%);
+  --navy: color-mix(in srgb, var(--tone) 36%, #152c42);
+  --accent: var(--brand);
+  --wash: var(--pale);
+  --border: var(--line);
+  --shadow: 0 4px 18px rgb(23 48 56 / 4%), 0 1px 3px rgb(23 48 56 / 3%);
+  --lift: 0 16px 54px rgb(14 32 49 / 16%);
+  --font: system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --title-font: var(--font);
+  --type-size: 16px;
+  --panel-radius: 18px;
+  --control-radius: 10px;
+  --button-radius: var(--control-radius);
+  --chip-radius: calc(var(--control-radius) * .72);
+  --panel-pad: clamp(16px, 3vw, 28px);
+  --row-pad: 18px;
+  --gutter: 24px;
+  --content: 1180px;
+  --reading: 750px;
+  --duration: .16s;
+  --symbol-weight: 1.8;
+  --art-light: color-mix(in srgb, var(--tone) 22%, #fff);
+  --art-mid: color-mix(in srgb, var(--tone) 56%, #ebfffc);
+  --art-dark: color-mix(in srgb, var(--tone) 76%, #101e31);
+  --art-sun: #ffcf73;
+  --art-wall: #fff3d6;
+  color: var(--ink);
+  font: var(--type-size)/1.62 var(--font);
+  accent-color: var(--brand);
+}
+[data-mode="dark"]:is(:root, [data-theme-scope]) {
+  color-scheme: dark;
+  --brand: var(--night);
+  --on-brand: #0a1921;
+  --paper: #192630;
+  --ink: #edf4fa;
+  --muted: #b1c4d1;
+  --canvas: #101921;
+  --pale: color-mix(in srgb, var(--night) 11%, var(--paper));
+  --hero: color-mix(in srgb, var(--night) 13%, var(--paper));
+  --ok: #91e8bb;
+  --ok-wash: #173d30;
+  --warn: #ffda8d;
+  --warn-wash: #433520;
+  --danger: #ffb3a9;
+  --danger-wash: #4a292a;
+  --code: #0a141e;
+  --overlay: rgb(0 6 12 / 70%);
+  --navy: #101f2d;
+  --art-light: color-mix(in srgb, var(--night) 36%, var(--paper));
+  --art-mid: color-mix(in srgb, var(--night) 62%, var(--paper));
+  --art-dark: color-mix(in srgb, var(--night) 20%, #091421);
+  --art-sun: #f4dcad;
+  --art-wall: #eedaba;
+}
+:root {
+  background-color: var(--canvas);
+  overflow-wrap: anywhere;
+  scroll-padding-block: 1.5rem 6rem;
+}
+*, *::before, *::after { box-sizing: border-box }
+h1, h2, h3 { font-family: var(--title-font); text-wrap: balance }
+button, a, select, input, textarea { -webkit-tap-highlight-color: transparent }
+button, a { touch-action: manipulation; transition: color var(--duration), background-color var(--duration), border-color var(--duration) }
+button, input, textarea, select { font: inherit; color: inherit; max-width: 100% }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1 }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+:where(input, select, textarea):focus-visible { border-color: var(--focus) }
+::selection { background: var(--brand); color: var(--on-brand) }
+dialog { color: var(--ink); box-shadow: var(--lift); overscroll-behavior: contain }
+dialog::backdrop { background: var(--overlay) }
+body:has(dialog[open]) { overflow: hidden }
+.sr-only, .skip-content:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+.skip-content:focus { position: fixed; z-index: 100; left: 1rem; top: 1rem; padding: .7rem 1rem; background: var(--paper); color: var(--brand) }
+@media (max-width: 760px) {
+  :root, [data-theme-scope] { --gutter: 14px; --panel-pad: 16px }
+  :is(input, textarea, select):not([type=checkbox], [type=radio]) { font-size: max(16px, 1rem) }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; scroll-behavior: auto !important }
+}
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight }
+  button, a[aria-current=page] { border: 1px solid ButtonText }
+}

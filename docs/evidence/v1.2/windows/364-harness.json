@@ -1,0 +1,54 @@
+{
+  "platform": "linux-x64",
+  "testMode": "synthetic and cross-compiled binaries only",
+  "syntheticCases": 5,
+  "reportInputs": {
+    "json": 4,
+    "screenshots": 21
+  },
+  "invalidInputsRejected": [
+    "portable driver",
+    "mixed run",
+    "elevated process",
+    "malformed metrics",
+    "wrong signed sample",
+    "wrong review count",
+    "unexpected model traffic",
+    "no local draft",
+    "missing or additional files",
+    "invalid PNG or CRC",
+    "same light and dark frame in normal colors",
+    "changed valid screenshot vs saved inventory"
+  ],
+  "powerShell": {
+    "lifecycle": "synthetic",
+    "badCyclesRejected": 6,
+    "temporaryProfileChecks": true
+  },
+  "drivers": [
+    {
+      "executable": "CampusOS.Isolation.exe",
+      "console": true,
+      "stagedFlags": [
+        "--native-isolation",
+        "--native-plugin-flow"
+      ],
+      "driver": "plugin_flow.py",
+      "linuxRefused": true,
+      "writtenFiles": 0
+    },
+    {
+      "executable": "CampusOS.WindowChecks.exe",
+      "console": true,
+      "stagedFlags": [
+        "--native-reading"
+      ],
+      "driver": "reading.py",
+      "linuxRefused": true,
+      "writtenFiles": 0
+    }
+  ],
+  "nativeAcceptance": false,
+  "signed": false,
+  "installed": false
+}

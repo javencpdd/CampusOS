@@ -8,18 +8,20 @@ Use this reference to select one canonical owner for content removed from `READM
 | --- | --- | --- |
 | Project purpose and current baseline | `README.md` | Keep concise. |
 | Minimal first run and primary addresses | `README.md` | Keep concise and link the full guide. |
-| Environment variables, ports, local accounts, pgAdmin, Docker, migrations | `docs/help/系统设计相关/` | Keep only prerequisites and shortest start command. |
-| Contribution scripts, PR, CI/CD, GitHub workflow | `docs/help/github使用相关/` or development guide | Keep at most one contribution-guide link. |
-| Plugin installation, lifecycle, package rules, configuration, style packs | `docs/help/插件相关/` | Keep one plugin developer/admin route. |
-| Skill invocation, structure, validation, synchronization | `skills/guides/` | Link the Skills index from `docs/README.md`; do not list every Skill in root README. |
-| Current public developer/user workflow | `docs-site/` plus a canonical Help/API owner | Keep public docs concise and link deeper repository evidence instead of duplicating it. |
-| HTTP API, Host API, errors, auth, permissions, request/response examples | `docs/api/` | Keep one API index link. |
+| Environment and Docker development | `docs-site/deployment/docker-development.md` and `docs/help/模块化实例开发.md` | Keep only prerequisites and first commands |
+| Release, migration and recovery | `docs/help/模块化部署.md`, `docs/help/模块化备份与恢复.md` and `deploy/windows/README.md` | Link full operating procedures |
+| Admin packages and models | `contracts/admin-plugins/README.md` and `contracts/inference/admin/README.md` | Distinguish installer from reviewer |
+| Desktop tools | `apps/windows/README.md` and `sdk/windows-plugins/README.md` | State current validation limits |
+| Style packs | `docs/help/模块化风格包.md` and `sdk/theme/README.md` | Keep one user route |
+| Skill usage | `skills/guides/` | Link the index from `docs/README.md` |
+| Current user workflows | `docs-site/` | Reuse canonical snippets when possible |
+| HTTP contracts and permissions | `contracts/http/README.md`, audience-specific OpenAPI files, `sdk/personal-api/dotnet/README.md` | Keep one API entry point |
 | Module boundaries, topology, database/file ownership, security design | `docs/architecture/` | Keep one architecture overview link. |
 | Completed task evidence and exact verification output | `docs/进度/<stage>/` | Root README links only the latest relevant progress record when useful. |
-| Planned scope, priorities, deferred work, acceptance | `docs/项目计划书v<major>/项目计划v<version>/` | Keep only current plan/next-stage link. |
-| Cross-version evolution, plan validity, current candidate roadmap | `docs/计划书总结/` | Link the summary, not a long list of historical plans. |
-| Release notes and upgrade notes | `docs/releases/` | Do not duplicate a release history in README. |
-| Unscheduled ideas and raw samples | `docs/Todo/` | Do not present as current product capability. |
+| Target architecture, priorities, deferred work, acceptance | `docs/plan/README.md` and its admin, personal API and Windows roadmap | Link the single plan entry. |
+| Historical machine-readable reports and budgets | `docs/evidence/<version>/` | Refer to the relevant progress record. |
+| Release procedures and upgrade evidence | `docs/help/模块化部署.md` and `docs/evidence/README.md` | Link the corresponding progress record. |
+| Unscheduled ideas | `docs/Todo/README.md` | Do not present as current product capability. |
 
 ## Category Index Rules
 
@@ -31,12 +33,13 @@ When adding a document:
 2. Link the category index from `docs/README.md` by reader role or documentation type.
 3. Link directly from root README only when the document is essential before or immediately after first run.
 
-## Existing-Path Compatibility
+## Current and retired documents
 
-Some historical progress documents point to `docs/help/skills相关/` or `docs/skills/`. New Skill documentation belongs in `skills/guides/`. When migrating an existing Skill guide, leave a short Markdown relocation file at the old path instead of rewriting historical progress records.
+Maintain active HTTP and plugin contracts under `contracts/`. Link them from `docs/api/README.md`.
+Keep Skill guides under `skills/guides/`. Update live references after a move.
+For retired notes, preserve any unique source, verify restoration, and keep an index under `archive/legacy/`.
+Keep the dates and results of prior tests intact. Current evidence is indexed in `docs/evidence/README.md`.
 
-Do not create duplicate full documents at old and new paths. The relocation file must name and link the canonical document.
-
-Raw files named `计划思路`, prompt transcripts, and planning discussion exports are inputs, not current plans. Preserve them
-for traceability, add an explicit non-authoritative status when needed, and record their replacement in
-`docs/计划书总结/README.md`.
+The `plan` field in `config/project-status.json` selects the architecture plan. Keep a single entry under
+`docs/plan/README.md` and route design changes to its chapters. The `development_stage` field selects the
+progress directory. Historical measurements under `docs/evidence/` describe the tested versions.

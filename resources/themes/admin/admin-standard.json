@@ -1,0 +1,40 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "admin-standard",
+  "name": "标准管理",
+  "target": "admin",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "左侧分组与分隔线记录，保留清晰的操作空间。",
+  "tokens": {
+    "accent": "#145852",
+    "night": "#9ae3d4",
+    "highlight": "#ffcc70",
+    "mode": "system",
+    "font": "sans",
+    "size": "normal",
+    "density": "regular",
+    "corners": "soft",
+    "buttons": "rounded",
+    "shadow": "soft",
+    "icons": "regular",
+    "motion": "subtle"
+  },
+  "layout": {
+    "desktop": "sidebar",
+    "width": "normal",
+    "regions": [
+      "community",
+      "resources",
+      "system"
+    ],
+    "tablet": "rail",
+    "mobile": "drawer"
+  },
+  "surfaces": {
+    "texture": "plain",
+    "records": "lines"
+  }
+}

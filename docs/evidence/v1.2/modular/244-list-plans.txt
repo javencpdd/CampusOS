@@ -1,0 +1,50 @@
+CampusOS v1.2.244-dev  |  2026-12-30  |  make modular-list-performance
+
+rows=10000 insert_ms=702 index_bytes=4071424 feed_bytes=573440 mine_board_bytes=1220608
+case=first rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Memoize(Index Scan[boards_pkey])))
+baseline=first rows=21 temp_write=0 shared_hit=910 plan=Limit(Sort(Hash Join(Seq Scan,Hash(Seq Scan))))
+case=deep rows=21 temp_write=0 shared_hit=14 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+baseline=deep rows=21 temp_write=0 shared_hit=53 plan=Limit(Sort(Nested Loop(Seq Scan,Bitmap Heap Scan(Bitmap Index Scan[threads_by_board]))))
+case=empty rows=0 temp_write=0 shared_hit=2 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Seq Scan))
+case=board rows=21 temp_write=0 shared_hit=68 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+case=mine rows=21 temp_write=0 shared_hit=33 plan=Limit(Nested Loop(Index Scan[threads_by_author],Memoize(Index Scan[boards_pkey])))
+case=mine_board rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_board rows=21 temp_write=0 shared_hit=105 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+case=rare rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_by_board],Materialize(Seq Scan)))
+case=mine_rare rows=21 temp_write=0 shared_hit=24 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_rare rows=21 temp_write=0 shared_hit=910 plan=Limit(Sort(Nested Loop(Seq Scan,Seq Scan)))
+request=first samples=100 p50_us=2062 p95_us=2769
+request=deep samples=100 p50_us=2391 p95_us=3351
+request=empty samples=100 p50_us=1397 p95_us=1893
+request=board samples=100 p50_us=2099 p95_us=2753
+request=mine samples=100 p50_us=2118 p95_us=3464
+request=mine_board samples=100 p50_us=2328 p95_us=3810
+request=rare samples=100 p50_us=2096 p95_us=2909
+request=mine_rare samples=100 p50_us=2155 p95_us=2775
+request=publish samples=100 p50_us=3308 p95_us=4788
+extra_indexes=false batch=500 runs=5 median_ms=18.002 median_wal_bytes=558740
+extra_indexes=true batch=500 runs=5 median_ms=24.370 median_wal_bytes=691012
+rows=100000 insert_ms=6741 index_bytes=41041920 feed_bytes=5578752 mine_board_bytes=12476416
+case=first rows=21 temp_write=0 shared_hit=23 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Memoize(Index Scan[boards_pkey])))
+baseline=first rows=21 temp_write=0 shared_hit=9278 plan=Limit(Gather Merge(Sort(Hash Join(Seq Scan,Hash(Seq Scan)))))
+case=deep rows=21 temp_write=0 shared_hit=18 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+baseline=deep rows=21 temp_write=0 shared_hit=63 plan=Limit(Sort(Nested Loop(Seq Scan,Index Scan[threads_by_board])))
+case=empty rows=0 temp_write=0 shared_hit=3 plan=Limit(Sort(Hash Join(Index Scan[threads_member_feed],Hash(Seq Scan))))
+case=board rows=21 temp_write=0 shared_hit=68 plan=Limit(Nested Loop(Index Scan[threads_member_feed],Materialize(Seq Scan)))
+case=mine rows=21 temp_write=0 shared_hit=34 plan=Limit(Nested Loop(Index Scan[threads_by_author],Memoize(Index Scan[boards_pkey])))
+case=mine_board rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_board rows=21 temp_write=0 shared_hit=102 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+case=rare rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_by_board],Materialize(Seq Scan)))
+case=mine_rare rows=21 temp_write=0 shared_hit=25 plan=Limit(Nested Loop(Index Scan[threads_mine_board],Materialize(Seq Scan)))
+baseline=mine_rare rows=21 temp_write=0 shared_hit=1265 plan=Limit(Nested Loop(Index Scan[threads_by_author],Materialize(Seq Scan)))
+request=first samples=100 p50_us=2653 p95_us=3878
+request=deep samples=100 p50_us=2667 p95_us=3915
+request=empty samples=100 p50_us=1714 p95_us=2225
+request=board samples=100 p50_us=2643 p95_us=4292
+request=mine samples=100 p50_us=2043 p95_us=2539
+request=mine_board samples=100 p50_us=1963 p95_us=2640
+request=rare samples=100 p50_us=1815 p95_us=2499
+request=mine_rare samples=100 p50_us=2179 p95_us=3045
+request=publish samples=100 p50_us=3237 p95_us=3795
+extra_indexes=false batch=500 runs=5 median_ms=18.192 median_wal_bytes=554508
+extra_indexes=true batch=500 runs=5 median_ms=21.682 median_wal_bytes=701740

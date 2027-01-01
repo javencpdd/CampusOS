@@ -1,0 +1,162 @@
+{
+  "format": 1,
+  "date": "2026-12-31",
+  "revision": "84a049abd9f43ed900c8048602bf6db020bcb5f3055961be03b5e65ddd4fbd82",
+  "workspaceBase": "be7904559962d5fc3d0afe5627ec4af61b24163c",
+  "modifiedInputs": true,
+  "environment": {
+    "go": "go1.25.0",
+    "node": "v22.22.2",
+    "pnpm": "8.15.9",
+    "platform": "linux-amd64",
+    "host": "Ubuntu 22.04",
+    "postgres": "16.14",
+    "docker": "29.10.2",
+    "compose": "5.8.1"
+  },
+  "verifiedArchiveCount": 2,
+  "sourceInputs": 724,
+  "distributionManifestSHA256": "ece819c5a6cfb423c14c6e04ba81bb3e016e0d8df23af346617adb62aa1d9f02",
+  "filesSHA256": {
+    "campusos-linux-amd64.tar.gz": "44e63905ceca038cd342c183dda4884c4987843445be1696d8ac4d9630b4aee0",
+    "runtime/MANIFEST.sha256": "71a36198b0f4c6b568656ac36b4a25849142fead5fa428eb56aeac502bace829",
+    "source.tar.gz": "205c775451d6b0a3aae466bdc39c0c39068e94b30860e3dc0a626752496003ff"
+  },
+  "image": {
+    "id": "sha256:530a0f541771e73ddd3d1146dc2d31a74fe1142e05074a743edc91aefc8a5527",
+    "archiveSHA256": "59a0d9c89b704078e3ba21ee4875ef75003f101307d7f9871f811d8cbb7e7902"
+  },
+  "faults": {
+    "native": {
+      "baseline": "8122d2bc7fa2fee5649338eab1034abadac63eb446438d62014370d2fbcec31f",
+      "candidate": "84a049abd9f43ed900c8048602bf6db020bcb5f3055961be03b5e65ddd4fbd82",
+      "damagedInstallRejected": true,
+      "instancePreserved": true,
+      "migration": 31,
+      "originalPreserved": true,
+      "outageLiveStatus": 204,
+      "outageReadyResponseMs": 503,
+      "outageReadyStatus": 503,
+      "platform": "linux-amd64",
+      "readyAfterDatabaseUnpauseMs": 25,
+      "recoveredReadyStatus": 204,
+      "rollbackAndVerifyMs": 590,
+      "sessionsPreserved": true,
+      "staleSwitchRejected": true,
+      "switchAndVerifyMs": 804,
+      "threadPreserved": true,
+      "uninitializedStartupRejected": true
+    },
+    "docker": {
+      "candidate": "84a049abd9f43ed900c8048602bf6db020bcb5f3055961be03b5e65ddd4fbd82",
+      "migration": 31,
+      "original_bytes": 34,
+      "original_sha256": "bd50430834e2367c4f15f4753396ccdc9df03bc8215833d1c052fefbb9f928a9",
+      "outage": {
+        "container_unhealthy_ms": 30547,
+        "rejected_ms": 506,
+        "restored_ms": 30
+      },
+      "previous": "8122d2bc7fa2fee5649338eab1034abadac63eb446438d62014370d2fbcec31f",
+      "result": "passed"
+    }
+  },
+  "recovery": {
+    "native": {
+      "platform": "native",
+      "revision": "84a049abd9f43ed900c8048602bf6db020bcb5f3055961be03b5e65ddd4fbd82",
+      "schema": 31,
+      "recovery_point_utc": "2026-12-31T07:50:46.458229Z",
+      "backup_manifest_sha256": "f9a1bf4ae82fc8c474cd5ed9dcc228d9d719e368083f3c26965cc6763284910f",
+      "tables": 60,
+      "objects": 1,
+      "object_bytes": 19,
+      "original_sha256": "ef2b895161177bad688146e5ec768ce0632144a654f0daca6e256f67bbfa20e2",
+      "backup_ms": 379,
+      "restore_ms": [
+        1825,
+        1861
+      ],
+      "review_ms": [
+        569,
+        492
+      ],
+      "activate_ms": 613,
+      "exercise_to_ready_ms": 6715,
+      "retained": [
+        "post",
+        "document binding",
+        "original file",
+        "owner login"
+      ],
+      "verified": [
+        "online backup refusal",
+        "wrong snapshot checksum refusal",
+        "quarantine",
+        "live source lock",
+        "two-candidate race",
+        "source seal",
+        "revoked user and admin sessions",
+        "new target write"
+      ]
+    },
+    "docker": {
+      "platform": "docker",
+      "revision": "84a049abd9f43ed900c8048602bf6db020bcb5f3055961be03b5e65ddd4fbd82",
+      "schema": 31,
+      "recovery_point_utc": "2026-12-31T07:51:23.957448Z",
+      "backup_manifest_sha256": "1d0bd6985893a8fde8b5888fa06634cc53876b38ab15ede593e31b1c81a93674",
+      "tables": 60,
+      "objects": 1,
+      "object_bytes": 19,
+      "original_sha256": "ef2b895161177bad688146e5ec768ce0632144a654f0daca6e256f67bbfa20e2",
+      "backup_ms": 1714,
+      "restore_ms": [
+        4847,
+        4544
+      ],
+      "review_ms": [
+        2181,
+        2229
+      ],
+      "activate_ms": 2241,
+      "exercise_to_ready_ms": 45646,
+      "retained": [
+        "post",
+        "document binding",
+        "original file",
+        "owner login"
+      ],
+      "verified": [
+        "online backup refusal",
+        "wrong snapshot checksum refusal",
+        "quarantine",
+        "live source lock",
+        "two-candidate race",
+        "source seal",
+        "revoked user and admin sessions",
+        "new target write"
+      ]
+    }
+  },
+  "verification": {
+    "modularCheck": "passed",
+    "httpOperations": 158,
+    "integrationRace": "passed",
+    "browserSuites": 27,
+    "browserTests": 42,
+    "webUnitTests": 57,
+    "adminUnitTests": 24,
+    "viewerUnitTests": 3,
+    "packagedBrowserTests": {
+      "native": 2,
+      "docker": 2
+    },
+    "schemaLineages": {
+      "modular": 31,
+      "default": 38
+    },
+    "independentOfflineRebuild": "identical archive and runtime checksums",
+    "listAndSearchPerformance": "10000 and 100000 rows passed"
+  }
+}

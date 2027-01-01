@@ -1,0 +1,52 @@
+[
+  {
+    "name": "articles",
+    "title": "文章索引",
+    "purpose": "每篇文章对应一条帖子，指向当前生效的正文修订。",
+    "fields": [
+      "thread_id",
+      "current_revision",
+      "updated_at"
+    ],
+    "migration": "000013_articles.sql"
+  },
+  {
+    "name": "revisions",
+    "title": "正文修订",
+    "purpose": "按发帖或改稿时的帖子版本保存结构化段落。审核调整可见性不改变正文。",
+    "fields": [
+      "id",
+      "thread_id",
+      "revision",
+      "blocks",
+      "created_at"
+    ],
+    "migration": "000013_articles.sql",
+    "references": {
+      "thread_id": "publishing.articles.thread_id"
+    }
+  },
+  {
+    "name": "attachments",
+    "title": "文章附件",
+    "purpose": "仅保留当前有效的引用。对象 ID 跨领域逻辑关联，引用 ID 对应原件留存记录。",
+    "fields": [
+      "id",
+      "thread_id",
+      "object_id",
+      "position",
+      "name",
+      "media_type",
+      "size_bytes",
+      "caption",
+      "inline_image"
+    ],
+    "migration": "000013_articles.sql",
+    "references": {
+      "thread_id": "publishing.articles.thread_id"
+    },
+    "indexes": [
+      "attachments_by_object"
+    ]
+  }
+]

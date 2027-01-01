@@ -1,0 +1,78 @@
+import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { checkWidth, launch, login, logout, screenshot, site } from "../helpers.ts";
+
+test("文件校验失败、确认响应丢失、原件下载、回收还原和切换账号", async () => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 870 }, locale: "zh-CN" });
+    const errors: string[] = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.setDefaultTimeout(8_000);
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await page.goto(site.root);
+    await login(page, site.author);
+    await button("我的菜单").click();
+    await page.getByRole("link", { name: "我的文件" }).click();
+    await page.getByText(/暂无文件/).waitFor();
+    const file = page.getByLabel("选择本地文件");
+    const buffer = Buffer.from("校园植物观察记录\n周末下午两点在北门集合。\n");
+    const name = "自然社团 · 三月植物观察记录.txt";
+    await file.setInputFiles({ name: "记录.csv", mimeType: "text/csv", buffer });
+    await page.getByRole("alert").filter({ hasText: "请选择 PDF" }).waitFor();
+    await file.setInputFiles({ name: "记录.png", mimeType: "image/png", buffer });
+    await button("上传到文件库").click();
+    await page.getByRole("alert").filter({ hasText: "未通过" }).waitFor();
+    let digest = "";
+    const paths: string[] = [];
+    let first = 0;
+    await page.route("**/api/assets/reservations", async route => {
+      digest = route.request().postDataJSON().sha256;
+      await route.continue();
+    });
+    await page.route("**/api/assets/*/bytes", async route => {
+      if (route.request().method() !== "PUT") return route.continue();
+      paths.push(route.request().url());
+      if (paths.length !== 1) return route.continue();
+      first = (await route.fetch()).status();
+      await route.abort("failed");
+    });
+    await file.setInputFiles({ name, mimeType: "text/plain", buffer });
+    await button("上传到文件库").click();
+    await page.getByRole("alert").filter({ hasText: "未确认" }).waitFor();
+    assert.equal(digest, createHash("sha256").update(buffer).digest("hex"));
+    assert.equal(first, 200);
+    await button("重试上传").click();
+    await page.getByText(name, { exact: true }).waitFor();
+    assert.ok(paths.length === 2 && paths[0] === paths[1]);
+    assert.equal(await page.getByRole("listitem").count(), 1);
+    const download = page.waitForEvent("download");
+    await button("下载 " + name).click();
+    const result = await download;
+    assert.equal(result.suggestedFilename(), name);
+    assert.deepEqual(await readFile(await result.path()), buffer);
+    await checkWidth(page);
+    await screenshot(page, "files-1366");
+    await page.setViewportSize({ width: 320, height: 820 });
+    await button("移入回收站").click();
+    await checkWidth(page);
+    await screenshot(page, "files-confirm-320");
+    await button("确认移入").click();
+    await page.getByText(/暂无文件/).waitFor();
+    await button("回收站").click();
+    await page.getByText(/仍有引用/).waitFor();
+    assert.equal(await button("下载 " + name).count(), 0);
+    await button("还原").click();
+    await page.getByText("回收站为空").waitFor();
+    await button("文件库").click();
+    await page.getByText(name, { exact: true }).waitFor();
+    await logout(page);
+    await login(page, site.reader);
+    await page.getByText(/暂无文件/).waitFor();
+    assert.ok(!(await page.locator("body").innerText()).includes(name));
+    assert.equal((await page.request.get(paths[0])).status(), 404);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

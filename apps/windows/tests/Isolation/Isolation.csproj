@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/SiteSession.cs" Link="Shared/SiteSession.cs" />
+    <Compile Include="../Shared/PluginFlow.cs" Link="Shared/PluginFlow.cs" />
+    <ProjectReference Include="../../src/Broker/Broker.csproj" />
+    <ProjectReference Include="../../src/Vault/Vault.csproj" />
+  </ItemGroup>
+</Project>

@@ -7,7 +7,7 @@
 *.dylib
 campusos
 campusos-server
-examples/plugins/*/plugin
+/main
 
 # Test binary
 *.test
@@ -40,9 +40,8 @@ __pycache__/
 # ─── Node.js / 前端 ───
 node_modules/
 .pnpm-store/
-web/dist/
-admin/dist/
-web/.vite/
+/apps/*/dist/
+/apps/*/.vite/
 docs-site/.vitepress/cache/
 docs-site/.vitepress/dist/
 docs-site/.vitepress/.temp/
@@ -119,3 +118,18 @@ nats-data/
 coverage.out
 coverage.html
 /backups/
+
+/apps/windows/**/bin/
+/apps/windows/**/obj/
+/tools/clientpack/**/bin/
+/tools/clientpack/**/obj/
+*.cosuser
+*.coskey
+/sdk/**/bin/
+/sdk/**/obj/
+/tests/windows/**/bin/
+/tests/windows/**/obj/
+/deploy/docker/.site-dev/
+*.msix
+*.msixbundle
+*.pfx

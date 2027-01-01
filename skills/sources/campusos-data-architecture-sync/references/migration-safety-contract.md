@@ -1,42 +1,13 @@
-# CampusOS Migration Safety Contract
+# Migration history and recovery
 
-> 更新时间：2026-08-03
+`migrations/modular/` is the sole active PostgreSQL chain. Six-digit numbered SQL files are embedded by the Go package. Each applied migration has a checksum and a schema fingerprint. Initialization checks the history inside a transaction. The site verifies its expected version at startup.
 
-## Source and immutability
+## Review
 
-1. Treat numbered files under `migrations/` as an append-only history once they may have run outside a disposable database.
-2. Fix an applied migration with a new forward migration; do not silently rewrite old SQL to make a current database pass.
-3. Keep every `.up.sql` paired with a data-preserving `.down.sql` where rollback is genuinely supported. State explicitly
-   when a destructive rollback is intentionally unavailable.
-4. Verify constraints, indexes, triggers, seeds, and backfills against current repository/service ownership before calling
-   apparently similar statements redundant.
+- Keep published migrations immutable. Append a forward correction for changes to existing databases. Consider every affected reader, writer, index, constraint, backfill, retained object and permission.
+- Check the cumulative structure and actual workload before calling two indexes redundant. Inspect locking time, temporary disk requirements, concurrent writes and operation ordering.
+- Test both an empty database and a disposable same-chain prior version with representative content. Confirm a mismatched chain or later database is refused. Check counts, visibility, ownership, audit rows, original hashes and document versions.
+- Use `make database-check lineages` and a release exercise against independent checksums. A new schema can make switching binaries unsafe. Failed uncommitted initialization rolls back. After commit, use a forward repair or an independently verified consistent backup.
+- For restoration, fence the old writer, review the quarantined target and activate one owner. Never discard new writes. Keep source and target credentials separate. Follow `docs/help/模块化备份与恢复.md`.
 
-## Redundancy review
-
-Classify a repeated statement before changing it:
-
-| Class | Action |
-| --- | --- |
-| Intentional idempotency (`IF NOT EXISTS`, compatibility guard) | Keep unless it hides real drift. |
-| Superseded schema followed by a later forward alteration | Keep historical files; document the final schema. |
-| Duplicate active index/constraint with the same semantics | Remove only through a new forward migration after query/lock review. |
-| Conflicting seed or trigger behavior | Add a corrective migration and regression drill. |
-| Dead table/column with retained production data | Plan deprecation, export/retention, and a later explicit removal. |
-
-## Required validation
-
-Run the smallest applicable isolated checks first, then broader gates:
-
-```bash
-python skills/sources/campusos-data-architecture-sync/scripts/check_architecture_sync.py --root .
-./scripts/database-check.sh all
-make v12-migration-check
-make v13-migration-check
-```
-
-For Windows, run Bash migration drills in Git Bash/WSL2 or the repository Docker environment. Never point destructive
-drills at `deploy/docker/.env.dev.local` without confirming they create and remove only isolated test databases.
-
-Record the tested PostgreSQL version, up/down/up sequence, data preservation result, and any lock/backfill risk in the
-current progress document. Synchronize Admin architecture, `docs/architecture/`, public API docs, and operational Help when
-the final schema or operator workflow changes.
+Do not run initialization, backup, restoration or failure injection against an unrelated running instance.

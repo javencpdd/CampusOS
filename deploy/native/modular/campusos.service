@@ -1,0 +1,29 @@
+[Unit]
+Description=CampusOS modular application
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/opt/campusos/current /var/lib/campusos
+
+[Service]
+User=campusos
+Group=campusos
+WorkingDirectory=/opt/campusos/current
+EnvironmentFile=/etc/campusos/instance.env
+ExecStart=/opt/campusos/current/bin/server
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=25s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/campusos
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

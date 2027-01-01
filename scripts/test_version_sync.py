@@ -23,16 +23,11 @@ class VersionSyncTests(unittest.TestCase):
         self.files = {
             "internal/platform/version/version.go": 'const (\n Number = "1.1.0-dev"\n)',
             "docs-site/package.json": '{"version":"1.1.0-dev"}',
-            "sdk/typescript/package.json": '{"version":"1.1.0-dev"}',
-            "sdk/go/hostapi.go": 'const (\n SDKVersion = "v1.1"\n)',
-            "docs/api/openapi-v0.6-current.yaml": "info:\n  version: 1.1.0-dev-experimental\n",
-            "deploy/docker/.env.example": "CAMPUSOS_IMAGE_TAG=1.1.0-dev\n",
-            "deploy/docker/Dockerfile": "ARG CAMPUSOS_VERSION=1.1.0-dev\n",
             "docs/plan.md": "# CampusOS v1.2 版本计划\n",
             "config/project-status.json": json.dumps({"schema": "campusos.project-status/v1", "development_stage": "v1.2-dev", "plan": "docs/plan.md"}),
         }
-        for name in ["compose.deploy.yml", *[f"deploy/docker/components/compose.{app}.yml" for app in ["api", "web", "admin", "docs"]]]:
-            self.files[name] = "image: campusos:${CAMPUSOS_IMAGE_TAG:-1.1.0-dev}\n"
+        for audience in ("", "web.", "admin.", "machine.", "personal-v1."):
+            self.files[f"contracts/http/{audience}openapi.json"] = json.dumps({"info":{"version": "1.1.0-dev-experimental"}})
         for name in ["README.md", "docs/README.md", "docs-site/index.md", "docs-site/guide/introduction.md"]:
             self.files[name] = "运行标识 v1.1.0-dev；当前开发 v1.2-dev\n"
         for name, value in self.files.items():
@@ -57,8 +52,9 @@ class VersionSyncTests(unittest.TestCase):
                 self.assertEqual(self.check(), 1)
                 self.write(name, self.files[name])
 
-    def test_runtime_package_sdk_openapi_and_deployment_drift_still_fail(self):
-        for name in ["docs-site/package.json", "sdk/typescript/package.json", "sdk/go/hostapi.go", "docs/api/openapi-v0.6-current.yaml", "deploy/docker/.env.example", "deploy/docker/Dockerfile", "compose.deploy.yml", "deploy/docker/components/compose.api.yml"]:
+    def test_runtime_and_all_audience_drift_fail(self):
+        names = ["docs-site/package.json", *[p for p in self.files if p.startswith("contracts/http/")]]
+        for name in names:
             with self.subTest(path=name):
                 self.write(name, self.files[name].replace("1.1", "9.9"))
                 self.assertEqual(self.check(), 1)

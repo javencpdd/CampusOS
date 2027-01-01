@@ -1,6 +1,6 @@
 # CampusOS WebUI 回归 Skill 使用说明
 
-> 更新时间：2026-08-03
+> 2027-01-01
 > Skill：`campusos-webui-regression`
 > 实现目录：`skills/sources/campusos-webui-regression/`
 

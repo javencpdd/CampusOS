@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../sdk/windows-plugins/dotnet/Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>clientpack</AssemblyName>
+    <RootNamespace>CampusOS.ClientPack</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../sdk/windows-plugins/dotnet/CampusOS.PluginPackages/CampusOS.PluginPackages.csproj" />
+    <PackageReference Include="Wasmtime" />
+    <Compile Include="../../sdk/windows-plugins/dotnet/GuestFeatures.cs" Link="GuestFeatures.cs" />
+    <EmbeddedResource Include="../../sdk/windows-plugins/template/manifest.json" LogicalName="manifest.json" />
+    <EmbeddedResource Include="../../sdk/windows-plugins/template/plugin.wat" LogicalName="plugin.wat" />
+  </ItemGroup>
+</Project>

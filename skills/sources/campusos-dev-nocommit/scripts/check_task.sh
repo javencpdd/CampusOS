@@ -21,65 +21,29 @@ fi
 
 cd "$repo"
 
-detect_stage() {
-  find docs/进度 -mindepth 1 -maxdepth 1 -type d -name 'v*-dev' -printf '%f\n' 2>/dev/null | sort -V | tail -n 1
-}
-
-if [[ -z "$stage" ]]; then
-  stage="$(detect_stage || true)"
-fi
-
-if [[ -z "$stage" ]]; then
-  echo "stage not found; pass one explicitly, for example: $0 $repo v0.13-dev" >&2
-  exit 2
-fi
-
 echo "==> repository"
 git status -sb
 
 echo "==> branch"
 git branch --show-current
 
-echo "==> stage"
-echo "$stage"
-
-echo "==> plan docs"
-stage_version="${stage#v}"
-stage_version="${stage_version%-dev}"
-stage_major="${stage_version%%.*}"
-plan_dir="docs/项目计划书v${stage_major}/项目计划v${stage_version}"
-if [[ -d "$plan_dir" ]]; then
-  find "$plan_dir" -maxdepth 1 -type f | sort -V
-else
-  echo "missing plan directory: $plan_dir"
-fi
-
-echo "==> progress docs"
-progress_dir="docs/进度/$stage"
-if [[ -d "$progress_dir" ]]; then
-  find "$progress_dir" -maxdepth 1 -type f -name "${stage%-dev}.*-dev.md" | sort -V || true
-else
-  echo "missing progress directory: $progress_dir"
-fi
+python_bin="$(command -v python3 || command -v python)"
+"$python_bin" -X utf8 "$script_dir/../../campusos-project-onboarding/scripts/project_context.py" --stage "$stage"
 
 echo "==> diff whitespace check"
 git diff --check
 
-echo "==> go tests"
+echo "==> line endings"
+"$python_bin" scripts/check-line-endings.py --include-untracked
+
+echo "==> isolated Go tests"
 run_go="${CAMPUSOS_SKILL_RUN_GO:-auto}"
 case "$run_go" in
-  true|1|yes)
-    GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" go test ./...
+  true|1|yes|auto)
+    GOCACHE="${GOCACHE:-$PWD/.cache/go-build}" make test
     ;;
   false|0|no)
     echo "skipped by CAMPUSOS_SKILL_RUN_GO=$run_go"
-    ;;
-  auto)
-    default_go_cache="$PWD/.cache/go-build"
-    case "$(uname -s 2>/dev/null || true)" in
-      MINGW*|MSYS*|CYGWIN*) default_go_cache="$repo/.cache/go-build" ;;
-    esac
-    GOCACHE="${GOCACHE:-$default_go_cache}" go test ./...
     ;;
   *)
     echo "invalid CAMPUSOS_SKILL_RUN_GO=$run_go (expected auto, true or false)" >&2

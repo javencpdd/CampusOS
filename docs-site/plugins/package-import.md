@@ -1,43 +1,34 @@
-# v4 插件打包、安装与更新
+---
+updatedAt: '2027-01-01'
+---
 
-> V12-03a状态更新（2026-10-16，Asia/Shanghai）：本页保留v4/旧协议的历史说明，旧命令和自动发现入口已关闭。当前包使用[v5 Manifest与包检查](/plugins/manifest)；持久安装、Dispatcher、动态UI和Runtime按03b及后续阶段接入。
+# 审批与举报提示
 
-> 更新时间：2026-09-23
-> 当前示例：[`plugins/campusos.pdf-viewer`](https://github.com/javencpdd/CampusOS/tree/main/plugins/campusos.pdf-viewer)
+站点所有者在 `/admin/extensions` 管理规则包。版块审核员在 `/admin/review` 处理举报。一个管理包可以有多个按范围审批的安装实例。
 
-v4 源码目录不是运行目录。开发者在 `plugins/<key>/` 编写 Manifest、前端和配置 Schema；宿主只从校验后的不可变发布目录 `plugins/.installed/<key>/<version>/` 发现并运行插件。`.staging/` 只用于短暂预检，不能成为执行来源。
+在后台侧栏或窄屏的「功能菜单」搜索“扩展”。结果唯一时按回车直接打开，按向下键可聚焦第一项。按 Esc 先清除关键词。
 
-## 包的边界
+## 从导入到启用
 
-发布包根目录必须包含 `plugin.yaml` 以及 Manifest 所声明的 UI 产物、静态资源和文档。不要包含：
+1. 运维核对发布者的 Ed25519 公钥，登记到 `CAMPUSOS_ADMIN_EXTENSION_KEYS` 后重启站点。制作方式见[管理包开发](/plugins/manifest)。
+2. 选择本地 `.cosadmin`，核对发布者、版本、完整摘要、规则顺序和使用的数据。相同内容会复用，同版本内容改变会被拒绝。
+3. 为实例命名。安装后保持停用，选择 1 至 32 个已开放版块。只批准实际负责的范围，新版块不会自动加入。
+4. 批准后再启用。同一版块同时只能有一个启用的同类能力。目录最多保留 64 个现存包和 32 个安装实例。
 
-- `.git/`、`node_modules/`、日志、临时文件；
-- 用户文件、数据库数据、个人配置或 Secret；
-- 未构建的前端源替代 `dist/` 产物。
+## 安装前试算
 
-`campusos.pdf-viewer` 的用户端与管理端均是 Vite 产物；Vite `base` 必须是 `./`，以便 Gateway 在固定 `/plugins/<key>/<version>/...` 路径下托管资源。
+核验通过后展开「试算规则」，依次选择案件状态、举报次数和建案时长。示例选择「待处理」「1 次举报」「建案超过 24 小时」，应看到「第 2 条 · 积压待办」。页面使用 63 组固定条件在本机计算，没有真实案件也能操作。命中组合数不代表案件数。
 
-## 本地闭环
+升级或回退前展开「对比两版提示」，点击「查看有变化的条件」可逐一核对提示差异。完全被前面规则覆盖的条目会单独标出。试算不会发起审核请求，也不会授予版块权限。
 
-```bash
-go run ./cmd/campusos-plugin-v4-check -root plugins
-go run ./cmd/campusosctl plugin v4 validate plugins/campusos.pdf-viewer
-go run ./cmd/campusosctl plugin v4 stage plugins/campusos.pdf-viewer --out .tmp/pdf-viewer.stage
-go run ./cmd/campusosctl plugin v4 pack plugins/campusos.pdf-viewer --out .tmp/pdf-viewer.campusos-plugin.tar.gz
-go run ./cmd/campusosctl plugin v4 sign .tmp/pdf-viewer.campusos-plugin.tar.gz --key-id organization-key --key-file /secure/key --out .tmp/pdf-viewer.signed.tar.gz
-go run ./cmd/campusosctl plugin v4 install .tmp/pdf-viewer.signed.tar.gz --root plugins
-```
+## 验证积压提示
 
-命令参数以仓库中 `campusosctl plugin v4 --help` 为准；开发 Docker 也可通过 `CAMPUSOS_PLUGIN_V4_DEV_SOURCE=true` 把已校验的开发源码复制成实际发布版本，但 API 仍只扫描 `.installed/`。
+后台审核员打开获准版块的非空举报队列，点击「检查积压」。示例按申诉、超过一天的待处理案件和多次举报等条件安排提示。处理结论仍需审核员查阅证据作出。
 
-## 管理流程
+当前页引用有效期两分钟。结果最多展示 30 秒。切换版块、处理案件或长时间停留后请刷新，避免将之前的提示套用到新队列。普通成员和仅有网页审核权限的版主无法调用该能力。
 
-1. 管理员预检 Manifest、包路径、摘要、签名、能力与版本变化。
-2. 校验通过后，宿主把发布包写入新版本目录，再原子切换活动版本；失败不污染当前版本。
-3. 管理员决定是否发布到用户目录，并对当前版本逐项 Grant。
-4. 用户添加已发布插件并完成本人数据的 Consent；这会创建受控用户配置目录。
-5. 禁用、撤销、升级或卸载会使后续 Bridge 调用重新判定。升级后的新增能力必须重新治理。
+## 调整与撤销
 
-可信市场“批准申请”不等于下载、安装或执行代码；它只让管理员进入下一步的预检和导入流程。
+先停用再修改范围。升级需要检查规则差异并重新批准，回退只能选择该实例过去批准过的较低版本。移除或更换公钥会撤销原批准，恢复同一公钥也需重新核对。
 
-通用的回滚、跨版本数据迁移和任意 Wasm/container Runtime 仍是后续范围，不应假定已经具备生产承诺。参见[可信市场与目录](/plugins/market-managed-data)。
+卸载清除无引用的包内容，版本摘要与必要的审计保留。请自行保留可信原包。站点恢复后应先复核来源，再逐项批准。没有可用规则时仍可以人工审核。

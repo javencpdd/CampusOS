@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Protocol/Protocol.csproj" />
+    <ProjectReference Include="../../src/Plugins/Plugins.csproj" />
+    <ProjectReference Include="../../src/Forum/Forum.csproj" />
+    <EmbeddedResource Include="../../../../sdk/windows-plugins/fixtures/posts.json" LogicalName="sample-posts.json" />
+  </ItemGroup>
+</Project>

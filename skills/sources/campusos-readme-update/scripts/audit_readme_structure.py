@@ -10,6 +10,7 @@ from urllib.parse import unquote
 
 
 LINK_RE = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
+FENCED_BLOCK = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
 SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 DETAIL_HEADING_MARKERS = (
     "完整 API",
@@ -46,6 +47,11 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         help="Document that must be reachable from docs/README.md; repeat as needed",
     )
+    parser.add_argument(
+        "--require-all-docs",
+        action="store_true",
+        help="Require every Markdown page under docs/ and skills/guides/ to be reachable from the portal",
+    )
     parser.add_argument("--json", action="store_true")
     return parser.parse_args()
 
@@ -67,7 +73,8 @@ def normalize_target(raw: str) -> str:
 
 def local_markdown_targets(markdown_file: Path, root: Path) -> list[Path]:
     targets: list[Path] = []
-    for match in LINK_RE.finditer(markdown_file.read_text(encoding="utf-8")):
+    text = FENCED_BLOCK.sub("", markdown_file.read_text(encoding="utf-8"))
+    for match in LINK_RE.finditer(text):
         target = normalize_target(match.group(1))
         if not target or target.startswith("#") or SCHEME_RE.match(target):
             continue
@@ -195,9 +202,13 @@ def main() -> int:
             errors.append(f"docs portal does not expose existing category: {directory}")
 
     reachable = reachable_markdown(docs_index, root)
-    for required_doc in args.require_doc:
+    allowed_roots = (root / "docs", root / "skills" / "guides")
+    required_docs = set(args.require_doc)
+    if args.require_all_docs:
+        for folder in allowed_roots:
+            required_docs.update(path.relative_to(root) for path in folder.rglob("*.md"))
+    for required_doc in sorted(required_docs):
         target = resolve(root, required_doc)
-        allowed_roots = (root / "docs", root / "skills" / "guides")
         if not any(target == allowed or allowed in target.parents for allowed in allowed_roots):
             errors.append(f"--require-doc must be under docs/ or skills/guides/: {required_doc}")
             continue

@@ -1,0 +1,267 @@
+[
+  {
+    "file": "000001_foundation.sql",
+    "tables": [
+      "operations.schema_history",
+      "identity.accounts",
+      "identity.sessions",
+      "community.boards",
+      "community.threads",
+      "audit.entries"
+    ]
+  },
+  {
+    "file": "000002_session_reference.sql",
+    "tables": []
+  },
+  {
+    "file": "000003_command_log.sql",
+    "tables": [
+      "commands.receipts",
+      "events.outbox"
+    ]
+  },
+  {
+    "file": "000004_community_read.sql",
+    "tables": []
+  },
+  {
+    "file": "000005_identity_roles.sql",
+    "tables": [
+      "identity.role_bindings"
+    ]
+  },
+  {
+    "file": "000006_board_revision.sql",
+    "tables": []
+  },
+  {
+    "file": "000007_moderation.sql",
+    "tables": [
+      "moderation.cases",
+      "moderation.reports",
+      "moderation.actions"
+    ]
+  },
+  {
+    "file": "000008_discussion.sql",
+    "tables": [
+      "community.replies",
+      "community.likes"
+    ]
+  },
+  {
+    "file": "000009_event_delivery.sql",
+    "tables": [
+      "events.routes",
+      "events.deliveries"
+    ]
+  },
+  {
+    "file": "000010_notifications.sql",
+    "tables": [
+      "notifications.inbox",
+      "notifications.preferences"
+    ]
+  },
+  {
+    "file": "000011_asset_library.sql",
+    "tables": [
+      "assets.volume",
+      "assets.quotas",
+      "assets.objects",
+      "assets.bindings"
+    ]
+  },
+  {
+    "file": "000012_asset_inspections.sql",
+    "tables": [
+      "assets.inspections"
+    ]
+  },
+  {
+    "file": "000013_articles.sql",
+    "tables": [
+      "publishing.articles",
+      "publishing.revisions",
+      "publishing.attachments"
+    ]
+  },
+  {
+    "file": "000014_campus_activities.sql",
+    "tables": [
+      "mutualaid.requests",
+      "secondhand.listings"
+    ]
+  },
+  {
+    "file": "000015_aid_notifications.sql",
+    "tables": []
+  },
+  {
+    "file": "000016_personal_type_index.sql",
+    "tables": []
+  },
+  {
+    "file": "000017_personal_documents.sql",
+    "tables": [
+      "documents.items",
+      "documents.versions"
+    ]
+  },
+  {
+    "file": "000018_appearance.sql",
+    "tables": [
+      "appearance.themes",
+      "appearance.releases",
+      "appearance.site"
+    ]
+  },
+  {
+    "file": "000019_personal_space.sql",
+    "tables": [
+      "space.profiles"
+    ]
+  },
+  {
+    "file": "000020_academics.sql",
+    "tables": [
+      "academics.terms",
+      "academics.adjustments",
+      "academics.timetables",
+      "academics.entries"
+    ]
+  },
+  {
+    "file": "000021_extension_catalog.sql",
+    "tables": [
+      "extensions.packages",
+      "extensions.installations",
+      "extensions.permissions",
+      "extensions.consents"
+    ]
+  },
+  {
+    "file": "000022_knowledge_materials.sql",
+    "tables": [
+      "knowledge.collections",
+      "knowledge.members",
+      "knowledge.materials",
+      "knowledge.material_versions"
+    ]
+  },
+  {
+    "file": "000023_knowledge_index.sql",
+    "tables": [
+      "knowledge.search_items",
+      "knowledge.index_runs"
+    ]
+  },
+  {
+    "file": "000024_private_search.sql",
+    "tables": [
+      "knowledge.document_grants"
+    ]
+  },
+  {
+    "file": "000025_inference.sql",
+    "tables": [
+      "inference.policy",
+      "inference.runs"
+    ]
+  },
+  {
+    "file": "000026_answer_permits.sql",
+    "tables": [
+      "knowledge.answer_permits"
+    ]
+  },
+  {
+    "file": "000027_connector_bindings.sql",
+    "tables": [
+      "connectors.bindings",
+      "connectors.receipts"
+    ]
+  },
+  {
+    "file": "000028_webhook.sql",
+    "tables": [
+      "connectors.subscriptions",
+      "connectors.deliveries",
+      "connectors.attempts"
+    ]
+  },
+  {
+    "file": "000029_member_recovery.sql",
+    "tables": [
+      "identity.recovery_contacts",
+      "identity.challenges",
+      "connectors.mail_queue"
+    ]
+  },
+  {
+    "file": "000030_search_scope.sql",
+    "tables": []
+  },
+  {
+    "file": "000031_instance_epoch.sql",
+    "tables": [
+      "operations.instance"
+    ]
+  },
+  {
+    "file": "000032_style_packs.sql",
+    "tables": [
+      "appearance.packages",
+      "appearance.editions",
+      "appearance.drafts"
+    ]
+  },
+  {
+    "file": "000033_space_presentation.sql",
+    "tables": []
+  },
+  {
+    "file": "000034_retire_member_execution.sql",
+    "tables": []
+  },
+  {
+    "file": "000035_admin_extensions.sql",
+    "tables": [
+      "extensions.admin_packages",
+      "extensions.admin_installations",
+      "extensions.admin_approvals"
+    ]
+  },
+  {
+    "file": "000036_admin_models.sql",
+    "tables": [
+      "inference.admin_scenes",
+      "inference.admin_runs"
+    ]
+  },
+  {
+    "file": "000037_personal_access.sql",
+    "tables": [
+      "identity.personal_policy",
+      "identity.personal_attempts",
+      "identity.personal_keys",
+      "identity.personal_grants",
+      "identity.personal_tokens",
+      "identity.personal_usage",
+      "identity.personal_downloads"
+    ]
+  },
+  {
+    "file": "000038_thread_tags.sql",
+    "tables": [
+      "community.thread_tags"
+    ]
+  },
+  {
+    "file": "000039_personal_files.sql",
+    "tables": [
+      "assets.personal_uploads"
+    ]
+  }
+]

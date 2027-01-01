@@ -1,70 +1,29 @@
-# syntax=docker/dockerfile:1
+# Development dependencies are cached in images. Only selected read-only
+# sources are mounted by compose.dev.yml. Never build this for production.
+FROM golang:1.25-bookworm AS go-base
+WORKDIR /src
+ENV GOWORK=off CGO_ENABLED=0
+COPY go.mod go.sum ./
+COPY deploy/docker/dev-api.sh /usr/local/bin/dev-api
+COPY deploy/docker/dev-management.sh /usr/local/bin/dev-management
+RUN chmod 0755 /usr/local/bin/dev-api /usr/local/bin/dev-management
+ENTRYPOINT ["/usr/local/bin/dev-api"]
 
-ARG GO_IMAGE=golang:1.25-bookworm
-ARG NODE_IMAGE=node:22-bookworm-slim
+FROM go-base AS api
+RUN go mod download && go mod verify
+ENV GOPROXY=off GOFLAGS=-mod=readonly
 
-FROM ${GO_IMAGE} AS api-dev
-ARG POSTGRES_CLIENT_MAJOR=16
-RUN DEBIAN_FRONTEND=noninteractive apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl python3 tini \
-    && curl -fsS https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/keyrings/postgresql.asc \
-    && echo "deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" >/etc/apt/sources.list.d/pgdg.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends "postgresql-client-${POSTGRES_CLIENT_MAJOR}" \
-    && rm -rf /var/lib/apt/lists/*
-WORKDIR /workspace
-ENV GOCACHE=/go-cache/build \
-    GOMODCACHE=/go-cache/modules
-EXPOSE 8080
-ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["/workspace/deploy/docker/dev-api.sh"]
+FROM go-base AS api-local
+COPY build/dev-cache/vendor/ ./vendor/
+ENV GOPROXY=off GOFLAGS=-mod=vendor
 
-FROM ${NODE_IMAGE} AS frontend-dev
-ENV COREPACK_HOME=/opt/corepack \
-    COREPACK_DEFAULT_TO_LATEST=0 \
-    PNPM_HOME=/pnpm \
-    PATH=/pnpm:$PATH
-RUN mkdir -p "$COREPACK_HOME" \
-    && corepack enable \
-    && corepack prepare pnpm@8.15.9 --activate \
-    && chmod -R a+rX "$COREPACK_HOME" \
-    && DEBIAN_FRONTEND=noninteractive apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl tini \
-    && rm -rf /var/lib/apt/lists/*
-COPY deploy/docker/bounded-log.sh /usr/local/bin/campusos-bounded-log
-RUN chmod 0755 /usr/local/bin/campusos-bounded-log
-COPY deploy/docker/dev-frontend.sh /usr/local/bin/campusos-dev-frontend
-RUN chmod 0755 /usr/local/bin/campusos-dev-frontend
-ENTRYPOINT ["/usr/bin/tini", "--"]
-
-FROM frontend-dev AS web-dev
-WORKDIR /opt/campusos-deps/web
-COPY web/package.json web/pnpm-lock.yaml ./
-RUN --mount=type=cache,id=campusos-web-pnpm,target=/pnpm/store \
-    pnpm config set store-dir /pnpm/store \
-    && pnpm install --frozen-lockfile \
-    && sha256sum pnpm-lock.yaml | cut -d' ' -f1 >.campusos-lock-sha
-
-FROM frontend-dev AS admin-dev
-WORKDIR /opt/campusos-deps/admin
-COPY admin/package.json admin/pnpm-lock.yaml ./
-RUN --mount=type=cache,id=campusos-admin-pnpm,target=/pnpm/store \
-    pnpm config set store-dir /pnpm/store \
-    && pnpm install --frozen-lockfile \
-    && sha256sum pnpm-lock.yaml | cut -d' ' -f1 >.campusos-lock-sha
-
-FROM frontend-dev AS docs-dev
-WORKDIR /opt/campusos-deps/docs
-COPY docs-site/package.json docs-site/pnpm-lock.yaml ./
-RUN --mount=type=cache,id=campusos-docs-pnpm,target=/pnpm/store \
-    pnpm config set store-dir /pnpm/store \
-    && pnpm install --frozen-lockfile \
-    && sha256sum pnpm-lock.yaml | cut -d' ' -f1 >.campusos-lock-sha
-
-
-FROM ${NODE_IMAGE} AS plugin-ui
-WORKDIR /app
-COPY deploy/docker/plugin-ui-server.mjs ./plugin-ui-server.mjs
-USER 10001:10001
-EXPOSE 3003
-CMD ["node", "/app/plugin-ui-server.mjs"]
+FROM node:22-bookworm-slim AS node
+WORKDIR /src
+ENV CI=true PNPM_HOME=/usr/local/bin
+RUN npm install -g --no-audit --no-fund --fetch-retries=2 pnpm@8.15.9
+COPY apps/ ./apps/
+COPY packages/ ./packages/
+COPY tests/browser/package.json ./tests/browser/
+COPY docs-site/ ./docs-site/
+RUN cd apps && pnpm install --frozen-lockfile --ignore-scripts && cd ../docs-site && pnpm install --frozen-lockfile --ignore-scripts
+WORKDIR /src/apps

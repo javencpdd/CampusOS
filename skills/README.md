@@ -1,6 +1,6 @@
 # CampusOS repository Skills
 
-> 更新时间：2026-08-03
+> 2027-01-01 · [项目计划](../docs/plan/README.md) · [当前源码](../docs/architecture/源码物理布局与重构路线.md)
 
 本目录将 Agent Skill 分为两类：
 

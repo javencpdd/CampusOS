@@ -1,0 +1,36 @@
+[
+  {
+    "name": "inbox",
+    "title": "站内通知",
+    "purpose": "只保存收件人、事件和来源标识。摘要由内容所有者按当前访问资格生成。",
+    "fields": [
+      "id",
+      "recipient_id",
+      "event_id",
+      "kind",
+      "resource_id",
+      "resource_revision",
+      "occurred_at",
+      "read_at"
+    ],
+    "migration": "000010_notifications.sql",
+    "indexes": [
+      "inbox_by_recipient",
+      "unread_by_recipient"
+    ]
+  },
+  {
+    "name": "preferences",
+    "title": "通知偏好",
+    "purpose": "普通用户的回复、点赞和互助通知开关，影响后续投递。处置通知不可关闭。",
+    "fields": [
+      "recipient_id",
+      "replies",
+      "likes",
+      "revision",
+      "updated_at",
+      "aid"
+    ],
+    "migration": "000010_notifications.sql"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "name": "@campusos/article-ui",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@campusos/api-client": "workspace:*",
+    "@campusos/ui": "workspace:*",
+    "vue": "3.5.38"
+  }
+}

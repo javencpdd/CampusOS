@@ -1,0 +1,15 @@
+<UserControl Foreground="{DynamicResource Ink}" x:Class="CampusOS.Client.Desktop.Views.IsolationNotice"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Unloaded="Cancel">
+    <Border Style="{StaticResource Card}">
+        <StackPanel>
+            <TextBlock Style="{StaticResource Section}" Text="插件运行环境" />
+            <TextBlock Style="{StaticResource Note}" Text="运行插件前，客户端会启动临时受限进程，检查文件、网络和子进程权限，再运行内置的 WASM 测试。这项检查不会读取你的帖子或调用模型。" />
+            <WrapPanel>
+                <Button x:Name="Verify" AutomationProperties.AutomationId="CheckIsolation" Content="检查隔离环境" Click="Check" />
+                <TextBlock x:Name="Outcome" AutomationProperties.AutomationId="IsolationResult" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="4,4,0,4"
+                    AutomationProperties.LiveSetting="Polite" Text="未检查，插件已停用" />
+            </WrapPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

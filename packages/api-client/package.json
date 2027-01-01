@@ -1,0 +1,13 @@
+{
+  "name": "@campusos/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./web": "./src/web/generated.ts",
+    "./admin": "./src/admin/generated.ts",
+    "./machine": "./src/machine/generated.ts"
+  },
+  "dependencies": {
+    "@campusos/http-client": "workspace:*"
+  }
+}

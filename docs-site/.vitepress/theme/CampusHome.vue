@@ -28,23 +28,23 @@ const guides = [
   {
     number: "03",
     icon: "search",
-    title: "让资料成为可用的知识",
-    text: "了解公开检索、私人知识与有据问答。",
+    title: "从关键词查到原文",
+    text: "查官方资料、校园帖子和自己的文档。",
     href: "/guide/public-knowledge-search",
   },
   {
     number: "04",
     icon: "puzzle",
-    title: "带来一个新的可能",
-    text: "从插件合同、SDK 和独立发布流程开始。",
-    href: "/plugins/overview",
+    title: "写一个自己的插件",
+    text: "从按标签收集帖子开始，练习打包和授权。",
+    href: "/plugins/create-first-plugin",
   },
 ];
 const manifest = `{
-  "api_version": "campusos.plugin/v5",
-  "publisher": "campusos",
-  "key": "pdf-viewer",
-  "runtime": "none"
+  "format": 1,
+  "target": "windows-user",
+  "id": "campusos.tag-digest",
+  "entry": "plugin.wasm"
 }`;
 
 function moveScene(event: KeyboardEvent) {
@@ -73,9 +73,9 @@ function moveScene(event: KeyboardEvent) {
         </p>
         <h1 id="home-title">连接校园里的<br /><span>每一种可能。</span></h1>
         <p class="home-lead">
-          让交流有回响，让知识有来处。<br
+          在论坛交流，在个人空间整理资料。<br
             class="home-desktop-break"
-          />把社区、个人内容与知识检索，放进同一个校园空间。
+          />用个人 API 连接自己的工具。
         </p>
         <div class="home-actions">
           <a
@@ -169,40 +169,40 @@ function moveScene(event: KeyboardEvent) {
             <template v-else-if="scene.id === 'knowledge'">
               <div class="home-demo-greeting">
                 <span class="home-demo-eyebrow">FIND THE SOURCE</span>
-                <h2>让答案，有据可循。</h2>
-                <p>从选定的校园资料中，找到当前可读的来源。</p>
+                <h2>周末，图书馆开门吗？</h2>
+                <p>搜校园通知，打开原文确认最新安排。</p>
                 <HomeIcon class="home-demo-large-icon" name="search" />
               </div>
               <div class="home-demo-search">
-                <HomeIcon name="search" /><span>图书馆周末的开放安排</span
-                ><span class="home-demo-search-label">公开资料</span>
+                <HomeIcon name="search" /><span>图书馆周末</span
+                ><span class="home-demo-search-label">官方资料</span>
               </div>
               <div class="home-demo-answer">
                 <span class="home-demo-answer-label"
-                  >引用式问答 · 场景示意</span
+                  >检索结果 · 场景示意</span
                 >
-                <h3>先找到资料，再核对答案。</h3>
+                <h3>本学期图书馆开放时间</h3>
                 <p>
-                  答案附带可复核的来源引用。资料变化或不再公开时，重新核验当前原文。
+                  周末开放自习区与借阅区，节假日安排请查看当周通知。
                 </p>
                 <div class="home-demo-citation">
                   <HomeIcon name="file" />
                   <div>
-                    <strong>图书馆开放安排</strong
-                    ><span>当前来源 · 公开集合</span>
+                    <strong>查看完整通知</strong
+                    ><span>来源 · 图书馆</span>
                   </div>
                   <HomeIcon name="diagonal" />
                 </div>
               </div>
               <div class="home-demo-footnote">
-                <HomeIcon name="shield" /> 私人资料逐项选择，模型发送另行确认。
+                <HomeIcon name="shield" /> 本次只查官方资料，个人文档由你选择。
               </div>
             </template>
             <template v-else>
               <div class="home-demo-greeting">
                 <span class="home-demo-eyebrow">BUILT TO GROW</span>
-                <h2>为新的想法，留一个位置。</h2>
-                <p>独立发布扩展，让校园空间持续生长。</p>
+                <h2>用自己的方式读论坛。</h2>
+                <p>浏览器负责日常交流，个人插件在电脑上运行。</p>
                 <HomeIcon class="home-demo-large-icon" name="puzzle" />
               </div>
               <div class="home-demo-extension">
@@ -210,10 +210,10 @@ function moveScene(event: KeyboardEvent) {
                   ><HomeIcon name="file"
                 /></span>
                 <div>
-                  <h3>PDF Viewer</h3>
-                  <p>在获准阅读的范围内，预览一份资料。</p>
+                  <h3>按标签收集</h3>
+                  <p>收集所选版块中可读的帖子。</p>
                 </div>
-                <span class="home-demo-chip">隔离 UI</span>
+                <span class="home-demo-chip">桌面插件</span>
               </div>
               <div class="home-demo-extension">
                 <span
@@ -231,7 +231,7 @@ function moveScene(event: KeyboardEvent) {
                 ><HomeIcon /><span>受控使用</span>
               </div>
               <div class="home-demo-footnote">
-                <HomeIcon name="shield" /> 安装扩展，不等于授予全部数据权限。
+                <HomeIcon name="shield" /> 先核对来源，再决定开放哪些权限。
               </div>
             </template>
           </div>
@@ -296,10 +296,10 @@ function moveScene(event: KeyboardEvent) {
               <span class="home-story-number">03 / 发现</span>
               <h3>让积累的知识，再次被找到。</h3>
               <p>
-                搜索已选入的公开资料，或逐项建立自己的私人知识。启用受管模型后，用当前来源进行有据问答。
+                检索校园通知和可见帖子，也能选入自己的文档。通过原文核对内容、日期和适用范围。
               </p>
-              <a :href="withBase('/guide/cited-rag')"
-                >了解知识与问答 <HomeIcon name="diagonal"
+              <a :href="withBase('/guide/public-knowledge-search')"
+                >了解校园检索 <HomeIcon name="diagonal"
               /></a>
             </div>
           </article>
@@ -317,14 +317,14 @@ function moveScene(event: KeyboardEvent) {
           <p class="home-eyebrow">可生长的校园平台</p>
           <h2 id="extension-title">开放扩展，<br />也有清晰边界。</h2>
           <p>
-            从一个预览插件，到新的知识能力。扩展独立发布，安装、授权、配置与运行各有明确的责任。
+            管理员在后台安装举报提示规则。成员通过个人 API 连接自己的工具，也能为 Windows 客户端编写插件。
           </p>
           <a class="home-text-link" :href="withBase('/plugins/overview')"
             >开始开发扩展 <HomeIcon
           /></a>
           <div class="home-tech-stack">
             <span>Go</span><span>Vue 3</span><span>PostgreSQL</span
-            ><span>Plugin v5</span>
+            ><span>.NET 10</span>
           </div>
         </div>
         <div class="home-architecture">
@@ -333,13 +333,13 @@ function moveScene(event: KeyboardEvent) {
           </div>
           <div class="home-architecture-types">
             <div><strong>核心模块</strong><span>身份、社区与存储</span></div>
-            <div><strong>内置功能</strong><span>课表、AI 与知识</span></div>
-            <div><strong>外部插件</strong><span>独立发布与安装</span></div>
+            <div><strong>管理端</strong><span>规则与管理模型</span></div>
+            <div><strong>Windows</strong><span>个人插件与模型</span></div>
             <div><strong>资源包</strong><span>主题与空间风格</span></div>
           </div>
           <div class="home-code-preview">
             <div>
-              <span class="home-code-dot"></span> plugin.json
+              <span class="home-code-dot"></span> manifest.json
               <span>声明摘要</span>
             </div>
             <pre>{{ manifest }}</pre>
@@ -395,13 +395,13 @@ function moveScene(event: KeyboardEvent) {
         <p>
           当前开发主线为 <strong>{{ frontmatter.developmentStage }}</strong
           >，运行版本标识保留 <code>{{ frontmatter.runtimeVersion }}</code
-          >。社区、知识与扩展能力持续完善，整版 Final 验收仍在进行。
+          >。论坛、管理端与个人 API 已通过集成测试。Windows 客户端仍待签名和真机验收。
         </p>
         <a :href="withBase('/project/current-roadmap')"
           >查看当前进展与验收范围 <HomeIcon
         /></a>
       </div>
-      <span class="home-updated">更新于 {{ frontmatter.updatedAt }}</span>
+      <span class="home-updated">更新于 <time :datetime="frontmatter.updatedAt">{{ frontmatter.updatedAt }}</time></span>
     </section>
 
     <section class="home-join home-container" aria-labelledby="join-title">

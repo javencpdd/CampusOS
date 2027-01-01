@@ -1,0 +1,6 @@
+{
+  "model": "alpha-v1",
+  "messages": [{"role": "user", "content": "把这句话改得简短一些。周末开放时间暂定为上午九点。"}],
+  "max_tokens": 512,
+  "stream": false
+}
