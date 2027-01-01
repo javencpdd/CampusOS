@@ -58,7 +58,7 @@ skills/sources/campusos-project-onboarding/
 ./skills/sources/campusos-project-onboarding/scripts/context_snapshot.sh
 ```
 
-脚本只读 [项目状态](../../config/project-status.json)，根据 `plan` 展示[架构规划入口](../../docs/plan/README.md)，按 `development_stage` 列出当前阶段最近 30 份编号进度。
+脚本只读 [项目状态](../../config/project-status.json)，根据 `plan` 展示[架构规划入口](../../docs/plan/README.md)。上手快照列出当前阶段最近 30 份编号进度，日常检查仅列最近 5 份。续做先按[开发流程](CampusOS-dev流程Skill使用说明.md#中断后继续)核对本地记录和运行中的命令。
 A、B、C 三阶段的目标与验收由[实施路线](../../docs/plan/04-实施路线与验收.md)说明，实测结果见[验收索引](../../docs/evidence/README.md)，改造前资料见[还原说明](../../archive/legacy/v1.2.367/README.md)。
 
 ## 5. 推荐工作顺序

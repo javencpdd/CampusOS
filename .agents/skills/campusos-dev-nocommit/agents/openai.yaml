@@ -1,4 +1,4 @@
 interface:
-  display_name: "CampusOS Dev No Commit"
-  short_description: "CampusOS task, progress docs, validation, no commit"
-  default_prompt: "Use $campusos-dev-nocommit to complete the current CampusOS task with progress evidence and validation, without committing or pushing."
+  display_name: "CampusOS 开发与续做"
+  short_description: "按任务影响开发、续做与验证，避免重复检查，保留现有改动，不提交或推送"
+  default_prompt: "使用 $campusos-dev-nocommit 对照当前工作区和已有进度，完成本次任务并按风险验证。保留其他改动，不提交、不推送。"

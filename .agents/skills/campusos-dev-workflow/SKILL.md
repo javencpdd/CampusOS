@@ -1,6 +1,6 @@
 ---
 name: campusos-dev-workflow
-description: Complete and locally commit one coherent CampusOS version-stage implementation or documentation task with progress evidence and impact-based validation. Use only when the user explicitly invokes this Skill or explicitly requests a Git commit; do not use it for ordinary uncommitted development work.
+description: 用户明确要求在 CampusOS 仓库本地提交时使用。复用未提交开发流程的分级、续做和验证，核对暂存内容与任务归属，仅提交获授权的改动，不自动推送。咨询、普通开发及技能维护不构成提交授权。
 ---
 
 # Repository Skill bridge

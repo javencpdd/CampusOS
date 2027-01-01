@@ -23,4 +23,4 @@ Repository → PostgreSQL/数据逐层定位，避免把后端 500 误判成“�
 - 没有浏览器不能宣称视觉通过，但可以明确报告 API/运行态证据。
 - 不为通过 UI 测试降低权限、公开投影、内容清洗、配额、事务或 migration 不可变性。
 
-具体症状、代码归属和现有测试入口见 `references/regression-matrix.md`。
+具体症状和测试入口见[界面回归矩阵](../sources/campusos-webui-regression/references/regression-matrix.md)。主流程按[影响范围](CampusOS-dev流程Skill使用说明.md)合并测试和进度记录。涉及 Docker 开发站时还应核对[实际端口与配置](CampusOS-Docker开发Skill使用说明.md)。

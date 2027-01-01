@@ -36,14 +36,14 @@ The snapshot is useful, but it is not a substitute for checking live files. Trea
    - Web/Admin regression: `campusos-webui-regression`
    - Migration/data architecture: `campusos-data-architecture-sync`
    - README/document routing: `campusos-readme-update`
-7. After edits, validate based on impact:
-   - Go backend and data use `make test database-check lineages` on isolated targets.
-   - Web and Admin use `make ui-test browser`. For styles add `make visual theme-test`.
+7. After edits, use the [shared validation matrix](../campusos-dev-nocommit/references/campusos-versioned-dev.md) once per task. For a read-only briefing, stop after gathering evidence.
+   - Start with focused tests. Critical Go changes use `make test`, migrations add `database-check lineages` on isolated targets.
+   - Build affected clients. For cross-client changes use `make ui-test browser`. For theme packages add `make visual theme-test`.
    - Public docs use `make docs-browser qqbot-check`.
    - Personal API uses `make personal-check`. Desktop uses `make windows-check desktop-integration` plus separate Windows evidence.
    - Documentation: `make readme-check && make docs-links`
    - Architecture: `make architecture-check`
-   - Docker development: `make docker-dev-test` and `make docker-deploy-check`
+   - Docker launcher changes use `make docker-dev-test`. Add `make docker-deploy-check` for shared deployment logic.
    - Cross-platform text: `python scripts/check-line-endings.py --include-untracked`
    - Shell scripts: `bash -n <script>`
    - Release/high-risk changes: run the applicable restore and browser release gates.

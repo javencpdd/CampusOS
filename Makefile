@@ -135,7 +135,7 @@ database-check database-er-check: catalog-check
 lineages: server-build
 	bash tests/integration/bootstrap/check-lineages.sh
 
-.PHONY: test browser ui-test check package export release-check
+.PHONY: test browser ui-test skill-check check package export release-check
 test:
 	$(PG_TEST) go test $(GO_TEST_FLAGS) ./...
 
@@ -146,7 +146,11 @@ browser: web-build admin-build
 	cd tests/browser && pnpm check
 	CAMPUSOS_RUN_BROWSER=1 $(PG_TEST) go test -v -count=1 -timeout 35m ./tests/browser
 
-check: build mcp architecture-check lineages test browser ui-test theme-test version-check docs-links readme-check line-endings-check docker-dev-test docker-deploy-check
+skill-check:
+	python3 -I -B -m unittest discover -s skills/sources/campusos-dev-nocommit/scripts -p 'test_*.py'
+	python3 -I -B -m unittest discover -s skills/sources/campusos-docker-development/scripts -p 'test_*.py'
+
+check: build mcp architecture-check lineages test browser ui-test theme-test version-check docs-links readme-check line-endings-check docker-dev-test docker-deploy-check skill-check
 
 package: contracts-check
 	go run ./tools/release build $(RELEASE_FLAGS)

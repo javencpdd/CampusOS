@@ -1,4 +1,4 @@
 interface:
-  display_name: "CampusOS Docker Development"
-  short_description: "Cross-platform CampusOS Docker development workflow"
-  default_prompt: "Use $campusos-docker-development to diagnose or update the CampusOS Docker development workflow safely."
+  display_name: "CampusOS Docker 开发站"
+  short_description: "只读排查开发站、注册与邮件状态，按变更选择热更新、重建和隔离验证"
+  default_prompt: "使用 $campusos-docker-development 核对目标开发站的容器、实际端口、API 和页面行为，按任务范围排障或验证变更。"

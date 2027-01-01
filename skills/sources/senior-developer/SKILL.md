@@ -31,7 +31,7 @@ description: "Apply CampusOS's senior-engineering delivery discipline to an impl
 1. **读**：定位入口、调用链、数据事实、错误合同和已有测试；先确认根因，不依据界面现象猜测改动点。
 2. **写**：以最小改动实现完整路径。跨层改动保持事实源唯一，避免只改前端展示或只改数据库字段的半完成状态。
 3. **验**：立即运行与本次改动匹配的最小检查；失败先阅读错误，修复根因后重跑同一检查。相同阻塞连续三次仍无法解决时，停止试错并清楚说明证据与需要的授权或输入。
-4. **记录**：用户可见行为、错误提示、API/架构或运行方式发生变化时，同步所需文档；每项开发任务按 `$campusos-dev-nocommit` 写一份当前阶段进度记录。
+4. **记录**。用户可见行为、错误提示、API、架构或运行方式发生变化时同步所需文档。由主开发技能按[任务分级](../campusos-dev-nocommit/references/campusos-versioned-dev.md)统一维护进度，续做沿用进行中的记录。
 
 不要把多个未验证的功能堆到最后一次构建；不要为了通过测试删除鉴权、审核、配额、清洗、审计、迁移约束或错误信息。
 
@@ -53,8 +53,8 @@ description: "Apply CampusOS's senior-engineering delivery discipline to an impl
 
 | 受影响范围 | 至少验证 |
 | --- | --- |
-| Go/API/服务端授权 | 相关包测试；完成后 `GOCACHE=<仓库内缓存> go test ./...`。 |
-| Web 与 Admin | `make ui-test`、`make web-build admin-build`，交互变化再运行 `make browser`。 |
+| Go/API/服务端授权 | 先测相关包。依赖数据库时使用隔离 PostgreSQL，核心改造由主开发技能安排 `make test`。 |
+| Web 与 Admin | `make ui-test` 和受影响端构建。交互变化复验实际路径，跨端或权限改动用 `make browser` 并复用其双端构建。 |
 | Windows 与个人 API | `make personal-check windows-check`，需要联调时运行 `make desktop-integration`。 |
 | Migration/架构数据 | 隔离 migration drill、`make database-check` 与 `$campusos-data-architecture-sync`。 |
 | Docker 工作流 | 对应 Docker Skill 检查、健康端点与受影响服务冒烟。 |

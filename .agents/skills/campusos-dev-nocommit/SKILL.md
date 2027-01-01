@@ -1,6 +1,6 @@
 ---
 name: campusos-dev-nocommit
-description: Complete CampusOS implementation or documentation tasks with version-stage context, progress evidence, and impact-based validation, but never commit or push. Use for ordinary CampusOS development, bug fixes, documentation synchronization, or continuing the current v0.X-dev task when the user has not explicitly requested a Git commit.
+description: CampusOS 仓库内的默认开发流程。适用于普通实现、缺陷修复、文档改动、跨模块验收及中断续做。先识别本次任务范围，按风险安排验证和进度记录，保留现有工作区，始终不提交、不推送。只读咨询无需启动开发或测试流程。
 ---
 
 # Repository Skill bridge

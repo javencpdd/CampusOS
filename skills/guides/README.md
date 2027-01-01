@@ -11,9 +11,9 @@
 | --- | --- | --- |
 | `campusos-readme-update` | [README 更新 Skill 使用说明](CampusOS-README更新Skill使用说明.md) | 保持根 README 精简，将详细内容路由到正确的 docs 分类并检查入口可达性。 |
 | `campusos-project-onboarding` | [项目上手 Skill 使用说明](CampusOS-项目上手Skill使用说明.md) | 快速核对当前版本、模块、migration、文档和验证命令。 |
-| `campusos-dev-nocommit` / `campusos-dev-workflow` | [开发流程 Skill 使用说明](CampusOS-dev流程Skill使用说明.md) | 按架构规划和用户任务完成实现、验证和进度记录。 |
+| `campusos-dev-nocommit` / `campusos-dev-workflow` | [开发流程 Skill 使用说明](CampusOS-dev流程Skill使用说明.md) | 分级验证，恢复中断任务并复用有效结果。两个入口共用检查，仅获授权时本地提交。 |
 | `campusos-data-architecture-sync` | [数据架构同步 Skill 使用说明](CampusOS-数据架构同步Skill使用说明.md) | 检查 migration、系统表和管理端数据架构视图是否漂移。 |
-| `campusos-docker-development` | [Docker 开发 Skill 使用说明](CampusOS-Docker开发Skill使用说明.md) | 处理 Windows/Linux Docker 首配、热更新、代理、LAN、日志和重建边界。 |
+| `campusos-docker-development` | [Docker 开发 Skill 使用说明](CampusOS-Docker开发Skill使用说明.md) | 只读检查服务和注册状态，选择热更新、应用设置或重建，处理构建停滞与缓存。 |
 | `campusos-webui-regression` | [WebUI 回归 Skill 使用说明](CampusOS-WebUI回归Skill使用说明.md) | 从 Vue、HTTP、Go、PostgreSQL 和运行栈跨层定位 UI 问题。 |
 | `campusos-skill-repository-sync` | [仓库 Skill 映射与直用说明](CampusOS-仓库Skill映射与直用说明.md) | 同步规范源文件、使用说明和 `.agents/skills` 可移植发现桥接。 |
 | `senior-developer` | [高级开发工程师 Skill 使用说明](高级开发工程师专家包使用与接入说明.md) | 将“小步实现与验证”落实为 CampusOS 工作流，并提供与 `campusos-dev-nocommit` 按里程碑开展工作的可复制示例。 |

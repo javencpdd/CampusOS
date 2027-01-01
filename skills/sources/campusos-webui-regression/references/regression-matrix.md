@@ -16,7 +16,7 @@ Use `apps/web/src/features` or `apps/admin/src/features`. Start from the actual 
 ## Validation
 
 1. Exercise the owning package and request, including a denied or changed state. `scripts/with-test-postgres.sh` creates a temporary database container for a single command.
-2. Run `make ui-test browser` for the production client pair. Install browser workspaces via `make install`. Set `CAMPUSOS_BROWSER` to an available local Chrome executable.
+2. Check the affected client and actual route first. For cross-client or authorization changes, run `make ui-test browser` once for the production pair. Install missing workspaces via `make install`. Set `CAMPUSOS_BROWSER` to an available local Chrome executable.
 3. Run `make theme-test visual` for layout or theme changes. Inspect the generated offline gallery and representative light, dark, compact, narrow and desktop views.
 4. Run `make docs-browser` for public documentation. The static site is served by the Playwright test without external requests.
 5. Check `docs-site/deployment/docker-development.md` before testing development proxies. Record environment limits and untested devices.

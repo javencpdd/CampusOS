@@ -26,4 +26,4 @@ Web handles the forum, search, files, documents and device authorization. Only t
 
 ## Resuming work
 
-Preserve uncommitted changes. Use `git status --short --branch` and local test results to decide what remains. Select the next unmet prerequisite in the roadmap. Record actual changes, commands, results and outstanding limitations under `docs/进度/<stage>/`. Commit or publish only when requested.
+Preserve uncommitted changes. Reconcile the user request, `git status --short --branch`, running commands and [local checkpoints](../../../guides/CampusOS-dev流程Skill使用说明.md#中断后继续) before choosing the next step. Record delivery evidence once per task. Commit or publish only when requested.

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 
-def show_context(root: Path, stage: str = "", snapshot: bool = False) -> None:
+def show_context(root: Path, stage: str = "", snapshot: bool = False, limit: int | None = None) -> None:
     status = json.loads((root / "config/project-status.json").read_text(encoding="utf-8"))
     stage = stage or status["development_stage"]
     if not re.fullmatch(r"v\d+\.\d+-dev", stage):
@@ -38,7 +38,9 @@ def show_context(root: Path, stage: str = "", snapshot: bool = False) -> None:
     if not numbered:
         print(f"no numbered progress in {progress.relative_to(root).as_posix()}")
     numbered.sort()
-    for _, doc in (numbered[-30:] if snapshot else numbered):
+    if limit is None and snapshot:
+        limit = 30
+    for _, doc in (numbered[-limit:] if limit else numbered):
         print(doc.relative_to(root).as_posix())
 
 
@@ -46,5 +48,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", default="", help="select a progress directory")
     parser.add_argument("--snapshot", action="store_true", help="show the plan and latest progress")
+    parser.add_argument("--limit", type=int, help="only show the latest N progress records")
     args = parser.parse_args()
-    show_context(Path.cwd(), args.stage, args.snapshot)
+    show_context(Path.cwd(), args.stage, args.snapshot, args.limit)

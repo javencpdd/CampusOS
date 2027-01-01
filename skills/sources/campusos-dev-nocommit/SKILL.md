@@ -1,160 +1,31 @@
 ---
 name: campusos-dev-nocommit
-description: Complete CampusOS implementation or documentation tasks with version-stage context, progress evidence, and impact-based validation, but never commit or push. Use for ordinary CampusOS development, bug fixes, documentation synchronization, or continuing the current v0.X-dev task when the user has not explicitly requested a Git commit.
+description: CampusOS 仓库内的默认开发流程。适用于普通实现、缺陷修复、文档改动、跨模块验收及中断续做。先识别本次任务范围，按风险安排验证和进度记录，保留现有工作区，始终不提交、不推送。只读咨询无需启动开发或测试流程。
 ---
 
-# CampusOS Dev No Commit
+# CampusOS 开发与续做
 
 > 更新时间：2027-01-01
 
-## Core Rule
+以当前仓库 `skills/sources/` 为维护源。即使个人目录有同名旧版，也从 `.agents/skills/` 指向的仓库版本读取规则。这个入口不暂存、不提交、不推送。用户明确要求本地提交时切换到 [campusos-dev-workflow](../campusos-dev-workflow/SKILL.md)，复用相同检查。
 
-Complete one coherent CampusOS development task at a time for the active version stage. For each completed task:
+## 先判断任务
 
-1. Identify the requested work and read the development stage and plan entry in `config/project-status.json`.
-2. Read the relevant milestone in `docs/plan/` and the latest progress evidence for the selected stage.
-3. Implement the scoped code or documentation change.
-4. Add or update one progress document under `docs/进度/<stage>/`.
-5. Run validation appropriate to the touched files.
-6. Leave all changes uncommitted and never push.
+| 等级 | 适用情况 | 交付 |
+| --- | --- | --- |
+| L0 | 询问现状、解释、只读排障 | 只查足够回答问题的证据。无需改文件、写检查点、启停服务或跑回归 |
+| L1 | 注释、文案、文档、局部样式 | 基础检查及受影响的文档或页面验证。无需为每次小修新增编号 |
+| L2 | 单模块功能、普通缺陷、开发工具 | 先定向复现，再验证实际调用路径，按模块补测试 |
+| L3 | 注册、授权、迁移、数据安全、共享合同、跨端或交付改造 | 先定向，再完成受影响系统的全量回归和隔离验收，保留失败与回退证据 |
 
-Read `references/campusos-versioned-dev.md` when selecting a stage, choosing the next task, writing progress docs, or deciding validation scope.
+按用户目标和实际影响分级。文件名只能辅助判断。用户明确要求的测试、验收标准和安全边界始终保留。进入实现、继续工作或需要选择检查时读[共用工作流程](references/campusos-versioned-dev.md)。
 
-## Repository Assumptions
+## 执行顺序
 
-Use the active CampusOS workspace or derive the repository root from this Skill directory. Never assume a particular
-drive, home directory, or operating system.
+1. **划定范围。** 查看 `git status -sb`、当前分支、暂存区、未暂存及新文件，区分用户已有工作。由 `config/project-status.json` 确定 `plan` 和 `development_stage`，按需读相关里程碑、源码地图和最新进度。开发阶段与运行版本分别核对。
+2. **续做先对账。** 优先核对用户最后目标、正在运行的命令、已有结果和未完成项。使用 `scripts/check_task.sh --resume` 查看本地记录。先收取仍在运行的任务结果，避免重复构建。缺少记录时从实际代码和已有证据恢复，勿按编号猜测。
+3. **实施与专项配合。** 每次完成可验证的功能，沿调用链定位根因。按需使用 Docker、WebUI、数据架构、README 和技能同步专项规则。由主流程统一安排检查、进度和交付，重复目标合并。迁移前核对会监听当前源码的开发站，写入和故障演练使用隔离数据。
+4. **验证。** 对有既存修改的工作树，用 `--scope` 逐项指定本任务文件或目录，先 `--plan` 核对命令。所有修改核对差异、暂存区和换行。按[验证矩阵](references/campusos-versioned-dev.md#验证矩阵)补齐脚本无法判断的业务场景。只复用输入仍一致的成功记录。用户实际环境另行检查。
+5. **交付。** 同一任务沿用一份进行中的记录。说明结果、已实测范围、未验证项、进度路径（如有）和 Git 状态。只有验证和人工复核均完成后才标记 `done`。若用户要求持续开发，完成当前任务后继续尚未完成且满足前置要求的目标。
 
-Plan and progress paths
-
-```text
-docs/plan/README.md
-docs/进度/<stage>/
-```
-
-If a future stage does not have a directory yet, create it only when the task requires a progress document for that stage.
-
-## Workflow
-
-### 1. Pre-flight
-
-Run:
-
-```bash
-git status -sb
-git branch --show-current
-```
-
-If the worktree is dirty, distinguish existing user changes from changes needed for the current task. Do not revert unrelated changes.
-
-Use the requested stage if specified. Otherwise `development_stage` in `config/project-status.json`
-selects the progress directory. The `plan` field points to the single architecture plan. Stages A (admin and Web), B (personal API) and C (Windows)
-are planned independently of runtime versions and historical delivery records.
-
-### 2. Read Context
-
-Read the plan entry and the latest progress for the selected stage. For the current working tree:
-
-```bash
-cat config/project-status.json
-cat docs/plan/README.md
-cat docs/plan/04-实施路线与验收.md
-find docs/进度/v1.2-dev -maxdepth 1 -type f | sort -V | tail -n 5
-```
-
-Historical reports in `docs/evidence/` and prior progress describe the versions they tested.
-
-### 3. Select Scope
-
-Follow the user's requested scope. For a continuation, select work using the milestone dependencies, actual
-implementation and acceptance evidence. Check the target paths in `docs/plan/02-源码与部署布局.md` against
-the current source map before deciding where to edit.
-
-Start with the physical source map in `docs/architecture/源码物理布局与重构路线.md`.
-
-- `cmd/server` and `internal/app` assemble the site. Domain code lives in `internal/domains` and cross-domain use cases in `internal/flows`. Check the single `migrations/modular` chain with `make database-check`.
-- `apps/web` and `apps/admin` are separate browser clients. Verify audience-specific HTTP interfaces under `contracts/http`. Use `make theme-test visual` for the style matrix.
-- Admin rules live in `internal/extensions`, `sdk/admin-plugins` and `plugins/admin`. The only site model path is `internal/domains/inference` for confirmed administrator text.
-- Personal tools use `contracts/http/personal-v1.openapi.json` and `sdk/personal-api`. Personal plugins and AI belong to `apps/windows`. Consult `deploy/windows/README.md` before making distribution claims.
-- Docker development starts at `scripts/docker-dev.sh` or `scripts/docker-dev.ps1`. Deployment and recovery use the independently verified server package.
-- Progress documentation belongs under `docs/进度/<stage>/`.
-- Keep target architecture and acceptance changes in the relevant chapter of `docs/plan/`.
-
-### 4. Progress Documentation
-
-Create or update exactly one task progress document for each completed task:
-
-```text
-docs/进度/<stage>/<stage-without-dev>.<task-number>-dev.md
-```
-
-Examples:
-
-```text
-docs/进度/v1.2-dev/v1.2.333-dev.md
-```
-
-Use the next available task number in that stage. Add one dated link in `docs/进度/README.md` using the same Asia/Shanghai date, and refresh the index date. Keep the standard sections:
-
-```markdown
-# CampusOS v1.2.N-dev 进度说明
-
-> YYYY-MM-DD · 简述本次工作和验收范围
-
-## 1. 本次目标
-
-## 2. 完成内容
-
-## 3. 修改文件
-
-## 4. 验证结果
-
-## 5. 后续任务
-```
-
-Use concrete file paths and exact validation commands. If a validation step was not run, state why.
-
-### 5. Validation
-
-Always run the non-destructive base checks:
-
-```bash
-git diff --check
-python3 scripts/check-line-endings.py --include-untracked
-```
-
-Add validation based on changed files. Run targeted Go tests before `make test`. Use a disk-backed workspace-local `GOCACHE` by default on Windows and Linux. Do not run stateful migration commands against the developer database merely
-for a documentation-only change.
-
-Examples:
-
-```bash
-make web-build admin-build ui-test
-make database-check lineages
-make architecture-check test browser
-make docs-browser
-python3 - <<'PY'
-from pathlib import Path
-import yaml
-for p in Path('.github/workflows').glob('*.yml'):
-    yaml.safe_load(p.read_text())
-    print(p, 'ok')
-PY
-```
-
-Optional helper:
-
-```bash
-skills/sources/campusos-dev-nocommit/scripts/check_task.sh
-skills/sources/campusos-dev-nocommit/scripts/check_task.sh v1.2-dev
-```
-
-## Output Summary
-
-Report:
-
-- Completed task.
-- Target stage.
-- Progress doc path, if one was created or updated.
-- Validation commands and result.
-- Explicitly state that no commit or push was performed.
+[开发指南与命令示例](../../guides/CampusOS-dev流程Skill使用说明.md) · [检查入口](scripts/check_task.py) · [Docker 开发站](../campusos-docker-development/SKILL.md)
