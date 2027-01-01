@@ -5,7 +5,7 @@ description: Maintain and reorganize CampusOS repository documentation with a co
 
 # CampusOS README Update
 
-> 更新时间：2026-09-01
+> 更新时间：2027-01-01
 
 ## Outcome
 
@@ -51,16 +51,17 @@ sed -n '1,220p' docs/README.md
 find docs -maxdepth 2 -type d | sort
 find docs/help skills/guides docs/api docs/architecture -maxdepth 2 -type f 2>/dev/null | sort
 find docs/进度 -maxdepth 2 -type f | sort -V | tail -n 20
-find docs/项目计划书v* -mindepth 2 -maxdepth 2 -type f | sort -V
+cat config/project-status.json
+find docs/plan -maxdepth 1 -type f | sort
 ```
 
 Verify claims against source files only as needed:
 
 ```bash
 sed -n '1,220p' Makefile
-sed -n '1,220p' docker-compose.yml
-find migrations -maxdepth 1 -type f | sort
-find internal cmd web/src admin/src sdk examples skills -maxdepth 2 -type f 2>/dev/null | sort | sed -n '1,240p'
+sed -n '1,180p' compose.dev.yml
+find migrations/modular -maxdepth 1 -type f | sort
+find internal cmd apps/web/src apps/admin/src apps/windows/src sdk plugins skills -maxdepth 2 -type f 2>/dev/null | sort | sed -n '1,240p'
 ```
 
 Prefer executable/configured state, then current progress records, then plans. Never promote planned or partial work to completed status.
@@ -84,14 +85,17 @@ Use `references/documentation-routing.md`. Important defaults:
 
 - `docs/help/`: setup, operation, contribution, plugin administration, troubleshooting, and task guides.
 - `skills/guides/`: Skill usage, maintenance, validation, and repository discovery.
-- `docs/api/`: HTTP/Host API contracts, route groups, errors, permissions, and examples.
+- `contracts/` and `sdk/` contain active HTTP, plugin, event and model interfaces, permissions and examples. `docs/api/README.md` links to the current sources.
 - `docs/architecture/`: boundaries, topology, data ownership, storage, and security design.
 - `docs/进度/`: completed task evidence and validation results.
-- `docs/项目计划书v<major>/项目计划v<version>/`: planned scope, sequencing, acceptance, and deferred work.
+- `docs/plan/README.md`: single entry for the target architecture, stage sequencing and acceptance.
+- `docs/evidence/README.md` indexes measurements by subject. Link retired documentation through `archive/legacy/`.
 - `docs-site/`: public, current user/developer documentation; keep it synchronized when a behavior is part of the official
   supported workflow.
 
-Prefer updating an existing canonical document over creating another overlapping guide. Preserve old paths with a short relocation document when historical links would otherwise break.
+On each changed public page maintain `updatedAt: 'YYYY-MM-DD'` in Asia/Shanghai. Check shared excerpts, update their consuming pages and regenerate the public catalog when needed. Preserve the original dates of earlier evidence.
+
+Prefer updating an existing canonical document over creating another overlapping guide. Update live links to their canonical destination. Preserve the original context of historical evidence.
 
 ### 5. Edit in Safe Order
 
@@ -106,6 +110,8 @@ The structure audit compares the server startup version with `README.md`, `docs/
 Avoid copying the same table or command catalog into README and docs. The detailed document is canonical; README is a summary and route.
 
 ### 6. Validate Documentation Integrity
+
+Run `make docs-links readme-check` to check repository links and anchors, dated progress entries, plan operations against OpenAPI and reachability of all pages under `docs/` and `skills/guides/`.
 
 Run the structural policy check and link checker:
 
@@ -126,16 +132,12 @@ python3 skills/sources/campusos-readme-update/scripts/audit_readme_structure.py 
 Run repository validation when README claims commands or implemented capabilities changed:
 
 ```bash
-    # Linux/macOS/WSL2
-    GOCACHE=/tmp/campusos-go-cache go test ./... -count=1
-
-    # Windows PowerShell
-    $env:GOCACHE = (Join-Path (Get-Location) '.cache\go-build')
-    go test ./... -count=1
-docker compose config -q
-make migrate-status
-(cd web && pnpm build)
-(cd admin && pnpm build)
+make contracts-check architecture-check
+make test database-check docker-dev-test docker-deploy-check
+make web-build admin-build browser
+make docs-browser qqbot-check
+# For personal tools or Windows changes, use the .NET SDK.
+make personal-check windows-check desktop-integration
 ```
 
 State any skipped validation and reason. Do not run expensive or stateful commands merely because a link label changed.
@@ -146,7 +148,7 @@ State any skipped validation and reason. Do not run expensive or stateful comman
 - Do not create `docs/` duplicates differentiated only by wording.
 - Do not leave moved documents unreachable from `docs/README.md` or a reachable category index.
 - Do not expose production secrets. Document local development defaults only in the relevant security/setup guide.
-- Do not rewrite historical progress records to match current paths; preserve compatibility links instead.
+- Keep historical test results and dates intact when retargeting links.
 - If the repository layout conflicts with this Skill, follow the live layout and update the routing reference in the same task.
 
 ## Output

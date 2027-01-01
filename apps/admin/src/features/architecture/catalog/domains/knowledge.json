@@ -1,0 +1,150 @@
+[
+  {
+    "name": "collections",
+    "title": "资料集合",
+    "purpose": "官方资料的可见范围、启用状态及访问修订号。",
+    "fields": [
+      "id",
+      "name",
+      "audience",
+      "enabled",
+      "revision"
+    ],
+    "migration": "000022_knowledge_materials.sql"
+  },
+  {
+    "name": "members",
+    "title": "集合成员",
+    "purpose": "仅供指定成员集合使用的普通账号授权。",
+    "fields": [
+      "collection_id",
+      "account_id"
+    ],
+    "migration": "000022_knowledge_materials.sql",
+    "references": {
+      "collection_id": "knowledge.collections.id"
+    }
+  },
+  {
+    "name": "materials",
+    "title": "官方资料",
+    "purpose": "分别指向正在编辑和已经发布的版本，保留最近操作和发布时间。",
+    "fields": [
+      "id",
+      "collection_id",
+      "revision",
+      "published_revision",
+      "updated_at",
+      "published_at"
+    ],
+    "migration": "000022_knowledge_materials.sql",
+    "references": {
+      "collection_id": "knowledge.collections.id",
+      "id": "knowledge.material_versions.material_id",
+      "revision": "knowledge.material_versions.revision",
+      "published_revision": "knowledge.material_versions.revision"
+    },
+    "indexes": [
+      "materials_edited",
+      "materials_visible"
+    ]
+  },
+  {
+    "name": "material_versions",
+    "title": "资料版本",
+    "purpose": "每次保存、发布或撤回的内容、出处、操作人与时间。",
+    "fields": [
+      "material_id",
+      "revision",
+      "action",
+      "title",
+      "origin",
+      "body",
+      "editor_id",
+      "recorded_at"
+    ],
+    "migration": "000022_knowledge_materials.sql",
+    "references": {
+      "material_id": "knowledge.materials.id"
+    }
+  },
+  {
+    "name": "search_items",
+    "title": "校园检索候选",
+    "purpose": "保存发布版本、访问范围版本和匹配词项。输出前由来源重新授权。",
+    "fields": [
+      "id",
+      "kind",
+      "source_id",
+      "revision",
+      "scope_id",
+      "scope_revision",
+      "source_time",
+      "terms"
+    ],
+    "migration": "000023_knowledge_index.sql",
+    "indexes": [
+      "search_items_scope",
+      "search_items_terms",
+      "search_items_time"
+    ]
+  },
+  {
+    "name": "index_runs",
+    "title": "分批重建进度",
+    "purpose": "按来源或范围跟踪重建代次、下一页起点和已处理数量。",
+    "fields": [
+      "id",
+      "kind",
+      "scope_id",
+      "revision",
+      "last_id",
+      "processed",
+      "finished",
+      "updated_at"
+    ],
+    "migration": "000023_knowledge_index.sql"
+  },
+  {
+    "name": "document_grants",
+    "title": "私人检索同意",
+    "purpose": "记录本人选择、文档修订与同意代次，不复制原文或索引。",
+    "fields": [
+      "id",
+      "owner_id",
+      "document_id",
+      "document_revision",
+      "revision",
+      "mode",
+      "changed_at"
+    ],
+    "migration": "000024_private_search.sql",
+    "indexes": [
+      "document_grants_active"
+    ]
+  },
+  {
+    "name": "answer_permits",
+    "title": "历史问答许可（已撤销）",
+    "purpose": "保留原许可摘要和消费时间，全部撤销，禁止用于模型发送。",
+    "fields": [
+      "id",
+      "user_id",
+      "session_id",
+      "actor_revision",
+      "content_digest",
+      "target_id",
+      "target_digest",
+      "policy_revision",
+      "revision",
+      "approved_at",
+      "expires_at",
+      "consumed_at",
+      "revoked_at"
+    ],
+    "migration": "000026_answer_permits.sql",
+    "indexes": [
+      "answer_permits_recent"
+    ]
+  }
+]

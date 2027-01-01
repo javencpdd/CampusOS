@@ -1,4 +1,4 @@
 interface:
-  display_name: "CampusOS Dev Workflow"
-  short_description: "CampusOS explicitly committed task workflow"
-  default_prompt: "Use $campusos-dev-workflow to complete, validate, document, and locally commit one CampusOS task."
+  display_name: "CampusOS 本地提交"
+  short_description: "用户明确要求本地提交时，复用开发验证，核对变更归属并仅提交授权内容"
+  default_prompt: "使用 $campusos-dev-workflow 核对本次任务的变更及验证结果，仅在本地提交本任务内容，保留无关改动，不推送。"

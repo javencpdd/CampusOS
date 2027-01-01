@@ -1,0 +1,107 @@
+[
+  {
+    "name": "themes",
+    "title": "主题目录",
+    "purpose": "记录主题及当前发布修订号。",
+    "fields": [
+      "id",
+      "revision"
+    ],
+    "migration": "000018_appearance.sql",
+    "references": {
+      "id": "appearance.releases.theme_id",
+      "revision": "appearance.releases.revision"
+    }
+  },
+  {
+    "name": "releases",
+    "title": "主题发布记录",
+    "purpose": "追加发布状态，000032 起用版本引用记录风格包安装、更新、停用和回滚。",
+    "fields": [
+      "theme_id",
+      "revision",
+      "name",
+      "accent",
+      "corners",
+      "enabled",
+      "created_at",
+      "edition_id",
+      "action"
+    ],
+    "migration": "000018_appearance.sql",
+    "references": {
+      "theme_id": "appearance.themes.id",
+      "edition_id": "appearance.editions.id"
+    }
+  },
+  {
+    "name": "site",
+    "title": "站点品牌",
+    "purpose": "名称和用户端默认主题，000032 加入管理端和个人空间的独立默认包。",
+    "fields": [
+      "id",
+      "singleton",
+      "brand",
+      "theme_id",
+      "revision",
+      "admin_theme_id",
+      "space_theme_id"
+    ],
+    "migration": "000018_appearance.sql",
+    "references": {
+      "theme_id": "appearance.themes.id",
+      "admin_theme_id": "appearance.packages.theme_id",
+      "space_theme_id": "appearance.packages.theme_id"
+    }
+  },
+  {
+    "name": "packages",
+    "title": "风格包安装",
+    "purpose": "同一目标内包名唯一。卸载保留历史，需明确恢复。",
+    "fields": [
+      "theme_id",
+      "target",
+      "slug",
+      "removed"
+    ],
+    "migration": "000032_style_packs.sql",
+    "references": {
+      "theme_id": "appearance.themes.id"
+    }
+  },
+  {
+    "name": "editions",
+    "title": "不可变风格版本",
+    "purpose": "保存校验后的声明式配置及受限 PNG。版本按包单调递增。",
+    "fields": [
+      "id",
+      "theme_id",
+      "version",
+      "version_code",
+      "author",
+      "document"
+    ],
+    "migration": "000032_style_packs.sql",
+    "references": {
+      "theme_id": "appearance.packages.theme_id"
+    }
+  },
+  {
+    "name": "drafts",
+    "title": "外观草稿",
+    "purpose": "每个管理员的私有工作副本。所有者为后台身份逻辑引用，清空后保留修订。",
+    "fields": [
+      "id",
+      "owner_id",
+      "theme_id",
+      "base_revision",
+      "revision",
+      "document",
+      "updated_at"
+    ],
+    "migration": "000032_style_packs.sql",
+    "references": {
+      "theme_id": "appearance.packages.theme_id"
+    }
+  }
+]

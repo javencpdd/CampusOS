@@ -1,0 +1,39 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "river",
+  "name": "江畔",
+  "target": "web",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "读书会的双栏信息流",
+  "tokens": {
+    "accent": "#264975",
+    "night": "#a2d8ff",
+    "highlight": "#ffbf69",
+    "mode": "system",
+    "font": "editorial",
+    "size": "normal",
+    "density": "regular",
+    "corners": "compact",
+    "buttons": "pill",
+    "shadow": "soft",
+    "icons": "fine",
+    "motion": "subtle"
+  },
+  "layout": {
+    "desktop": "stream",
+    "tablet": "split",
+    "mobile": "dock",
+    "width": "normal",
+    "regions": ["boards", "feed", "shortcuts"],
+    "navigation": ["community", "knowledge", "documents", "inbox"]
+  },
+  "surfaces": {
+    "texture": "grid",
+    "hero": "books",
+    "list": "rows",
+    "reading": "focus"
+  }
+}

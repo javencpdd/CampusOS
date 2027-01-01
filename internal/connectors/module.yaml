@@ -1,0 +1,3 @@
+id: connectors
+name: 外部连接
+requires: [identity, knowledge]

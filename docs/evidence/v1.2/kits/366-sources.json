@@ -1,0 +1,72 @@
+{
+  "platform": "linux-x64",
+  "index": "build/source-kits.sha256",
+  "indexSha256": "96180c46df0995255119f6b8c03a72c486f0123115853f73abcde5e2a19f3f85",
+  "preparedBy": "make source-kits",
+  "checkedBy": "make admin-kit-check plugin-kit-check personal-check windows-kit-check desktop-integration",
+  "repeatable": true,
+  "individualVerification": true,
+  "wrongAudienceChecks": 12,
+  "archives": {
+    "adminPlugins": {
+      "bytes": 37939,
+      "checkedFiles": 17,
+      "file": "CampusOS-Admin-Plugins-v1-1a65d8e224a4.zip",
+      "sha256": "1a65d8e224a4aaa9dd4273d971102ca623740552046df15f4dcda06a297c8dcc",
+      "path": "admin-plugins/CampusOS-Admin-Plugins-v1-1a65d8e224a4.zip",
+      "independentBuild": {
+        "cases": 63,
+        "firstHits": [
+          9,
+          3,
+          17
+        ],
+        "localPackages": [
+          "sdk/admin-plugins",
+          "sdk/strictjson",
+          "tools/adminpack"
+        ],
+        "thirdPartyModules": 0,
+        "toolchain": "go version go1.25.0 linux/amd64",
+        "withHint": 29
+      }
+    },
+    "personalPlugins": {
+      "bytes": 77147,
+      "checkedFiles": 27,
+      "file": "CampusOS-Personal-Plugins-0b454774d0e3.zip",
+      "sha256": "0b454774d0e38ba0814f063467ac32fb38b52455f8244b36cde2c37681fc777f",
+      "path": "windows/plugin-kit/CampusOS-Personal-Plugins-0b454774d0e3.zip",
+      "independentBuild": {
+        "dependencies": [
+          "CampusOS.PluginPackages/1.0.0-dev",
+          "Wasmtime/51.0.2",
+          "clientpack/1.0.0-dev"
+        ]
+      }
+    },
+    "personalApi": {
+      "bytes": 256692,
+      "checkedFiles": 24,
+      "file": "CampusOS-Personal-API-v1-8e1da9151c76.zip",
+      "sha256": "8e1da9151c76bc1be8756c98c0a39f831d7d6795d56e6a10dfe37ec7d554bcac",
+      "path": "personal-api/CampusOS-Personal-API-v1-8e1da9151c76.zip",
+      "independentBuild": {
+        "personalOperations": 27
+      }
+    },
+    "windowsChecks": {
+      "bytes": 911791,
+      "checkedFiles": 191,
+      "file": "CampusOS-Windows-checks-388e480d5643.zip",
+      "sha256": "388e480d5643717d8ac97af3f5269f2ef530ed68cf8ced223d7315929b6c05e4",
+      "path": "windows/acceptance-kit/CampusOS-Windows-checks-388e480d5643.zip",
+      "independentBuild": {
+        "identicalFiles": 610,
+        "inventoryDigest": "7c6f35d65e91a913f71335ec0307bcad10130bbd8a5142b8cadc473fa2e4d332",
+        "nativeAcceptance": false,
+        "signed": false
+      }
+    }
+  }
+}

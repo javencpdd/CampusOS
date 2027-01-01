@@ -1,0 +1,35 @@
+{
+  "testVersion": "1.0.0.0",
+  "runtime": "10.0.16",
+  "wasmtime": "51.0.2",
+  "unsignedMsixSha256": "9bd8829ec22f11af148b54a399a727140b83cee34f08d30b657fa36d9f715f01",
+  "msixBytes": 109345770,
+  "files": 609,
+  "blocks": 4161,
+  "changedExecutableRejected": true,
+  "signatureEntryRequired": true,
+  "nativeAcceptance": false,
+  "signed": false,
+  "platform": "linux-x64",
+  "msixSdkRevision": "25a65f5c1690930813bcc10cdf1d59fa865f2bb1",
+  "msixSdkSourceSha256": "bfea002a590edb00c3e7bfebbb8dd697c94bdd3b3365bc10373e38003cd46441",
+  "tests": [
+    "tests/windows/msix.py",
+    "tests/windows/maintenance.ps1",
+    "make desktop-integration"
+  ],
+  "integration": {
+    "sites": 2,
+    "devices": 4,
+    "credentialWriteFault": true,
+    "approvalWriteFault": true,
+    "crossDeviceRevocation": true,
+    "oldApprovalRejectedAfterReimport": true
+  },
+  "excluded": [
+    "Windows 11 x64 AppContainer and DPAPI",
+    "WPF controls",
+    "trusted signature and timestamp",
+    "installation and rollback"
+  ]
+}

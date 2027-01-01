@@ -1,0 +1,41 @@
+{
+  "suite": "tests/browser/extensions/management.spec.ts",
+  "tool": "tools/adminpack",
+  "states": 7,
+  "reportCountBands": 3,
+  "ageBands": 3,
+  "reference": {
+    "id": "review-hints",
+    "version": "1.0.0",
+    "cases": 63,
+    "firstHits": [
+      9,
+      3,
+      17
+    ],
+    "withHint": 29,
+    "unmatched": 34,
+    "shadowedRules": []
+  },
+  "testUpgrade": {
+    "version": "1.1.0",
+    "changedHints": 9,
+    "shadowedRules": [
+      4
+    ],
+    "rollbackChecked": true
+  },
+  "apiRequestsDuringSyntheticPreview": 0,
+  "goBrowserMatches": 63,
+  "untrustedSignedInputRejected": true,
+  "missingPublisherVerified": true,
+  "widths": [
+    320,
+    390,
+    1366,
+    1920
+  ],
+  "keyboardOpen": true,
+  "adminUnitTests": 29,
+  "pluginBrowserFlows": 2
+}

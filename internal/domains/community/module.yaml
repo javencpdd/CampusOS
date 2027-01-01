@@ -1,0 +1,3 @@
+id: community
+name: 版块与帖子
+requires: [identity]

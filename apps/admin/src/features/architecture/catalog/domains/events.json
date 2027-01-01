@@ -1,0 +1,55 @@
+[
+  {
+    "name": "outbox",
+    "title": "待投递业务事件",
+    "purpose": "与业务记录同时提交的版本化事件。通过关联 ID 核对来源，消费者读取当前资源授权。",
+    "fields": [
+      "event_id",
+      "name",
+      "schema_version",
+      "resource_id",
+      "resource_version",
+      "occurred_at",
+      "correlation_id"
+    ],
+    "migration": "000003_command_log.sql",
+    "indexes": [
+      "outbox_order"
+    ]
+  },
+  {
+    "name": "routes",
+    "title": "事件订阅",
+    "purpose": "事件名和本地消费者的对应关系，消费者迁移同时补齐已有事实的待投记录。",
+    "fields": [
+      "consumer",
+      "event_name"
+    ],
+    "migration": "000009_event_delivery.sql"
+  },
+  {
+    "name": "deliveries",
+    "title": "事件投递",
+    "purpose": "按事件和消费者记录领取、重试、过期与最终回执。可用时间在领取后表示租约截止时间。",
+    "fields": [
+      "id",
+      "event_id",
+      "consumer",
+      "state",
+      "generation",
+      "attempts",
+      "available_at",
+      "updated_at",
+      "completed_at",
+      "reason"
+    ],
+    "migration": "000009_event_delivery.sql",
+    "references": {
+      "event_id": "events.outbox.event_id"
+    },
+    "indexes": [
+      "deliveries_due",
+      "deliveries_dead"
+    ]
+  }
+]

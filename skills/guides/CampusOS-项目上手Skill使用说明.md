@@ -1,13 +1,13 @@
 # CampusOS 项目上手 Skill 使用说明
 
-> 更新时间：2026-09-01（Asia/Shanghai）
+> 2027-01-01（Asia/Shanghai）
 > Skill：`campusos-project-onboarding`
-> 发布基线：`v0.13.0`；最新完成的实施阶段：`v0.14-dev`（`v1.0` 已正式规划，尚未实施）
+> 运行版本 `v1.1.0-dev`，开发阶段 `v1.2-dev`，新规划分为 A、B、C 三阶段。
 
 ## 1. 什么时候使用
 
 在新 Agent 接手项目、上下文压缩后继续开发、审查版本完成度或准备修改架构前，先使用该 Skill。它会先
-建立当前版本、四类扩展、migration、文档权威性和验证命令的共同上下文，避免从旧 v0.5/v0.6 文档开始工作。
+建立当前版本、三端边界、迁移链、文档权威性和验证命令的共同上下文，避免从旧 v0.5/v0.6 文档开始工作。
 
 推荐提示：
 
@@ -28,24 +28,27 @@ skills/sources/campusos-project-onboarding/
 ├── SKILL.md
 ├── agents/openai.yaml
 ├── references/current-project-status.md
-└── scripts/context_snapshot.sh
+└── scripts/
+    ├── context_snapshot.sh
+    └── project_context.py
 ```
 
 | 文件 | 作用 |
 | --- | --- |
 | `SKILL.md` | 定义上手步骤、必读文件和按影响选择的验证 |
-| `current-project-status.md` | `v0.13.0` 发布能力、v0.14 当前实施状态、限制、目录和运行快照 |
+| `current-project-status.md` | 当前计划、架构入口、验证环境和历史阶段 |
 | `context_snapshot.sh` | 只读输出工作树、计划权威入口、最新进度、migration、Help/Skill 和关键目录 |
+| `project_context.py` | 与两个开发任务检查脚本共享计划和进度读取逻辑 |
 | `openai.yaml` | Skill 的界面元数据 |
 
 ## 3. 当前快照覆盖什么
 
-- 模块化单体和 Core/Built-in Feature/External Plugin/Resource Package 四分类。
-- Identity、Community、Reliability、Appearance、插件平台和 Docker 交付的当前边界。
-- migration `000001-000049`、v0.14 正式计划、最新 `v0.14.11-dev` 开发收尾记录、`v0.14.9-dev` 逐项审查/可恢复对账/发布边界记录，以及关键代码/数据目录。
-- 原生开发、Docker 开发、总编排和分组件启动方式。
-- 当前仍未实现的标准 MCP、标准 protobuf gRPC、远程市场、真实第三方 Adapter 和高可用。
-- Help 文档生命周期、v0.1-v0.14 计划总结和当前 v0.14 正式路线。
+- Go 模块化单体、浏览器双端、个人 API、Windows 独立交付。
+- 管理规则与个人插件、站点模型与个人模型、静态风格包各自的执行范围。
+- PostgreSQL 迁移清单、当前计划、同阶段最新进度和关键代码路径。
+- 原生开发、Docker 开发、临时 PostgreSQL 和独立发布检查。
+- Windows 真机验收、签名状态以及与已完成交叉验证的区别。
+- Help 文档与当前计划入口。
 
 快照不是代码事实的替代品。具体任务仍要读取所属模块、Port、migration、路由和测试。
 
@@ -55,8 +58,8 @@ skills/sources/campusos-project-onboarding/
 ./skills/sources/campusos-project-onboarding/scripts/context_snapshot.sh
 ```
 
-脚本不会修改文件。它不再硬编码只列 v0.5/v0.6，而是动态显示最新 30 份进度记录，并从
-`docs/计划书总结/README.md` 输出当前计划权威关系。
+脚本只读 [项目状态](../../config/project-status.json)，根据 `plan` 展示[架构规划入口](../../docs/plan/README.md)。上手快照列出当前阶段最近 30 份编号进度，日常检查仅列最近 5 份。续做先按[开发流程](CampusOS-dev流程Skill使用说明.md#中断后继续)核对本地记录和运行中的命令。
+A、B、C 三阶段的目标与验收由[实施路线](../../docs/plan/04-实施路线与验收.md)说明，实测结果见[验收索引](../../docs/evidence/README.md)，改造前资料见[还原说明](../../archive/legacy/v1.2.367/README.md)。
 
 ## 5. 推荐工作顺序
 
@@ -86,7 +89,7 @@ git status --short
 | 变化 | 更新位置 |
 | --- | --- |
 | 发布版本或版本路线变化 | `current-project-status.md`、计划总结链接 |
-| 新增 Core/Feature 或目录迁移 | 四分类和关键目录 |
+| 新增领域、跨域流程或目录迁移 | 物理布局和实际入口 |
 | 新增 migration | migration 基线 |
 | Docker/端口/启动方式变化 | Run Modes |
 | 完成原受控限制 | Important Boundaries |

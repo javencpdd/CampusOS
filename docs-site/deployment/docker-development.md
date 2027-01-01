@@ -1,555 +1,75 @@
-# Docker 跨平台开发环境
+---
+updatedAt: '2027-01-01'
+---
 
-> 更新时间：2026-10-27（Asia/Shanghai）
+# Docker 跨平台开发
 
-这套开发环境让 Windows 和 Linux 开发者只安装 Git、Docker 与 Compose v2，就能修改并运行 CampusOS。
-Go、Node.js、pnpm、PostgreSQL、Redis 和 NATS 都在 Linux 容器中，不依赖 Ubuntu 22.04 宿主。
+安装 Docker Engine 或 Docker Desktop、Compose v2 和 Python 3.10 以上版本。使用 Linux 容器。在仓库根执行命令。Windows 入口是 `.\scripts\docker-dev.ps1`，Linux 入口是 `./scripts/docker-dev.sh`，参数由同一个 Python 程序处理。
 
-## 与部署栈的区别
-
-独立管理端 MFA 默认开启。部署者可在 `.env.dev.local` 设置 `AUTH_ADMIN_MFA_REQUIRED=false` 关闭二次验证要求，改值后执行 `up`，不需要重新构建。关闭不跳过密码、会话、角色/资源权限、CSRF 和审计；生产或局域网建议保留 `true`。后台 MFA 页面展示实际生效状态，开启时提供 TOTP 认证器绑定与 6 位验证码引导，详见[管理员初始化与安全配置](./bootstrap-security.md)。
-
-## 开发与部署栈对照
-
-| 项目 | `compose.dev.yml` | `compose.deploy.yml` |
-| --- | --- | --- |
-| 用途 | 修改源码、热更新、测试 | 单主机运行和迁移 |
-| 源码 | 绑定挂载 | 构建进不可变镜像 |
-| Web/Admin/Docs | Vite/VitePress 开发服务器 | Nginx 静态产物 |
-| API | 源码变化后轮询重编译 | 已编译二进制 |
-| 数据 | 开发数据库命名卷，`data/` 来自工作区 | 全部运行数据使用命名卷 |
-| 密钥 | 固定的 loopback 开发值 | `.env.docker` 随机生成 |
-
-不要把开发 Compose 用于公网或共享生产环境。
-
-## 准备宿主机
-
-两种 Docker 方式都不会替你获取或长期保存源码。先在宿主机执行 `git clone`，再用 VS Code、JetBrains
-IDE 或其他编辑器修改这份工作区。开发 Compose 的挂载关系是：
-
-| 宿主目录 | 容器目录 | 用途 |
-| --- | --- | --- |
-| 仓库根目录 | `/workspace` | API、migration、module、插件、资源和 `data/` |
-| `web/` | `/workspace/web` | 用户前台 HMR |
-| `admin/` | `/workspace/admin` | 管理端 HMR |
-| `docs-site/` | `/workspace/docs-site` | 官方文档 HMR |
-
-容器不会把改动同步回 GitHub；Git 分支、提交和推送仍在宿主工作区完成。`docker-dev.* shell` 主要用于诊断，
-不要只在容器可写层保存源码，因为重建容器后该层会消失。
-
-### Windows
-
-1. 安装 Git；管理员 PowerShell 可用 `wsl --install --no-distribution` 启用 WSL 2，按提示重启。
-2. 安装并启动 Docker Desktop，在设置中启用 WSL2 backend 和 Linux Containers。
-3. 给仓库所在磁盘开启文件共享。
-4. 用 `docker context show` 确认当前为 `desktop-linux`，再运行 `docker info`。
-5. 推荐把仓库克隆到 WSL2 文件系统以获得更快的绑定挂载。
-
-### Linux
-
-安装 Docker Engine 和 Compose v2，并让当前用户有权访问 Docker daemon。发行版可以是 Ubuntu、Debian、
-Fedora、RHEL、Arch 等；项目不依赖 Ubuntu 22.04 的宿主库。
-
-检查：
+## 新建站点
 
 ```bash
-docker version
-docker compose version
-git version
-```
-
-## 首次配置和启动
-
-Linux：
-
-```bash
-./scripts/docker-dev.sh setup
-# 编辑 deploy/docker/.env.dev.local
 ./scripts/docker-dev.sh setup --start
+./scripts/docker-dev.sh admin-init operator 管理员
+./scripts/docker-dev.sh status
 ```
 
-Windows PowerShell：
-
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\docker-dev.ps1 setup
-# 编辑 deploy/docker/.env.dev.local
 .\scripts\docker-dev.ps1 setup -Start
+.\scripts\docker-dev.ps1 admin-init operator 管理员
+.\scripts\docker-dev.ps1 status
 ```
 
-第一次 `setup` 生成受 Git 忽略的 `deploy/docker/.env.dev.local`，不会启动容器。填写后再次执行：
+在终端输入初始密码。两组命令只需选一组。已安装的站点再次执行 `setup` 不会覆盖凭据。开发站默认要求新成员验证邮箱。网关未就绪时暂停注册，管理员仍可初始化并登录。默认地址为 [论坛](http://127.0.0.1:3000/)、[后台](http://127.0.0.1:3001/admin/)、[文档](http://127.0.0.1:3002/) 和 [API 就绪检查](http://127.0.0.1:18100/readyz)。
 
-- 如果根 `.env` 已存在，只按白名单导入数据库账号、JWT/认证和 `EMAIL_*`，不导入旧 DSN/端口且不打印值；
-- 检查所有宿主端口合法且不冲突；
-- 强制开发栈使用 `127.0.0.1`，避免固定开发凭据暴露到网络；
-- 校验 `fake`/`smtp` Provider 和 SMTP 必填字段；
-- 执行 Compose 静态配置检查；
-- 不显示 SMTP 密码。
+`setup` 使用 `deploy/docker/.env.dev.example` 在 `deploy/docker/.site-dev/` 内创建 `settings.env`、`management.env` 和两份随机数据库秘密。妥善保管目录。不得提交、上传或复制给不受信任者。默认项目名是 `campusos-site-dev`，使用独立的 PostgreSQL、原件和编译缓存卷。不会加载仓库根 `.env` 或旧 `.env.dev.local`。请勿把旧数据库或数据卷接入新开发站。
 
-默认 `EMAIL_PROVIDER=fake` 可以运行系统，但不会发送或打印验证码。需要从页面完成注册、密码找回或邮箱
-绑定时，应配置 SMTP；只开发 API 或使用预置开发管理员时可以保留 `fake`。
-自动导入只是一次兼容迁移；创建后以 `.env.dev.local` 为两种共享开发模式的配置事实源。
+## 日常迭代
 
-插件 Secret 换加密密钥时，在本地配置中同时设置 `CAMPUSOS_SECRET_ACTIVE_KEY_ID` 和 `CAMPUSOS_SECRET_ENCRYPTION_KEYS`；后者用 `key-id:32字节hex或Base64`、逗号分隔列出当前及仍被旧密文引用的密钥。新写入只用 active ID，后台默认关闭，旧行需运维命令或显式开启 Worker 才会重加密；缺少旧 ID 时读取拒绝。改动配置后运行 `docker-dev.* up` 使 API 容器重新读取环境，勿把密钥写入插件包或前端。未设置这两个变量时仍使用旧的单密钥配置。
-
-显式设置 `CAMPUSOS_SECRET_ROTATION_ENABLED=true` 可启用后台活跃行重封装，默认关闭；`CAMPUSOS_SECRET_ROTATION_INTERVAL` 默认 `5m`（1s–24h）。它需要 PostgreSQL 和完整旧读 Keyring，首次处理等待一个周期，每轮最多 25 插件、每插件 100 行；坏密文插件记录失败并继续其他插件，租约/审计基础设施故障停止 Worker，修复后重启。历史/撤销行及旧备份仍需旧 key，退钥前使用宿主 `campusosctl secret inspect-key --key-id ID` 核对全表引用与恢复需求；零快照不证明备份无引用。修改配置后运行 `docker-dev.* up` 应用到 API 进程。
-
-后续启动直接使用：
-
-```bash
-./scripts/docker-dev.sh up
-```
-
-PowerShell：
-
-```powershell
-.\scripts\docker-dev.ps1 up
-```
-
-修改 `.env.dev.local` 后必须重新执行上述 `up`。日常 `up` 使用 `docker compose up -d --no-build`，只按新配置
-创建或更新容器，不触发 Docker Hub 镜像构建；仅执行 `docker restart` 不会重新读取环境文件。普通端口、SMTP、JWT 等项目配置不需要
-重启 Docker Desktop，只有修改 Docker Desktop 自身代理、DNS 或引擎设置时才需要重启 Desktop。
-
-### `/api/v1/health` 与健康检查间隔
-
-开发日志中每 5 秒出现一次 `GET /api/v1/health`，通常来自 API 容器内部的 Docker healthcheck，而不是 3001
-管理端页面轮询。这个接口只表示 API 进程可响应；它不会替代数据库、Redis 或 NATS 的独立健康状态。
-
-如需降低或提高开发栈 API 健康探针频率，在 `deploy/docker/.env.dev.local` 设置 Compose 时长值：
-
-```dotenv
-# 例如 5s、30s 或 1m；默认 5s
-CAMPUSOS_DEV_API_HEALTHCHECK_INTERVAL=30s
-```
-
-随后运行 `./scripts/docker-dev.sh up` 或 `.\scripts\docker-dev.ps1 up` 应用运行时配置；无需 `rebuild` 或重启
-Docker Desktop。不要用 `CAMPUSOS_DEV_POLL_INTERVAL` 调整它：后者只控制 API 源码热重载扫描频率。
-
-`POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD` 是 PostgreSQL 首次初始化变量；已有数据卷不会因为
-重建容器自动修改数据库内部账号。不要为了让配置“生效”直接删除数据卷，应先备份并按数据库迁移流程处理。
-
-也可以在任意平台使用已经生成的配置直接调用标准 Compose：
-
-```bash
-docker compose \
-  --env-file deploy/docker/.env.dev.local \
-  -f compose.dev.yml \
-  up -d --no-build --wait --wait-timeout 600
-```
-
-首次 `setup --start` 或显式 `rebuild` 会下载 Go module 与三个前端的锁定依赖，后续使用 Docker 构建缓存和命名卷。
-Linux/POSIX 启动脚本会把当前宿主 UID/GID 传入 API、Web、Admin 和 Docs；Windows 脚本使用
-Docker Desktop/WSL2 常见的 `1000:1000`。应用进程因此不会用 root 所有权写入绑定源码。
-Corepack 缓存固定在镜像内并锁定 pnpm `8.15.9`，运行期不会因切换用户而下载“最新 pnpm”。
-
-### 可信局域网访问
-
-默认所有端口只监听 `127.0.0.1`。需要让同一可信局域网内的设备访问 Web、Admin 和 Docs 时，在
-`deploy/docker/.env.dev.local` 设置：
-
-```dotenv
-CAMPUSOS_DEV_BIND=127.0.0.1
-CAMPUSOS_DEV_ALLOW_LAN=true
-CAMPUSOS_DEV_WEB_BIND=0.0.0.0
-CAMPUSOS_DEV_ADMIN_BIND=0.0.0.0
-CAMPUSOS_DEV_DOCS_BIND=0.0.0.0
-# Web/Admin 在局域网中使用隔离插件预览时必须同时公开此网关。
-CAMPUSOS_DEV_PLUGIN_UI_BIND=0.0.0.0
-```
-
-启动后自动诊断 Compose 发布、容器健康、LAN IPv4、HTTP/API Proxy 和宿主网络/防火墙提示：
-
-```powershell
-.\scripts\docker-dev.ps1 lan-check
-```
-
-Linux、WSL2 或 Git Bash 使用 `./scripts/docker-dev.sh lan-check`。Windows 会读取活动网卡、网络类别和项目
-防火墙规则；Linux 会优先读取默认路由网卡的 IPv4/子网，并根据 UFW、firewalld 或 nftables/iptables 给出
-防火墙提示。两端都会列出 Web/Admin/Docs URL 和插件 UI 网关健康检查，同时生成供另一台局域网主机执行的 Windows
-`Test-NetConnection` 与 Linux/macOS `curl`、`nc` 命令。`LOCAL READY` 只证明开发机自身通过 LAN 地址访问
-正常；只有另一台主机实测才能发现宿主入站策略或路由器 AP/客户端隔离。
-
-不要把 `CAMPUSOS_DEV_BIND` 改为 `0.0.0.0`。它继续控制 API、PostgreSQL、Redis、NATS 和 pgAdmin，
-启动器也会拒绝非 loopback 值。浏览器通过 Web/Admin 的同源 Vite 代理访问 API，因此无需暴露 8080。
-Admin 中指向 Web/Docs 的本地 companion URL 会自动换成浏览器正在访问的局域网主机名。
-
-修改后运行 `docker-dev.* up` 即可无构建地应用端口、绑定和 API 的插件 Origin/Parents 配置，不需要先 `down`；只有依赖、Dockerfile 或容器入口变化才需要 `rebuild`。
-
-Windows 如需添加规则，应在管理员 PowerShell 中先确认网络可信，再将接口、本地地址、远端子网与端口全部限定。下面地址仅为示例，必须替换为实际值；不要为了开发自动把 Public 网络改成 Private，也不要开放 API/数据库端口：
-
-```powershell
-$lanInterface = 'WLAN'
-$lanAddress = '192.168.1.20'
-$lanSubnet = '192.168.1.0/24'
-$ruleName = "CampusOS-Dev-UI-LAN-$lanAddress"
-New-NetFirewallRule `
-  -Name $ruleName `
-  -DisplayName 'CampusOS Dev UI (WLAN subnet only)' `
-  -Direction Inbound `
-  -Action Allow `
-  -Enabled True `
-  -Protocol TCP `
-  -LocalPort 3000,3001,3002,3003 `
-  -Profile Public,Private `
-  -InterfaceAlias $lanInterface `
-  -LocalAddress $lanAddress `
-  -RemoteAddress $lanSubnet `
-  -EdgeTraversalPolicy Block
-```
-
-`lan-check` 会读取自有 `CampusOS-Dev-UI-LAN-*` 或历史命名规则的实际过滤器，不能仅以“存在同名规则”当作安全证据。DHCP 地址、接口或子网改变后需要重新核对配置与规则。
-
-Linux 同样可能被宿主防火墙拦截。Ubuntu/Debian 用 `sudo ufw status`，Fedora/RHEL 用
-`sudo firewall-cmd --get-active-zones` 和 `sudo firewall-cmd --list-ports` 检查；其他发行版检查
-nftables/iptables。若需放行，只允许可信 LAN 子网访问 TCP 3000–3003，不要直接创建面向任意来源的规则。
-
-脚本会自动输出应使用的开发机 IPv4；局域网设备分别访问
-`http://<开发机IPv4>:3000`、`:3001`、`:3002`。其中 `:3003` 是只服务已校验不可变插件产物的跨 Origin 网关；普通用户不需要直接打开它，但远程浏览器加载 PDF 等隔离插件时必须能连接该端口。v5 UI Origin 由显式配置生成，不能使用 Docker 内部 `api` 名称。远程设备须使用指向开发机的专用通配 DNS 域，设置 `CAMPUSOS_PLUGIN_UI_DOMAIN`、`CAMPUSOS_PLUGIN_UI_SCHEME` 和精确的 `CAMPUSOS_PLUGIN_UI_PARENTS` 后运行 `up`；默认 `*.localhost` 仅适用于开发机浏览器。若仍无法连接，检查 Windows 当前网络类别或 Linux
-防火墙、路由器/AP 客户端隔离，以及两台设备是否处于可互访网段。不要配置公网端口转发；Admin 3001
-只应在可信测试网络短期开放。没有自有通配 DNS 时，经部署者同意可临时使用 [sslip.io 的嵌入 IP 子域解析](https://sslip.io/)，例如开发机 `192.168.1.20` 使用 `CAMPUSOS_PLUGIN_UI_DOMAIN=192.168.1.20.sslip.io`，Parents 明确包含 `http://192.168.1.20:3000`、`:3001` 及仍需使用的 localhost Origin。这只用于开发，依赖设备 DNS/网络策略，不是生产 TLS 或公共服务方案。
-
-本机 `lan-check` 通过不等于远端已经通过。最后须从第二台设备验证三端页面、通配子域的 `:3003/health`、个人文档与文章附件的 PDF 预览，并确认直接访问开发机 `:8080` 失败；同时记录设备/浏览器和结果，不提交密码、Token 或租约凭据。
-
-关闭局域网访问时把四个 UI bind 和 opt-in 恢复为模板默认值。Windows 如创建过规则，只删除刚创建并核对的精确 Name，不使用通配删除：
-
-```powershell
-Get-NetFirewallRule -Name $ruleName -ErrorAction Stop
-Remove-NetFirewallRule -Name $ruleName
-```
-
-| 服务 | 地址 |
+| 命令 | 作用 |
 | --- | --- |
-| 用户前台 | `http://localhost:3000` |
-| 管理后台 | `http://localhost:3001` |
-| 官方文档 | `http://localhost:3002` |
-| API | `http://localhost:8080/api/v1` |
-| PostgreSQL | `127.0.0.1:55432` |
-| Redis | `127.0.0.1:56379` |
-| NATS | `127.0.0.1:54222` |
+| `config`、`ps`、`logs api` | 校验设置、查看服务、读取最近日志 |
+| `up` | 使用已构建的镜像启动或应用端口等设置 |
+| `build`、`rebuild` | 构建依赖，后者还会启动服务。修改锁文件、Vite 配置、工作区或镜像定义后使用 |
+| `status` | 检查实例迁移与结构 |
+| `down` | 停止该项目并保留卷 |
 
-历史用户域开发兼容账号（不是当前管理端账号）：
+浏览器源码和文档目录只读挂载，Vite 负责热更新。文档的更新日期随 Markdown 源文件提供，预览容器无需挂载 Git 历史。API 监听 Go 文件及迁移变更，构建成功后才停止旧进程。仅开发站自动应用本链待执行迁移。生产站请使用独立的部署和备份流程。
 
-```text
-邮箱：admin@campusos.local
-密码：Admin@123456
-```
+## 在开发站测试后台插件与模型
 
-这些固定值只允许在 loopback 开发栈使用，开放局域网前应改用自行设置的强密码。管理端使用独立 `admin_accounts`，不会自动创建默认超级用户；首次部署请按[初始管理员安全](bootstrap-security.md)设置独立初始化凭证并显式创建管理域账号。
+`management.env` 只通过开发 API 容器的只读挂载传给服务器。使用本机临时材料，避免在开发站使用生产密钥。早期开发站没有此文件时按未配置处理，可从 `deploy/docker/management.env.example` 复制到开发站设置目录。
 
-### Windows Docker Hub 代理
+1. 按[管理包演练](/plugins/manifest)生成测试包，把 `public.env` 里完整的 `CAMPUSOS_ADMIN_EXTENSION_KEYS=…` 公钥配置行复制到 `management.env`，签名私钥留在独立目录。
+2. 测试[管理模型](/guide/managed-ai)时将 `CAMPUSOS_MODEL_CATALOG` 设置为单行 JSON。凭据按引用写入独立的 `CAMPUSOS_MODEL_TOKEN_CHAT` 等字段。使用开发 API 容器实际可达的测试网关。容器中的 `127.0.0.1` 仅指当前容器的网络空间。
+3. 使用 UTF-8 文本，一行一个 `名称=原始值`，无需外层引号，不支持变量替换。不要把值放进命令行、网页或源码。`config` 校验设置，`up` 让修改生效，核对后台来源后再批准。首次切换到新版启动器请运行 `rebuild`。
+4. 停用测试能力时移除对应配置并再次运行 `up`。确认原公钥被撤销、目标不再可用。重新登记同一公钥仍需重新审批。
 
-如果构建出现：
+### 使用本机示例
 
-```text
-failed to fetch oauth token
-Post "https://auth.docker.io/token"
-```
-
-这是 Docker Hub 网络、DNS 或代理故障，不是 CampusOS Dockerfile 错误。先确认 Windows 系统代理或
-Docker Desktop “Settings → Resources → Proxies”中的代理可用。例如代理监听
-`127.0.0.1:7897` 时，保持代理程序运行，并让 Docker Desktop/Containers proxy 使用 System proxy
-或对应的手工 HTTP/HTTPS proxy。
-
-仓库提供两个平台入口。Bash 脚本适用于 Linux、WSL2 和 Git Bash，必须使用 `source` 才能让环境变量留在
-当前 Shell；它还会修改 Git 全局代理和带标记的 SSH 配置：
+在独立开发站的设置目录里编辑 `management.env`。用本机 Python 运行下面的命令，将输出的完整单行 JSON 粘贴到 `CAMPUSOS_MODEL_CATALOG=` 之后，无需密钥。文件中同名设置只能保留一条。
 
 ```bash
-source sh/proxy.sh on
-source sh/proxy.sh status
-source sh/proxy.sh off
+python3 -I -B contracts/inference/admin/mock_provider.py --catalog
 ```
 
-Windows 原生 PowerShell 使用专用脚本。命令开头的 `. ` 是 dot-source 语法，不能省略；`-SystemProxy`
-会在被 Git 忽略的 `.campusos/run/proxy-windows-state.json` 中保存旧值，再修改 Windows 当前用户 WinINET
-代理，`off` 会恢复原来的 Git/系统配置。脚本不会改 Windows OpenSSH 配置：
+先运行 `./scripts/docker-dev.sh up`，再在单独终端运行 `./scripts/docker-dev.sh model-mock`。Windows 对应命令为 `.\scripts\docker-dev.ps1 up` 和 `.\scripts\docker-dev.ps1 model-mock`，可使用 `py -3` 替代 `python3`。示例仅在 API 容器内监听 `127.0.0.1:18423`。它不会随开发站自动启动，重新创建 API 容器后需手动再运行一次。
 
-```powershell
-. .\sh\proxy.ps1 on
-. .\sh\proxy.ps1 on -SystemProxy
-.\sh\proxy.ps1 status
-.\sh\proxy.ps1 test
-. .\sh\proxy.ps1 off
-```
+按[试用步骤](/guide/managed-ai#无需密钥的开发站演练)核对预览、取消和固定响应。退出时在模拟终端按 Ctrl+C。删除临时目录配置并重新运行 `up`。原生开发站请参考仓库的 `contracts/inference/admin/README.md`。
 
-默认地址是 HTTP/mixed 代理 `127.0.0.1:7897`，可用 `-ProxyHost` 和 `-Port` 覆盖。只需要当前 Shell 和
-Git 时不要传 `-SystemProxy`；Docker Desktop 使用 System proxy 时才需要它。
+## 启用邮箱验证
 
-修改代理后重启 Docker Desktop，并用小镜像验证：
+开发站不会随容器启动真实邮件网关。先登录[后台注册设置](http://127.0.0.1:3001/admin/registration)，核对「注册必须验证邮箱」和邮件状态。默认情况下，未配置或无法连接网关时，登录页会提示「暂时无法注册」。
 
-```powershell
-docker desktop restart
-docker pull hello-world:latest
-```
+1. 单独启动支持按投递编号去重的[事务邮件网关](/operations/integrations#注册与邮件服务)。开发时使用测试网关和测试邮箱。API 容器内的回环地址可用 HTTP，访问容器外的网关请使用 HTTPS。
+2. 在 `deploy/docker/.site-dev/management.env` 中设置 `CAMPUSOS_MAIL_RELAY`，并提供其引用的 `CAMPUSOS_MAIL_TOKEN_*` 和独立的 `CAMPUSOS_MAIL_SEAL_*`。每项占一行。保留默认的 `CAMPUSOS_REGISTRATION=managed`，让后台管理注册方式。
+3. 首次切换到支持邮件配置的开发镜像时运行 `rebuild`。之后改动 `management.env`，执行 `./scripts/docker-dev.sh up` 或 `.\scripts\docker-dev.ps1 up` 使其生效。
+4. 后台点击「刷新状态」。看到「邮件网关可连接」和「注册已开放」后，在论坛登录页点击「重新检查」再打开「注册账号」。注册表单会有邮箱输入框和「发送验证码」按钮。验证成功将自动绑定找回邮箱。
 
-只有小镜像成功拉取后才重新执行首次 `setup -Start` 或 `docker-dev.ps1 rebuild`。日常 `up` 不再强制构建，
-不应仅因普通源码变化进入 Docker Hub 代理链路。`docker info` 显示
-`http.docker.internal:3128` 属于 Docker Desktop 内部转发地址，不代表宿主代理端口丢失。不要把临时
-Docker Hub CDN IP 固定到 Windows hosts。
+若只需在隔离开发站测试普通发帖，站点所有者可以在「注册设置」明确选择「允许免邮箱注册」并确认。测试结束后切回邮箱验证。此前显式配置的 `open`、`email` 或 `closed` 会锁定后台设置。
 
-## 与原生 `make dev-all` 无缝切换
+## 连接与排错
 
-完成 `docker-dev.* setup` 后，`deploy/docker/.env.dev.local` 同时成为完整 Docker 模式和共享基础设施模式的
-开发配置。宿主机已经安装 Go、Node.js 与 pnpm 时，可切到原生应用进程：
-
-```bash
-STOP_EXISTING=true make dev-all
-```
-
-脚本会按以下顺序交接：
-
-1. 停止 `campusos-dev` 项目中的 API、Web、Admin、Docs 和 Plugin UI 容器，但保留 PostgreSQL、Redis、NATS。
-2. 从同一份 Docker 开发配置读取数据库映射端口、SMTP、JWT、Challenge、Session 和 MFA 设置。
-3. 在同一个 PostgreSQL 容器中执行 migration。
-4. 从宿主工作区启动 API 和三个前端，并记录 `.campusos/run/native-dev.pid`。
-
-切回完整 Docker 模式时，在另一个终端执行：
-
-```bash
-./scripts/docker-dev.sh up
-```
-
-PowerShell 使用 `.\scripts\docker-dev.ps1 up`。启动器只会停止 PID 文件中已核验为
-`scripts/start-dev.sh` 的 CampusOS 进程，不会按端口盲目终止任意程序。Windows 上从 WSL2 启动原生模式时，
-建议也从同一个 WSL2 终端运行 Bash 版 Docker 启动器。
-
-| 数据 | 两种模式是否共享 | 实现 |
-| --- | --- | --- |
-| PostgreSQL 业务事实 | 是 | 同一 `campusos-dev` PostgreSQL 容器和命名卷 |
-| Redis/NATS 状态 | 是 | 同一基础设施容器和命名卷 |
-| 用户文件、插件数据、模块数据和资源 | 是 | 两种 API 都读取宿主仓库的 `data/` |
-| 源码 | 是 | 宿主工作区；Docker 模式使用 bind mount |
-| Go/pnpm 构建缓存和 `node_modules` | 否，也不需要共享 | Docker 使用专用卷，原生模式使用宿主工具链 |
-
-默认应用端口相同，因此这是单写入者的安全交接，不支持同时运行两套 API。直接调用标准
-`docker compose up` 会绕过 PID 交接，应优先使用 `docker-dev.* up`。只有需要旧的独立
-`docker-compose.yml` 基础设施时才运行：
-
-```bash
-CAMPUSOS_DEV_INFRA_MODE=legacy STOP_EXISTING=true make dev-all
-```
-
-Legacy 模式的数据不与 `campusos-dev` 命名卷共享。
-如果升级前一直使用旧 `docker-compose.yml`，第一次切换不会自动合并两套 PostgreSQL；应先按
-[备份与恢复](/operations/recovery) 导出并验证，再导入 `campusos-dev`，不要让两个 PostgreSQL 容器同时
-挂载同一卷。
-
-## 修改代码后会发生什么
-
-统一判断规则如下：
-
-| 改动范围 | 是否需要命令 | 加载方式 |
-| --- | --- | --- |
-| `cmd/`、`internal/`、`pkg/`、`sdk/`、`go.mod`、`go.sum` | 不需要 | API 轮询构建并自动重启成功的新二进制。 |
-| 新 migration、`modules/**/*.yaml` | 不需要 | API 轮询检测，构建成功后执行向前 migration 并切换进程。 |
-| Web/Admin 的 `.vue`、`.ts`、`.css` 等 | 不需要 | Vite HMR；浏览器保持当前页面或按 Vite 提示刷新。 |
-| `docs-site/` 页面和主题源码 | 不需要 | VitePress 轮询重载。 |
-| 仓库 `docs/`、README | 不需要 | 静态仓库文档没有运行时加载步骤。 |
-| `.env.dev.local`、Compose 运行参数/端口/挂载 | 执行 `docker-dev.* up` | 不构建镜像；重新创建受影响容器并读取配置。 |
-| 前端 `package.json`/lockfile、开发 Dockerfile、Compose 构建项、`dev-*.sh` | 执行 `docker-dev.* rebuild` | 显式重建镜像并启动，需要镜像源/依赖源可用。 |
-
-容器未运行时可执行 `up`；完成 `git switch`、`git pull` 后先查看改动：普通源码只需热更新或 `up`，构建输入
-变化才使用 `rebuild`。
-
-```powershell
-# Windows PowerShell
-.\scripts\docker-dev.ps1 up
-```
-
-```bash
-# Linux、WSL2、Git Bash
-./scripts/docker-dev.sh up
-```
-
-`up` 内部使用 `docker compose up -d --no-build --wait`，因此已有镜像时不会访问 Docker Hub；`rebuild` 才对
-API/Web/Admin/Docs 使用 `--build --force-recreate`。两者都无需先执行 `down`。`docker-dev.* build` 只构建镜像而不启动容器，`docker restart` 也不会
-读取新的 Compose 环境配置。分支切换不会自动回滚已经执行的数据库 migration；
-遇到不兼容的降级必须先备份，再按迁移/重置流程显式处理。
-
-### Go 后端
-
-`api` 容器每秒检查 Go 源码、migration 和 module descriptor：
-
-1. 先构建新的候选二进制；
-2. 再执行向前 migration；
-3. 两者都成功后，优雅停止旧进程并启动新进程；
-4. 构建或 migration 失败时保留上一次成功进程，并在日志中显示错误。
-
-查看日志：
-
-```bash
-./scripts/docker-dev.sh logs api
-```
-
-Docker 开发进程的标准输出仍保留在 `docker compose logs`，同时由启动脚本追加到宿主仓库
-`.campusos/logs/api.log`、`web.log`、`admin.log`、`docs.log`。Plugin UI 网关只提供静态、已校验产物，不写入用户文件内容。 因此管理后台“平台日志”在 Docker 模式也能
-读取并 follow 实时输出；这不是 Docker 导致能力缺失，而是容器 stdout 与原生日志文件原先没有桥接。
-修改 Compose 构建项或 `deploy/docker/dev-*.sh` 后需要重新构建/创建对应容器：
-
-```bash
-./scripts/docker-dev.sh rebuild
-```
-
-Windows 使用 `.\scripts\docker-dev.ps1 rebuild`。旧容器不会自动获得新的入口脚本；仅刷新浏览器无效。
-
-### Web、Admin 与 Docs
-
-三个前端使用独立 `node_modules` 卷和锁定依赖种子。源码通过绑定挂载进入容器，Vite/VitePress 使用轮询
-监听，因此 Windows Docker Desktop 和 Linux 都能触发 HMR。
-
-修改 `package.json` 或 `pnpm-lock.yaml` 后重新运行：
-
-```bash
-./scripts/docker-dev.sh rebuild
-```
-
-`rebuild` 自带 `--build`，会重建发生依赖变化的目标并重新播种依赖卷。
-
-## 在没有宿主 Node.js 时增删依赖
-
-以下示例会修改绑定挂载的 `web/package.json` 和 lockfile：
-
-```bash
-docker compose \
-  --env-file deploy/docker/.env.dev.example \
-  -f compose.dev.yml \
-  run --rm --no-deps web \
-  /usr/local/bin/campusos-dev-frontend pnpm add <package>
-```
-
-完成后再次执行 `docker-dev.sh rebuild` 或 PowerShell 的 `docker-dev.ps1 rebuild`。
-
-## 运行测试
-
-全量 Go 测试：
-
-```bash
-./scripts/docker-dev.sh test
-```
-
-Windows：
-
-```powershell
-.\scripts\docker-dev.ps1 test
-```
-
-Git Bash 与 PowerShell 入口均在临时 API 容器内创建 `/tmp/campusos-go-test`，再由容器 shell 设置测试路径：这避免
-Git Bash/MSYS 改写 Docker 参数，也不会在源码包目录创建被 Git 忽略的 `.campusos/` 测试数据。请直接使用上述脚本，
-不要手工追加 `/workspace`、`/go-cache` 等容器绝对路径环境变量。
-
-前端示例：
-
-```bash
-docker compose \
-  --env-file deploy/docker/.env.dev.example \
-  -f compose.dev.yml \
-  run --rm --no-deps web \
-  /usr/local/bin/campusos-dev-frontend pnpm test:component
-```
-
-完整发布门禁仍建议在仓库根目录执行 `make release-check`；Docker 开发栈不替代数据库恢复和浏览器发布验收。
-
-## 进入容器
-
-```bash
-./scripts/docker-dev.sh shell
-```
-
-PowerShell：
-
-```powershell
-.\scripts\docker-dev.ps1 shell
-```
-
-工作区位于 `/workspace`。Go 和 pnpm 缓存保存在命名卷，不写入宿主 `node_modules`。
-直接绕过脚本调用 Compose 时，非 `1000:1000` 的 Linux 开发者应显式传入
-`CAMPUSOS_DEV_UID=$(id -u)` 和 `CAMPUSOS_DEV_GID=$(id -g)`。
-
-## 停止与重置
-
-只停止容器并保留数据库和依赖缓存：
-
-```bash
-./scripts/docker-dev.sh down
-```
-
-Windows：
-
-```powershell
-.\scripts\docker-dev.ps1 down
-```
-
-删除开发容器和开发命名卷：
-
-```bash
-./scripts/docker-dev.sh reset --confirm
-```
-
-Windows 对应：
-
-```powershell
-.\scripts\docker-dev.ps1 reset -Confirm
-```
-
-`down` 和 `reset` 都会先停止仍在运行的受管原生开发进程。`reset` 会删除开发 PostgreSQL、Redis、NATS
-和依赖缓存卷，不会删除绑定挂载的源码；工作区 `data/` 仍需按项目规则单独备份和管理。
-
-## Windows 注意事项
-
-- `.gitattributes` 将普通文本、Shell、Dockerfile、YAML 和资源包固定为 UTF-8/LF；Windows 专用
-  `.ps1`、`.bat`、`.cmd` 使用 CRLF，二进制文件不转换。
-- 支持 EditorConfig 的编辑器会读取 `.editorconfig`。提交前运行
-  `python scripts/check-line-endings.py --include-untracked`；需要修复时显式追加 `--fix`，脚本不会暂存。
-- 不要在 Windows Containers 模式运行。
-- Defender 或索引软件可能降低大型仓库绑定挂载速度；优先把仓库放在 WSL2 文件系统。
-- PowerShell 脚本只在当前进程临时放宽执行策略，不要求永久修改系统策略。
-
-## Linux 注意事项
-
-- Fedora/RHEL 等启用 SELinux 的主机若拒绝绑定挂载，应按组织策略给仓库目录授予容器文件上下文，
-  不要关闭 SELinux。
-- rootless Docker 可以运行开发栈，但宿主端口和绑定挂载权限必须由当前用户拥有。
-- 如果曾用旧开发镜像产生 root 所有的 `.vitepress/cache` 或 Vite 缓存，先把该缓存归还给当前用户，
-  再重建开发镜像；当前脚本不会继续产生 root 所有文件。
-- ARM64 主机依赖上游镜像提供对应架构；CampusOS Go 二进制会按 BuildKit 的目标架构编译。
-
-## 常见问题
-
-**API 显示 VCS ownership 错误**
-
-开发构建已使用 `-buildvcs=false`，避免宿主 Git UID 与容器 UID 不同造成失败。若仍出现该错误，确认使用的是
-当前 `compose.dev.yml` 和开发镜像。
-
-**页面打开但 `/api` 失败**
-
-Vite 在容器内必须使用 `CAMPUSOS_API_PROXY_TARGET=http://api:8080`。不要把该值改回容器内的
-`localhost:8080`。
-
-**修改代码没有刷新**
-
-先运行 `docker-dev.* ps` 确认对应服务健康，再用 `docker-dev.* logs <service>`（服务名选择
-`api`、`web`、`admin` 或 `docs`）查看监听或构建错误。
-前端还需确认 `CHOKIDAR_USEPOLLING=true` 未被覆盖，并检查源码目录已授权给 Docker Desktop。若改的是环境、
-依赖、Compose 构建项或容器入口脚本，执行 `docker-dev.* rebuild`；仅环境/端口/挂载变化执行 `up`，普通源码
-不要用 `docker restart` 处理。
-
-**默认端口冲突**
-
-运行 `docker-dev.* setup` 生成本地配置并修改端口。向导会在启动前报告具体冲突项。
-
-**发送验证码显示成功但没有邮件**
-
-检查配置摘要是否显示 `Email provider: fake`。Fake Provider 不发送邮件；在
-`deploy/docker/.env.dev.local` 中配置 `EMAIL_PROVIDER=smtp` 和 `EMAIL_SMTP_*` 后重新运行
-`docker-dev.* setup --start`（PowerShell 使用 `setup -Start`），再申请新的验证码。旧 Fake 事件不会补发。
-
-**Windows PowerShell 中输入 `sh` 后没有启动项目**
-
-`sh` 只会尝试进入 POSIX Shell。PowerShell 的项目启动命令是
-`.\scripts\docker-dev.ps1 setup -Start` 或 `.\scripts\docker-dev.ps1 up`；误进入 Shell 时使用
-`exit` 或 `Ctrl+C` 返回。
-
-## v1.2 v5 UI 网关
-
-更新时间：2026-10-18（Asia/Shanghai）。插件 UI 只来自已签名、受管且当前获批的包。API 在内部 3004 监听资源请求，Node 网关在 3003 只代理有限 `/ui/<租约>/...` 静态资源，不挂载源码目录，不构建插件，不透传认证头。每个租约有独立子域，父页还限制 iframe 可导航的域。配置、SDK 挂载或容器入口变更需 `docker-dev.* rebuild`；本轮验收使用独占 PG16、原生 race 服务与相同 Node 网关，没有重启共享开发栈。
-
-原生、Docker 和 LAN 的变量及通配 DNS/TLS 要求见[配置与端口](configuration.md#v5-插件与隔离界面)。默认父页面为 localhost:3000/3001，改用 127.0.0.1、LAN IP 或域名时须同步精确父 Origin。安装与批准不自动启用插件；真实后端 Runner 仍由 V12-05/06 实施。
+- Go 镜像内访问模块代理超时时，如果本机已有 Go 1.25 和完整模块缓存，执行 `setup` 后把 `settings.env` 中的 `CAMPUSOS_DEV_GO_STAGE` 改为 `api-local`，执行 `rebuild`。构建使用临时 `go mod vendor` 目录，关闭外部 Go 代理。Node 首次安装仍需下载前端依赖。
+- 数据库不发布宿主端口，API 固定本机回环。需要短期局域网调试时，仅在可信网络使用无真实数据的开发站，同时设置 `CAMPUSOS_DEV_ALLOW_LAN=true` 和目标界面的 `CAMPUSOS_DEV_WEB_BIND`、`CAMPUSOS_DEV_ADMIN_BIND` 或 `CAMPUSOS_DEV_DOCS_BIND` 为 `0.0.0.0`。运行 `lan-check` 和 `up`。论坛和后台代理均能访问 API，明文开发站不要输入真实密码或令牌。
+- 端口冲突时单独调整四项端口。不要通过删除卷修复启动问题。主机 Docker Hub 认证和网络问题与站点模型配置无关。

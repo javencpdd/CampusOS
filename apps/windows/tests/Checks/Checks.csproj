@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" Link="Shared/%(Filename)%(Extension)" />
+    <ProjectReference Include="../EngineChecks/EngineChecks.csproj" />
+    <ProjectReference Include="../../src/Broker/Broker.csproj" />
+    <ProjectReference Include="../../src/Vault/Vault.csproj" />
+    <ProjectReference Include="../../src/Protocol/Protocol.csproj" />
+    <ProjectReference Include="../../src/Forum/Forum.csproj" />
+    <ProjectReference Include="../../src/Plugins/Plugins.csproj" />
+    <ProjectReference Include="../../src/Models/Models.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,46 @@
+{
+  "revision": "910210087656220c4f299850d101816cd8e8c774339ea03b9b9e83c992c099c8",
+  "siteTests": 5,
+  "groups": {
+    "plugins": 10,
+    "models": 6,
+    "devices": 7
+  },
+  "totalImages": 23,
+  "widths": [
+    320,
+    390,
+    1366,
+    1920
+  ],
+  "credentialsCaptured": false,
+  "externalNetworkRequests": 0,
+  "offline": true,
+  "guideChecks": [
+    "keyboard",
+    "width",
+    "original dimensions",
+    "PNG digest",
+    "PNG download",
+    "three automatic WCAG A/AA scans"
+  ],
+  "trustedTestOrigin": "ephemeral PostgreSQL and simulated loopback gateway",
+  "windowsNative": false,
+  "artifacts": [
+    {
+      "name": "access-review-overview.png",
+      "bytes": 167566,
+      "sha256": "ffb932a3718665bd034e0f7f0b1e09578b33d4293ba5bb6bd3c1951bc3318f7a"
+    },
+    {
+      "name": "access-review.html",
+      "bytes": 2667161,
+      "sha256": "4255c75887c227391c1ee279c7735f2685ee8e5b32be080ed4400e81f783d593"
+    },
+    {
+      "name": "access-review.json",
+      "bytes": 8459,
+      "sha256": "7785d2bf69835c18a48d39768e68be145df58e499af0b3dc6002fccf82f254c5"
+    }
+  ]
+}

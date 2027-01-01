@@ -1,0 +1,72 @@
+[
+  {
+    "name": "terms",
+    "title": "校级学期",
+    "purpose": "校历起始周、总教学周、开放状态及修订号。",
+    "fields": [
+      "id",
+      "name",
+      "starts_on",
+      "weeks",
+      "closed",
+      "revision"
+    ],
+    "migration": "000020_academics.sql"
+  },
+  {
+    "name": "adjustments",
+    "title": "校历例外日期",
+    "purpose": "特定日期停课或采用另一日期的常规课程。",
+    "fields": [
+      "term_id",
+      "on_date",
+      "follows",
+      "reason"
+    ],
+    "migration": "000020_academics.sql",
+    "references": {
+      "term_id": "academics.terms.id"
+    }
+  },
+  {
+    "name": "timetables",
+    "title": "个人课表",
+    "purpose": "每个学期每人一份课表，使用整份课表修订号防止并发覆盖。",
+    "fields": [
+      "id",
+      "term_id",
+      "owner_id",
+      "revision"
+    ],
+    "migration": "000020_academics.sql",
+    "references": {
+      "term_id": "academics.terms.id"
+    }
+  },
+  {
+    "name": "entries",
+    "title": "课程与个人安排",
+    "purpose": "常规课程按教学周和星期定义，个人安排固定在实际日期。",
+    "fields": [
+      "id",
+      "timetable_id",
+      "title",
+      "location",
+      "teacher",
+      "begins",
+      "ends",
+      "weekday",
+      "first_week",
+      "last_week",
+      "step",
+      "on_date"
+    ],
+    "migration": "000020_academics.sql",
+    "references": {
+      "timetable_id": "academics.timetables.id"
+    },
+    "indexes": [
+      "entries_by_timetable"
+    ]
+  }
+]

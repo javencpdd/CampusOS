@@ -1,0 +1,409 @@
+{
+  "revision": "168ffed76734fd3c57a709b21e0273465e552f6fd6c5d1cf2332511d52f29034",
+  "commands": [
+    "xvfb-run -a make performance",
+    "make list-performance",
+    "make search-performance"
+  ],
+  "testEnvironment": {
+    "go": "go1.25.0",
+    "node": "v22.22.2",
+    "pnpm": "8.15.9",
+    "platform": "linux-amd64",
+    "postgresqlMajor": 16,
+    "browser": "158.0.8127.107",
+    "GOMAXPROCSForServerTests": 4
+  },
+  "idleSecondsPerWindow": 5,
+  "traffic": [
+    {
+      "phase": "admin-cold",
+      "requests": 9,
+      "api": 1,
+      "js": 62619,
+      "css": 5951,
+      "jsDecoded": 159856,
+      "cssDecoded": 20197
+    },
+    {
+      "phase": "admin-plugins",
+      "requests": 6,
+      "api": 5,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "admin-search-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "admin-models",
+      "requests": 3,
+      "api": 1,
+      "js": 7938,
+      "css": 848,
+      "jsDecoded": 20352,
+      "cssDecoded": 2446
+    },
+    {
+      "phase": "admin-foreground-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "admin-background-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "admin-resume-device-policy",
+      "requests": 7,
+      "api": 5,
+      "js": 3255,
+      "css": 902,
+      "jsDecoded": 6968,
+      "cssDecoded": 902
+    },
+    {
+      "phase": "cold",
+      "requests": 16,
+      "api": 3,
+      "js": 70072,
+      "css": 7713,
+      "jsDecoded": 176805,
+      "cssDecoded": 26159
+    },
+    {
+      "phase": "login",
+      "requests": 4,
+      "api": 4,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "navigate",
+      "requests": 4,
+      "api": 2,
+      "js": 6675,
+      "css": 2658,
+      "jsDecoded": 16380,
+      "cssDecoded": 10942
+    },
+    {
+      "phase": "back",
+      "requests": 2,
+      "api": 2,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "foreground-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "background-idle",
+      "requests": 0,
+      "api": 0,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "resume",
+      "requests": 4,
+      "api": 4,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    },
+    {
+      "phase": "relogin",
+      "requests": 6,
+      "api": 6,
+      "js": 0,
+      "css": 0,
+      "jsDecoded": 0,
+      "cssDecoded": 0
+    }
+  ],
+  "threadBaseline": {
+    "samples": 400,
+    "sqlCount": 3,
+    "http_us": [
+      1835,
+      2583
+    ],
+    "handler_us": [
+      1541,
+      2184
+    ],
+    "sql_us": [
+      1464,
+      2110
+    ]
+  },
+  "percentileOrder": [
+    "p50_us",
+    "p95_us"
+  ],
+  "samplesPerRequest": 100,
+  "latencyByFixtureRowCount": {
+    "TestIdleWork": {
+      "10000": {
+        "idle_events": [
+          289,
+          886
+        ],
+        "idle_assets": [
+          522,
+          690
+        ],
+        "idle_webhook": [
+          548,
+          686
+        ],
+        "idle_mail": [
+          580,
+          749
+        ],
+        "idle_inference": [
+          592,
+          783
+        ],
+        "readyz": [
+          694,
+          960
+        ]
+      },
+      "100000": {
+        "idle_events": [
+          474,
+          575
+        ],
+        "idle_assets": [
+          641,
+          812
+        ],
+        "idle_webhook": [
+          425,
+          620
+        ],
+        "idle_mail": [
+          572,
+          720
+        ],
+        "idle_inference": [
+          549,
+          768
+        ],
+        "readyz": [
+          429,
+          588
+        ]
+      }
+    },
+    "TestListPlan": {
+      "10000": {
+        "first": [
+          3034,
+          3702
+        ],
+        "kind": [
+          2909,
+          3696
+        ],
+        "kind_board": [
+          3337,
+          6154
+        ],
+        "kind_mine": [
+          3285,
+          4392
+        ],
+        "kind_empty": [
+          3021,
+          4558
+        ],
+        "kind_mine_empty": [
+          2935,
+          4055
+        ],
+        "deep": [
+          2748,
+          3922
+        ],
+        "empty": [
+          2011,
+          2956
+        ],
+        "board": [
+          2859,
+          4215
+        ],
+        "mine": [
+          3513,
+          4994
+        ],
+        "mine_board": [
+          2947,
+          4708
+        ],
+        "rare": [
+          3053,
+          4019
+        ],
+        "mine_rare": [
+          2607,
+          3990
+        ],
+        "publish": [
+          4320,
+          6003
+        ]
+      },
+      "100000": {
+        "first": [
+          2976,
+          4383
+        ],
+        "kind": [
+          3348,
+          5438
+        ],
+        "kind_board": [
+          4174,
+          8743
+        ],
+        "kind_mine": [
+          4145,
+          8735
+        ],
+        "kind_empty": [
+          1807,
+          2778
+        ],
+        "kind_mine_empty": [
+          1817,
+          2644
+        ],
+        "deep": [
+          3007,
+          4798
+        ],
+        "empty": [
+          2660,
+          4113
+        ],
+        "board": [
+          2708,
+          4013
+        ],
+        "mine": [
+          3446,
+          5146
+        ],
+        "mine_board": [
+          3072,
+          4305
+        ],
+        "rare": [
+          3430,
+          4557
+        ],
+        "mine_rare": [
+          3081,
+          4049
+        ],
+        "publish": [
+          5336,
+          6874
+        ]
+      }
+    },
+    "TestKnowledgePlans": {
+      "10000": {
+        "common": [
+          4220,
+          5295
+        ],
+        "rare": [
+          3882,
+          4805
+        ],
+        "empty": [
+          2273,
+          2862
+        ],
+        "inaccessible": [
+          2255,
+          3113
+        ]
+      },
+      "100000": {
+        "common": [
+          14921,
+          19777
+        ],
+        "rare": [
+          5041,
+          6249
+        ],
+        "empty": [
+          1810,
+          2142
+        ],
+        "inaccessible": [
+          7152,
+          8456
+        ]
+      }
+    }
+  },
+  "additionalMeasurements": {
+    "reason": "Earlier 100k search overlapped the Windows test build. Published search figures use an independent rerun.",
+    "first100kSearch": {
+      "common": [
+        17534,
+        29269
+      ],
+      "rare": [
+        6399,
+        9001
+      ],
+      "empty": [
+        2488,
+        4121
+      ],
+      "inaccessible": [
+        10968,
+        18109
+      ]
+    }
+  }
+}

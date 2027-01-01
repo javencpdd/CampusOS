@@ -1,0 +1,42 @@
+{
+  "source": {
+    "bytes": 852928,
+    "checkedFiles": 178,
+    "file": "CampusOS-Windows-checks-66e170876f89.zip",
+    "sha256": "66e170876f89e84e8e3f9b8fc1c4b348010ba1e59823baa40f11f6ce5f7ae74f",
+    "sha256Verified": true,
+    "tests": 5,
+    "extractedOutsideGit": true,
+    "pathWithUnicodeAndSpaces": true,
+    "sourceVerificationPassed": true
+  },
+  "platform": "linux-x64",
+  "dotnetSdk": "10.0.405",
+  "tool": "makemsix",
+  "testVersion": "1.0.0.0",
+  "checkedAgainst": "349-portable.json",
+  "files": 609,
+  "differentFiles": [
+    "CampusOS.Broker.dll",
+    "CampusOS.Desktop.dll",
+    "CampusOS.Desktop.exe",
+    "CampusOS.Forum.dll",
+    "CampusOS.Models.dll",
+    "CampusOS.Personal.dll",
+    "CampusOS.Plugins.dll",
+    "CampusOS.Protocol.dll",
+    "CampusOS.Vault.dll",
+    "worker/CampusOS.PluginWorker.dll",
+    "worker/CampusOS.PluginWorker.exe",
+    "worker/CampusOS.Protocol.dll"
+  ],
+  "sameFileCount": 597,
+  "sdkDebugPathFound": true,
+  "sameUnsignedContainer": false,
+  "independentMsixSha256": "1dbab30374ef6c03f76792d2d49524b21001633063fa8449336cad9c8cac3cd3",
+  "independentMsixBytes": 109359439,
+  "independentBlocks": 4161,
+  "signed": false,
+  "nativeAcceptance": false,
+  "superseded": true
+}

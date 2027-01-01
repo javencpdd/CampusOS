@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-01",
+  "environment": "Linux / isolated Compose development project",
+  "source": "local working tree",
+  "stage": "api-local",
+  "schema": 39,
+  "healthy": [
+    "database",
+    "api",
+    "web",
+    "admin",
+    "docs"
+  ],
+  "browser": "Chrome 158",
+  "sharedDocumentation": [
+    "plugins/manifest",
+    "deployment/docker",
+    "operations/recovery",
+    "deployment/configuration",
+    "guide/modular-appearance",
+    "guide/windows"
+  ],
+  "adminPackage": {
+    "signed": true,
+    "approvedBoards": 1,
+    "activeAfterConfigRemoval": false,
+    "automaticActivationAfterRestore": false
+  },
+  "managedModel": {
+    "provider": "loopback test server",
+    "requestsAfterCancel": 0,
+    "requestsAfterConfirmation": 1,
+    "authorizationAndManualTextMatched": true,
+    "catalogEmptyAfterRemoval": true
+  },
+  "checks": {
+    "managementMountedOnlyByApi": true,
+    "fixtureSecretsFoundIn": [],
+    "inspected": [
+      "compose config",
+      "docker inspect",
+      "service logs"
+    ],
+    "temporaryProjectRemoved": true
+  },
+  "excludes": [
+    "production data",
+    "external model",
+    "public deployment"
+  ]
+}

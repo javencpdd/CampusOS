@@ -1,0 +1,5 @@
+{
+  "schema": "campusos.project-status/v1",
+  "development_stage": "v1.2-dev",
+  "plan": "docs/plan/README.md"
+}

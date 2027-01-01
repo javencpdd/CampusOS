@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-@@HASH@@'; base-uri 'none'; form-action 'none'">
+  <title>CampusOS · @@TITLE@@</title>
+  <style>@@CSS@@</style>
+</head>
+<body>
+<header>
+  <div class="mark"><svg viewBox="0 0 40 40" width="35" height="35" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#145246"/><path fill="#ffd380" d="m5 13 15-8 15 8-15 8Z"/><path fill="#fff" d="m7 17 11 6v11L7 28Zm26 0-11 6v11l11-6Z"/></svg>CampusOS</div>
+  <h1>@@TITLE@@</h1>
+  <span class="totals" id="totals"></span>
+</header>
+<main>
+  <nav id="targets" aria-label="查看范围">
+    <button data-target="web">用户端</button>
+    <button data-target="admin">管理端</button>
+    <button data-target="personal-space">个人空间</button>
+    <button data-target="operations">操作流程</button>
+  </nav>
+  <div class="body">
+    <aside>
+      <div id="list" role="group" aria-label="选择风格或操作页"></div>
+    </aside>
+    <section aria-labelledby="title">
+      <div class="title-row">
+        <h2 id="title" aria-live="polite"></h2>
+        <div class="paging"><button id="prev" aria-label="上一项">←</button><span id="page"></span><button id="next" aria-label="下一项">→</button></div>
+      </div>
+      <p id="description"></p>
+      <div class="toolbar" id="toolbar">
+        <div id="sizes" role="group" aria-label="视口宽度">
+          <button data-width="1920">宽屏 1920</button><button data-width="1366">桌面 1366</button><button data-width="820">平板 820</button>
+          <button data-width="390">手机 390</button><button data-width="320">窄屏 320</button>
+        </div>
+        <div id="modes" role="group" aria-label="显示模式">
+          <button data-mode="light">浅色</button><button data-mode="dark">深色</button><button data-mode="both">对照</button>
+        </div>
+      </div>
+      <div id="stage"></div>
+      <p id="metrics"></p>
+      <details>
+        <summary>查看验收方法与范围</summary>
+        <p id="scope"></p>
+        <div id="theme-method">
+        <p>页面由隔离测试账号和数据库生成。每套风格均核对 5 种视口、2 种模式和 13 组文字配色，另测键盘焦点、强制颜色及减少动效。请求数来自登录后导航的资源计时，包含已加载的风格版本。JS 与 CSS 统计编码后的响应体大小，不含请求头。切换设备和模式时没有新增业务请求。</p>
+        <p>自动扫描只覆盖 axe-core 可判断的规则。下表列出额外检查的文字与背景，包括渐变端点、手记横线、输入提示与滚动导航。请在原图中复核插画遮挡、实际排版及文字可读性。这里展示浏览器视口模拟结果，未覆盖实体手机及屏幕阅读器实机操作。</p>
+        <ul id="contrast"></ul>
+        </div>
+        <p id="guide-method" hidden>图中使用临时账号和示例数据。站点连接本机模拟模型。浏览器在隔离实例中核对权限、确认、取消与撤销。图册仅用于查看流程，不会连接站点或执行操作。Windows 客户端的界面和系统隔离需另行实测。</p>
+      </details>
+    </section>
+  </div>
+</main>
+<dialog aria-label="查看原图">
+  <form method="dialog"><strong id="caption"></strong><a download id="download">保存 PNG</a><button>关闭</button></form>
+  <img id="large" alt="">
+</dialog>
+<script type="application/json" id="report">@@DATA@@</script>
+<script>@@JS@@</script>
+</body>
+</html>

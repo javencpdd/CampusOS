@@ -1,0 +1,48 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "youth",
+  "name": "青春活力",
+  "target": "web",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "暖色海报搭配多列瀑布流，适合社团招新、活动和校园集市。",
+  "tokens": {
+    "accent": "#8a2948",
+    "night": "#ffb3c8",
+    "highlight": "#ffc341",
+    "mode": "system",
+    "font": "sans",
+    "size": "normal",
+    "density": "regular",
+    "corners": "soft",
+    "buttons": "pill",
+    "shadow": "raised",
+    "icons": "bold",
+    "motion": "lively"
+  },
+  "layout": {
+    "desktop": "gallery",
+    "width": "wide",
+    "regions": [
+      "boards",
+      "feed",
+      "shortcuts"
+    ],
+    "tablet": "stack",
+    "mobile": "dock",
+    "navigation": [
+      "community",
+      "inbox",
+      "knowledge",
+      "documents"
+    ]
+  },
+  "surfaces": {
+    "texture": "dots",
+    "hero": "poster",
+    "list": "masonry",
+    "reading": "roomy"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "Wasmtime": {
+        "type": "Direct",
+        "requested": "[51.0.2, 51.0.2]",
+        "resolved": "51.0.2",
+        "contentHash": "GMSOkLtx66c1lZB2g2vNdy8jmNzdp4tK5JUV3GfByelfkI5dltYhDDKReBwFOF/nzESUtuocxxY8oU0VFaxN/Q=="
+      },
+      "campusos.pluginpackages": {
+        "type": "Project"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="CampusOS.Plugins" />
+    <InternalsVisibleTo Include="CampusOS.Checks" />
+  </ItemGroup>
+</Project>

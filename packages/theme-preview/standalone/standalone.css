@@ -1,0 +1,6 @@
+html:root { background: #f3f6fa }
+.proof { --preview-height: 72dvh }
+.proof > #theme-preview { padding: clamp(12px,2vw,22px); background: var(--paper); border-radius: var(--panel-radius); border: 1px solid var(--line) }
+#theme-preview button, #theme-preview select { border: 1px solid var(--edge); padding: .55rem .75rem; border-radius: var(--control-radius); color: var(--ink); background: var(--paper); cursor: pointer }
+#theme-preview button:hover, #theme-preview button[aria-pressed=true] { color: var(--brand); border-color: var(--brand); background: var(--pale) }
+#theme-preview .canvas :is(p,h1,h2,h3) { overflow-wrap: anywhere }

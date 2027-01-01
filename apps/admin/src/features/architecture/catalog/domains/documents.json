@@ -1,0 +1,47 @@
+[
+  {
+    "name": "items",
+    "title": "个人文档",
+    "purpose": "文档所有人、标题、当前文件版本和回收状态。每次修改递增访问修订号，历史版本号不会重用。",
+    "fields": [
+      "id",
+      "owner_id",
+      "title",
+      "revision",
+      "current_version",
+      "last_version",
+      "trashed",
+      "created_at",
+      "updated_at",
+      "creator_grant"
+    ],
+    "migration": "000017_personal_documents.sql",
+    "references": {
+      "id": "documents.versions.document_id",
+      "current_version": "documents.versions.number"
+    },
+    "indexes": [
+      "items_by_owner",
+      "created_by_grant"
+    ]
+  },
+  {
+    "name": "versions",
+    "title": "个人文档原件版本",
+    "purpose": "不可变版本持有独立的原件引用。相同文档中的同一原件只保留一次。",
+    "fields": [
+      "document_id",
+      "number",
+      "binding_id",
+      "object_id",
+      "name",
+      "media_type",
+      "size_bytes",
+      "created_at"
+    ],
+    "migration": "000017_personal_documents.sql",
+    "references": {
+      "document_id": "documents.items.id"
+    }
+  }
+]

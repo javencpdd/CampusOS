@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-{{.Integrity}}'">
+<title>{{.Pack.Name}} · CampusOS 本地预览</title>
+<style>
+body { margin:0; padding:clamp(12px,3vw,42px); font:16px/1.62 system-ui,sans-serif; background:#f3f6fa; color:#192e33; overflow-wrap:anywhere }
+.proof { max-width:1460px; margin:auto }
+.proof > h1 { font-size:clamp(23px,3vw,34px); margin:0 }
+.proof > p { margin:.4em 0 1.2em; color:#4a606b }
+.proof .static { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:1em }
+.proof article.example { background:#fff; border:1px solid #d6e1e5; color:#192e33; padding:1.5em; border-radius:14px }
+.proof .example.dark { color:#edf4fa; background:#192630 }
+.example h2 { margin:.2em 0 }
+.example.light strong { color:{{.Pack.Tokens.Accent}} }
+.example.dark strong { color:{{.Pack.Tokens.Night}} }
+.example span { display:inline-block; padding:.6em 1.2em; border-radius:8px }
+.example.light span { background:{{.Pack.Tokens.Accent}}; color:white }
+.example.dark span { background:{{.Pack.Tokens.Night}}; color:#0a1921 }
+.example .art { display:block; width:100%; height:145px; object-fit:contain }
+.example .logo { vertical-align:middle; margin-right:.7em }
+.proof footer { margin-top:1.4em; font-size:.9em }
+{{.CSS}}
+</style>
+</head>
+<body>
+<div class="proof">
+<h1>{{.Pack.Name}}</h1>
+<p>{{.Pack.Target}} · {{.Pack.ID}} · {{.Pack.Version}} · {{.Pack.Author}} · {{.Pack.License}}</p>
+<div id="theme-preview" data-document="{{.Document}}">
+  <div class="static">
+  {{range .Modes}}<article class="example {{.}}">
+    <strong>{{if $.Pack.Logo}}<img class="logo" alt="" width="38" height="38" src="data:image/png;base64,{{$.Pack.Logo}}">{{end}}{{if eq . "dark"}}深色{{else}}浅色{{end}}</strong>
+    {{if $.Pack.Artwork}}<img class="art" alt="" src="data:image/png;base64,{{$.Pack.Artwork}}">{{end}}
+    {{if eq $.Pack.Target "admin"}}<h2>版块管理</h2><p>校园生活 · 已启用</p><span>新建版块</span>
+    {{else if eq $.Pack.Target "web"}}<h2>校园社区</h2><p>周末校园旧书交换会</p><span>发布帖子</span>
+    {{else}}<h2>林同学</h2><p>喜欢阅读、摄影和去校园湖边散步。</p><span>我的主页</span>{{end}}
+    <p>{{$.Pack.Layout.Desktop}} · {{$.Pack.Layout.Tablet}} · {{$.Pack.Layout.Mobile}}</p>
+    <strong>{{range $.Pack.Layout.Regions}}{{.}}　{{end}}</strong>
+  </article>{{end}}
+  </div>
+  <p>静态配色预览。使用完整离线工具包或管理台可按设备检查实际组件。</p>
+</div>
+<footer>本地预览使用示例数据。{{.Pack.Description}}</footer>
+</div>
+{{if .JS}}<script>{{.JS}}</script>{{end}}
+</body>
+</html>

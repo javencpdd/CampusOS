@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "target": "windows-user",
+  "id": "campusos.tag-digest",
+  "version": "1.0.0",
+  "hostApi": 1,
+  "entry": "plugin.wasm",
+  "commands": [
+    {"id": "collect", "label": "按标签收集"}
+  ],
+  "permissions": ["posts.campus.read", "storage.private"]
+}

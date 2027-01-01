@@ -1,0 +1,41 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "space-journal",
+  "name": "图书馆手记",
+  "target": "personal-space",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "用书页和小标题记录兴趣与日常，保留纸面般的留白。",
+  "tokens": {
+    "accent": "#60412a",
+    "night": "#f9d9b2",
+    "highlight": "#eec476",
+    "mode": "system",
+    "font": "editorial",
+    "size": "normal",
+    "density": "airy",
+    "corners": "compact",
+    "buttons": "rounded",
+    "shadow": "none",
+    "icons": "regular",
+    "motion": "subtle"
+  },
+  "layout": {
+    "desktop": "center",
+    "width": "narrow",
+    "regions": [
+      "interests",
+      "bio",
+      "note"
+    ],
+    "tablet": "stack",
+    "mobile": "stack"
+  },
+  "surfaces": {
+    "texture": "grid",
+    "hero": "books",
+    "profile": "journal"
+  }
+}

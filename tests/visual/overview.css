@@ -1,0 +1,18 @@
+* { box-sizing: border-box; margin: 0 }
+body { background: #edf3f1; color: #112e2d; font: 21px/1.5 system-ui, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif }
+header, .mark, h2, h3 { display: flex; align-items: center }
+header { padding: 34px 56px; background: #123d37; color: #fff; gap: 32px }
+.mark { font-size: 38px; font-weight: 740; letter-spacing: -1.6px; gap: 14px }
+.mark svg { width: 59px; height: 59px }
+.mark rect { fill: #146454 }
+header p { margin-left: auto; color: #cce3de; letter-spacing: .6px }
+h1 { font-size: 34px; line-height: 1.2; border-left: 2px solid #658781; padding-left: 32px }
+main { padding: 0 56px 48px }
+h2 { font-size: 30px; gap: 16px; margin: 31px 0 19px }
+h2 span, small { font: 18px ui-monospace, monospace; color: #476661 }
+h2::after { content: ""; flex: 1; height: 1px; background: #bfd2cd; margin-left: 9px }
+section > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 26px }
+article { background: #fff; border: 1px solid #d4e2de; border-radius: 18px; overflow: hidden; box-shadow: 0 5px 12px #13372c08 }
+img { display: block; width: 100%; border-bottom: 1px solid #dfebe7 }
+h3 { font-size: 26px; line-height: 1.35; justify-content: space-between; padding: 18px 22px 6px }
+article p { color: #405e5b; font-size: 19px; padding: 0 22px 21px; text-wrap: pretty }

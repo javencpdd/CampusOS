@@ -1,0 +1,14 @@
+{
+  "name": "@campusos/browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "axe-core": "4.10.3",
+    "playwright-core": "1.61.1",
+    "typescript": "5.9.3"
+  }
+}

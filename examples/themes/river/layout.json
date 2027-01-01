@@ -1,0 +1,17 @@
+{
+  "desktop": "stream",
+  "tablet": "split",
+  "mobile": "dock",
+  "width": "normal",
+  "regions": [
+    "boards",
+    "feed",
+    "shortcuts"
+  ],
+  "navigation": [
+    "community",
+    "knowledge",
+    "documents",
+    "inbox"
+  ]
+}

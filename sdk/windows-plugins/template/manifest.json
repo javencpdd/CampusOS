@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "target": "windows-user",
+  "id": "local.first-search",
+  "version": "1.0.0",
+  "hostApi": 1,
+  "entry": "plugin.wasm",
+  "commands": [{"id": "search", "label": "查找指定标签"}],
+  "permissions": ["posts.campus.read"]
+}

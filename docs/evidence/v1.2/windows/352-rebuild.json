@@ -1,0 +1,12 @@
+{
+  "identicalFiles": 609,
+  "inventoryDigest": "5b2839475315d7a6a71b47de7eff3cccc4a1934826b1fbf4aa72a9e9dde7a0d4",
+  "nativeAcceptance": false,
+  "signed": false,
+  "sourceFiles": 179,
+  "sourceSha256": "f81f2c07587996a924be96acdfc93e8232efe586d7f3dae9e7c20a6deb3a63c6",
+  "platform": "linux-x64",
+  "checks": 6,
+  "desktopIntegration": true,
+  "duplicateZipIdentical": true
+}

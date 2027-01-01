@@ -1,0 +1,3 @@
+id: space
+name: 个人主页
+requires: [appearance, assets, identity]

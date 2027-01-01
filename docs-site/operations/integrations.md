@@ -1,45 +1,40 @@
-# 集成中心使用与能力边界
+---
+updatedAt: '2027-01-01'
+---
 
-管理后台的“集成中心”把当前可配置的低风险集成放在一起展示。它不是插件市场，也不会为未实现的第三方平台提供虚假的“已连接”状态。
+# 外部连接
 
-## Webhook
+后台 `/admin/connectors` 用于管理站点与外部服务的连接。运维登记允许的主体、目标和凭证引用，管理员核对用途和范围。外部连接默认不会授予成员会话或个人 API 权限。
 
-**成熟度：持久投递、可配置、可测试。**
+| 连接 | 受控用途 | 需要核对的内容 |
+| --- | --- | --- |
+| 机器账号 | MCP 工具或消息适配器检索公开资料 | 允许的公开集合，是否单独允许原文 |
+| Webhook | 向登记地址发送新发布资料的编号、版本和事件信息 | 目的地址、集合、签名校验和去重 |
+| 事务邮件 | 使用受管网关发送事务邮件 | 固定服务、凭据和按编号去重能力 |
 
-Webhook 会把已提交的 CampusOS 事件经持久队列投递到管理员配置的 HTTP 地址。适合由你自己维护的业务服务接收事件，例如同步校园公告、触发内部通知或记录运营数据。它采用至少一次语义，接收方必须按事件 ID 幂等。
+## 注册与邮件服务
 
-使用步骤：
+站点所有者进入「系统管理 → 注册设置」查看生效方式和邮件状态。新站默认验证邮箱。管理员可在后台决定注册方式，邮件网关由运维单独部署。网关地址与密钥只在服务器配置。
 
-1. 在“Webhook”页填写名称、可访问的 HTTP URL 和事件列表。
-2. 保存后点击“测试”，检查目标服务是否收到请求。测试同样经过安全 egress 检查，但不是持久任务。
-3. 在投递记录与“可靠任务”中检查状态；确认目标服务已经验证 v1 签名、timestamp、事件 ID 幂等和重试后再长期启用。
+1. 准备一个符合仓库 `contracts/connectors/README.md` 的事务邮件网关。它接收带有 Bearer 凭据和投递编号的 HTTP 请求，并按编号去重。网关需支持同一地址的 `HEAD` 连通性检查，正常返回 2xx。仅支持 POST 的端点可返回 405。站点不跟随重定向。
+2. 设置 `CAMPUSOS_MAIL_RELAY`。下面是该变量的值示例。请替换为 API 服务实际可以访问的地址。
 
-Webhook 目标地址由管理员负责。默认拒绝内网、loopback、link-local、危险 redirect 和 DNS rebinding；不要将携带 CampusOS Token 的 URL 或不可信重定向地址作为目标。CampusOS 不会把数据库连接、JWT 私钥或用户 Session 发送给 Webhook。详细排障见 [可靠任务与 Webhook](/operations/reliable-tasks)。
+   ```json
+   {"url":"https://mail.example.org/messages","credential":"SCHOOL","key":"QUEUE","idempotent":true}
+   ```
 
-## MCP-like
+3. 对应的 `CAMPUSOS_MAIL_TOKEN_SCHOOL` 为网关提供的 32 至 256 个可见 ASCII 字符。为 `CAMPUSOS_MAIL_SEAL_QUEUE` 单独生成 32 字节随机值，采用无填充 Base64URL 编码。使用受保护的配置提供这两项。不要把真实密钥写进源码或前端。
+4. 启动网关，保持 `CAMPUSOS_LOCAL_WORKERS=on`，重启站点服务加载配置。开发站见[Docker 邮件设置](/deployment/docker-development#启用邮箱验证)。正式部署模板初始关闭注册，完成管理员初始化后再切换到 `CAMPUSOS_REGISTRATION=managed`。
+5. 刷新后台状态，确认邮箱验证已开放。网关连通性结果缓存 5 秒。使用授权测试邮箱核对收信，到「外部连接 → 验证邮件」查看投递记录。网关接收后，邮件仍有可能延迟或退回。
 
-**成熟度：内部只读验证。**
+## 给机器工具授权
 
-当前页面中的 MCP 工具用于验证 CampusOS 内部的受控只读工具调用和审计。它不是标准 MCP Server：外部 MCP 客户端不能用此页面或这些 HTTP 路由进行协议协商、发现和远程调用。
+1. 运维参照 `contracts/connectors/README.md` 配置 `CAMPUSOS_MACHINE_CATALOG`。每个服务使用独立凭据。
+2. 管理员选择一个已启用的公开集合，先批准题名和出处检索。按需单独开放完整资料。重新核对变更后的服务和集合。
+3. `make mcp` 将标准输入输出客户端构建到 `build/machine/`。机器接口位于 `/api/machines/`，与后台会话、个人令牌分开。
 
-- 工具保持只读；不开放删除、发布、授权或任意代码执行。
-- 每次调用应在 MCP 审计中可追踪。
-- 标准 MCP Server、远程 Provider 和第三方客户端接入需要后续独立 Runtime、认证、传输和兼容性测试。
+## 其他需求
 
-## Message Local
-
-**成熟度：本地验证。**
-
-Message Local 用来模拟消息进入 CampusOS 并查看本地处理记录。它适合开发和合同测试，例如验证会话、发送者、文本内容和本地响应是否符合预期。
-
-它不是 Discord、OneBot、微信或其他第三方平台生产适配器。接入真实平台时，应通过外部 Adapter 插件实现平台认证、事件确认、速率限制、重试、隐私配置和审计，不能把第三方 Token 写入普通页面配置或资源包。
-
-## 排查顺序
-
-1. 确认当前管理员拥有对应的 `webhook:*`、`mcp:*` 或 `message:*` 权限。
-2. 确认 Built-in Feature 未被停用，并检查概览卡片状态。
-3. Webhook 先执行测试，再查看投递记录和目标服务日志。
-4. MCP-like 只用于当前列出的只读工具；不要把成功调用理解成标准 MCP 已部署。
-5. Message Local 仅用于本地合同验证；真实平台需求应选择受审计的外部 Adapter。
-
-相关 API、权限和错误契约以 [当前 API 契约](/api/contracts) 为准。
+- 用[个人 API](/api/personal)访问本人文件、修改本人帖子。只给工具所需对象。
+- 为校内审核员提供提示，使用[管理包](/plugins/overview)。
+- [QQ 文档助手](/plugins/qqbot-napcat-tutorial)在独立进程中检索随包公开说明。它无需连接本站业务数据库或模型。

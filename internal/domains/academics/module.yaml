@@ -1,0 +1,3 @@
+id: academics
+name: 校历与课表
+requires: [identity]

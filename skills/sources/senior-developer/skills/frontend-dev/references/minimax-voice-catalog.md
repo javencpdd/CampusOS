@@ -4,12 +4,11 @@ Complete reference for all available voices in the MiniMax Voice API.
 
 ## Contents
 
-- [Voice Recommendation](#voice-recommendation) - Find voices by content type and characteristics
+- [How to Choose a Voice](#1-how-to-choose-a-voice)
+- [Voice Recommendation](#2-voice-recommendation) - Find voices by content type and characteristics
 - [System Voices List (categorized by language)](#system-voices-list-categorized-by-language) - Complete voice database by language
 - [Voice Parameters](#voice-parameters) - Configure voice settings (speed, volume, pitch, emotion)
 - [Custom Voices](#custom-voices) - Voice cloning and voice design options
-- [Voice Comparison Table](#voice-comparison-table) - Quick reference comparison
-- [Voice IDs for Quick Reference](#voice-ids-for-quick-reference) - Most popular voices at a glance
 
 ---
 

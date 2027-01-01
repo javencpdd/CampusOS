@@ -1,0 +1,12 @@
+{
+  "name": "@campusos/ui",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@campusos/http-client": "workspace:*",
+    "vue": "3.5.38",
+    "@campusos/design-tokens": "workspace:*",
+    "@campusos/icons": "workspace:*"
+  }
+}

@@ -1,0 +1,137 @@
+[
+  {
+    "name": "packages",
+    "title": "旧成员包（已隔离）",
+    "purpose": "历史签名及字节留作核对，管理端拒绝加载。",
+    "fields": [
+      "id",
+      "publisher",
+      "plugin",
+      "version",
+      "capability",
+      "sha256",
+      "signature",
+      "content",
+      "created_at"
+    ],
+    "migration": "000021_extension_catalog.sql"
+  },
+  {
+    "name": "installations",
+    "title": "旧版安装（已停用）",
+    "purpose": "保留迁移前的实例标签与修订，仅允许清理。",
+    "fields": [
+      "id",
+      "package_id",
+      "label",
+      "status",
+      "revision"
+    ],
+    "migration": "000021_extension_catalog.sql",
+    "references": {
+      "package_id": "extensions.packages.id"
+    },
+    "indexes": [
+      "active_extension_labels",
+      "installations_by_package"
+    ]
+  },
+  {
+    "name": "permissions",
+    "title": "旧版范围（已清空）",
+    "purpose": "来源和运算授权已被撤销，不参与管理端运行。",
+    "fields": [
+      "installation_id",
+      "scope"
+    ],
+    "migration": "000021_extension_catalog.sql",
+    "references": {
+      "installation_id": "extensions.installations.id"
+    }
+  },
+  {
+    "name": "consents",
+    "title": "历史成员授权",
+    "purpose": "原成员授权记录仅供审计，恢复时不得重新生效。",
+    "fields": [
+      "id",
+      "installation_id",
+      "account_id",
+      "scope",
+      "installation_revision",
+      "allowed",
+      "revision"
+    ],
+    "migration": "000021_extension_catalog.sql",
+    "references": {
+      "installation_id": "extensions.installations.id"
+    }
+  },
+  {
+    "name": "admin_packages",
+    "title": "签名管理包",
+    "purpose": "唯一发布者、插件和版本绑定不可更换的摘要。清理后保留版本记录。",
+    "fields": [
+      "id",
+      "publisher",
+      "plugin",
+      "version",
+      "capability",
+      "digest",
+      "content",
+      "revision",
+      "created_at"
+    ],
+    "migration": "000035_admin_extensions.sql"
+  },
+  {
+    "name": "admin_installations",
+    "title": "管理插件安装",
+    "purpose": "独立记录操作修订、批准代次和最近一次运行结果。",
+    "fields": [
+      "id",
+      "label",
+      "package_id",
+      "status",
+      "revision",
+      "grant_epoch",
+      "last_result",
+      "last_run_at"
+    ],
+    "migration": "000035_admin_extensions.sql",
+    "references": {
+      "package_id": "extensions.admin_packages.id"
+    },
+    "indexes": [
+      "admin_active_labels",
+      "admin_installations_by_package"
+    ]
+  },
+  {
+    "name": "admin_approvals",
+    "title": "版块运行批准",
+    "purpose": "逐个版块绑定包摘要、用途、批准人与代次。同一版块和能力最多生效一次。",
+    "fields": [
+      "installation_id",
+      "grant_epoch",
+      "package_id",
+      "digest",
+      "capability",
+      "board_id",
+      "approved_by",
+      "approved_at",
+      "active"
+    ],
+    "migration": "000035_admin_extensions.sql",
+    "references": {
+      "installation_id": "extensions.admin_installations.id",
+      "package_id": "extensions.admin_packages.id",
+      "digest": "extensions.admin_packages.digest",
+      "capability": "extensions.admin_packages.capability"
+    },
+    "indexes": [
+      "admin_active_capability",
+      "admin_approvals_by_package"
+    ]
+  }
+]

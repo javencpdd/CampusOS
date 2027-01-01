@@ -4,11 +4,11 @@
 
 Use current executable state before narrative history:
 
-1. `Makefile`, `docker-compose.yml`, `.env.example`, `scripts/`, package manifests, CI workflows.
+1. `Makefile`, `compose.dev.yml`, `.env.example`, `scripts/`, package manifests, CI workflows.
 2. Current code, migration, SDK, example, plugin, and Skill directories.
 3. Latest `docs/进度/` record for completed scope.
 4. Current architecture, API, help, and Skill documents.
-5. Version plans for planned, deferred, and acceptance scope.
+5. `docs/plan/README.md` for intended architecture, sequencing and milestone acceptance.
 
 When sources conflict, document verified behavior and mark uncertainty instead of choosing the most optimistic source.
 
@@ -60,7 +60,8 @@ Before removing a detail from README:
 Always run:
 
 ```bash
-python3 skills/sources/campusos-readme-update/scripts/audit_readme_structure.py --root .
+make docs-links
+python3 skills/sources/campusos-readme-update/scripts/audit_readme_structure.py --root . --require-all-docs
 python3 skills/sources/campusos-readme-update/scripts/check_readme_links.py --root . README.md docs/README.md
 git diff --check
 ```

@@ -1,0 +1,48 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "campus-spring",
+  "name": "春日校园",
+  "target": "web",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "钟楼和树影围绕的三栏社区，常用版块与快捷入口分列两侧。",
+  "tokens": {
+    "accent": "#155445",
+    "night": "#8be4bf",
+    "highlight": "#ffd380",
+    "mode": "system",
+    "font": "sans",
+    "size": "normal",
+    "density": "regular",
+    "corners": "soft",
+    "buttons": "rounded",
+    "shadow": "soft",
+    "icons": "regular",
+    "motion": "subtle"
+  },
+  "layout": {
+    "desktop": "campus",
+    "width": "normal",
+    "regions": [
+      "boards",
+      "feed",
+      "shortcuts"
+    ],
+    "tablet": "split",
+    "mobile": "dock",
+    "navigation": [
+      "community",
+      "knowledge",
+      "documents",
+      "inbox"
+    ]
+  },
+  "surfaces": {
+    "texture": "glow",
+    "hero": "campus",
+    "list": "rows",
+    "reading": "normal"
+  }
+}

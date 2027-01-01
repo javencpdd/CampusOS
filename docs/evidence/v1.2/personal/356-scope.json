@@ -1,0 +1,104 @@
+{
+  "test": "TestPersonalSDK",
+  "scope": "disposable-loopback-only",
+  "script": "contracts/http/examples/personal-v1/access_check.py",
+  "realSite": "PostgreSQL 16 disposable instance",
+  "sameScenarioAgainstMock": true,
+  "plannedRejections": 26,
+  "requests": 54,
+  "statuses": {
+    "200": 15,
+    "201": 11,
+    "204": 2,
+    "401": 3,
+    "403": 1,
+    "404": 11,
+    "409": 11
+  },
+  "byOperation": {
+    "assets.personalCancel": {
+      "404": 2,
+      "409": 2
+    },
+    "assets.personalFile": {
+      "404": 2
+    },
+    "assets.personalFiles": {
+      "200": 1
+    },
+    "assets.personalReserve": {
+      "201": 4,
+      "409": 2
+    },
+    "assets.personalUpload": {
+      "200": 4,
+      "404": 2
+    },
+    "community.personalBoards": {
+      "200": 1
+    },
+    "community.personalCampusPost": {
+      "404": 1
+    },
+    "community.personalOwnPost": {
+      "403": 1
+    },
+    "community.personalTags": {
+      "200": 1
+    },
+    "documents.personalContent": {
+      "200": 2,
+      "409": 1
+    },
+    "documents.personalCreate": {
+      "201": 2,
+      "404": 1,
+      "409": 1
+    },
+    "documents.personalDetail": {
+      "404": 1
+    },
+    "documents.personalList": {
+      "200": 1
+    },
+    "documents.personalReplace": {
+      "200": 1,
+      "404": 1,
+      "409": 1
+    },
+    "identity.deviceAccess": {
+      "200": 1
+    },
+    "identity.exchangeToken": {
+      "201": 5,
+      "409": 4
+    },
+    "identity.forgetDevice": {
+      "204": 1
+    },
+    "identity.personalSession": {
+      "200": 1,
+      "401": 3
+    },
+    "identity.revokeGrant": {
+      "204": 1
+    },
+    "knowledge.personalSearch": {
+      "200": 2,
+      "404": 1
+    }
+  },
+  "checks": [
+    "narrow board access",
+    "grant replay and revocation",
+    "original and upload ownership",
+    "command replay",
+    "document grant ownership",
+    "revision conflict",
+    "device revocation"
+  ],
+  "fixtureWriteBudget": 120,
+  "siteDefaultUnchanged": true,
+  "pythonRevokedDevice": true,
+  "dotnetWalkthroughSeparateDevice": true
+}

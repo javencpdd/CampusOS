@@ -1,0 +1,40 @@
+{
+  "schema": "campusos.style-pack/v3",
+  "engine": "3",
+  "id": "admin-night",
+  "name": "深色管理",
+  "target": "admin",
+  "version": "1.0.0",
+  "author": "CampusOS",
+  "license": "MIT",
+  "description": "低亮度侧边导航，独立卡片突出记录边界与审核提示。",
+  "tokens": {
+    "accent": "#423d78",
+    "night": "#c2c7ff",
+    "highlight": "#ffc781",
+    "mode": "dark",
+    "font": "sans",
+    "size": "normal",
+    "density": "regular",
+    "corners": "soft",
+    "buttons": "rounded",
+    "shadow": "raised",
+    "icons": "bold",
+    "motion": "subtle"
+  },
+  "layout": {
+    "desktop": "sidebar",
+    "width": "wide",
+    "regions": [
+      "community",
+      "system",
+      "resources"
+    ],
+    "tablet": "rail",
+    "mobile": "drawer"
+  },
+  "surfaces": {
+    "texture": "plain",
+    "records": "cards"
+  }
+}

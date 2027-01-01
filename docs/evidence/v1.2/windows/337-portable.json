@@ -1,0 +1,42 @@
+{
+  "testVersion": "1.0.0.0",
+  "runtime": "10.0.16",
+  "wasmtime": "51.0.2",
+  "unsignedMsixSha256": "e68288b7f926d10ddf852b0643b59d0b3ebf65f4e8374a8d7a71f3a70c6e692f",
+  "msixBytes": 109346405,
+  "files": 609,
+  "blocks": 4161,
+  "changedExecutableRejected": true,
+  "signatureEntryRequired": true,
+  "nativeAcceptance": false,
+  "signed": false,
+  "platform": "linux-x64",
+  "msixSdkRevision": "25a65f5c1690930813bcc10cdf1d59fa865f2bb1",
+  "msixSdkSourceSha256": "bfea002a590edb00c3e7bfebbb8dd697c94bdd3b3365bc10373e38003cd46441",
+  "tests": [
+    "tests/windows/msix.py",
+    "tests/windows/maintenance.ps1",
+    "make desktop-integration"
+  ],
+  "integration": {
+    "sites": 2,
+    "devices": 4,
+    "credentialWriteFault": true,
+    "approvalWriteFault": true,
+    "crossDeviceRevocation": true,
+    "oldApprovalRejectedAfterReimport": true
+  },
+  "excluded": [
+    "Windows 11 x64 AppContainer and DPAPI",
+    "WPF controls",
+    "trusted signature and timestamp",
+    "installation and rollback"
+  ],
+  "deviceSuffixCharacters": 6,
+  "windowsChecksStagedOnly": [
+    "IPv6 destination preview",
+    "key cleared on origin edit",
+    "offline copy of post and document",
+    "installed WASM echo and isolation"
+  ]
+}

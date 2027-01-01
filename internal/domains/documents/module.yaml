@@ -1,0 +1,3 @@
+id: documents
+name: 个人文档
+requires: [assets, identity]

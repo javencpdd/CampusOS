@@ -1,0 +1,3 @@
+id: secondhand
+name: 二手交易
+requires: [community, identity]

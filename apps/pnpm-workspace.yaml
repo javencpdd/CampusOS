@@ -1,0 +1,6 @@
+# Browser workspace only. The Windows solution has its own toolchain.
+packages:
+  - web
+  - admin
+  - '../packages/*'
+  - '../tests/browser'

@@ -1,0 +1,88 @@
+* { box-sizing: border-box }
+:root { color-scheme: light; --pine: #125044; --ink: #172f32; --muted: #51666a; --line: #dce6e3; --mist: #e9f3ef }
+body { margin: 0; background: #f6f9f8; color: var(--ink); font: 15px/1.6 system-ui, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif }
+button, a { font: inherit; color: var(--pine); cursor: pointer; border-radius: 9px; font-weight: 600; touch-action: manipulation }
+button { min-height: 40px; background: transparent; border: 1px solid transparent; padding: .38rem .8rem }
+button:hover { background: var(--mist) }
+:focus-visible { outline: 3px solid #137260; outline-offset: 2px }
+button[aria-pressed=true] { background: var(--pine); color: white }
+[hidden] { display: none !important }
+header, .mark, .paging, .title-row, .toolbar, nav, form, #modes, #sizes, #list button { display: flex; align-items: center; gap: .6rem }
+header { border-bottom: 1px solid var(--line); background: white; padding: .95rem max(22px, calc((100% - 1510px) / 2)); gap: 1rem }
+.mark { font-size: 1.21rem; letter-spacing: -.035em; font-weight: 780; color: var(--pine) }
+h1, h2, p { margin: 0 }
+h1 { font-size: 1.03rem; padding-left: 1rem; border-left: 1px solid var(--line) }
+.totals, #page, #metrics { font-variant-numeric: tabular-nums }
+.totals { margin-left: auto; font-size: .89rem; color: var(--muted) }
+main { margin-inline: auto; max-width: 1554px; padding: 0 22px 44px }
+nav { gap: clamp(10px,2.1vw,32px); border-bottom: 1px solid var(--line); margin-bottom: 24px }
+nav button { border-radius: 0; padding: 1rem .27rem; color: var(--muted); border-bottom: 3px solid transparent }
+nav button[aria-pressed=true] { color: var(--pine); border-bottom-color: var(--pine); background: transparent }
+.body { display: grid; grid-template-columns: clamp(184px,18vw,245px) minmax(0,1fr); gap: clamp(18px,3.2vw,52px) }
+aside { min-width: 0 }
+#list { display: grid; gap: .4rem; position: sticky; top: .75rem; max-height: calc(100dvh - 1.5rem); overflow: auto; padding: 5px }
+#list button { gap: .75rem; padding: .6rem; text-align: left; color: var(--ink); font-size: .92rem }
+#list button[aria-pressed=true] { background: var(--mist); border-color: #c9dfd6; color: var(--pine) }
+#list img { display: block; flex: none; width: clamp(42px,4.5vw,70px); height: 42px; border-radius: 6px; border: 1px solid #143c331a; object-fit: cover; object-position: center top }
+.title-row { justify-content: space-between; flex-wrap: wrap }
+h2 { font-size: clamp(1.3rem,2vw,1.75rem); letter-spacing: -.025em; line-height: 1.27 }
+.paging button, dialog button { border-color: var(--line); background: white; min-width: 40px; padding-inline: .7rem }
+.paging button:hover, dialog button:hover { background: var(--mist) }
+#page { min-width: 45px; font-size: .9rem; text-align: center }
+#contrast { overflow-wrap: anywhere; padding-inline-start: 1.25rem; font: .82rem/1.7 ui-monospace, monospace }
+#contrast:empty { display: none }
+p, #page { color: var(--muted) }
+#description { margin: 4px 0 18px }
+.toolbar { justify-content: space-between; flex-wrap: wrap; gap: .65rem; margin-bottom: 1rem }
+#sizes, #modes { padding: 3px; background: white; border: 1px solid var(--line); border-radius: 12px; gap: 2px }
+.toolbar button { font-size: .88rem; padding-inline: clamp(.4rem,1.1vw,1rem) }
+#stage { display: flex; justify-content: center; gap: 1rem; min-width: 0; padding: clamp(.7rem,1.8vw,1.65rem); border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(circle,#d3dfdc 1px,transparent 1.15px) 0 0/12px 12px,#e9f0ee; align-items: flex-start }
+figure { margin: 0; min-width: 0; text-align: center }
+figure button { padding: 0; display: block; cursor: zoom-in; max-width: 100%; box-shadow: 0 4px 16px #0a29241a; overflow: hidden; border-color: #19302720 }
+figure img { display: block; width: auto; height: auto; max-width: 100%; max-height: max(460px,calc(100dvh - 305px)) }
+figcaption { margin-top: .6rem; font-size: .83rem; color: #34564e }
+#metrics { margin-block: .9rem; font-size: .9rem; word-spacing: .1em }
+details { border-top: 1px solid var(--line); font-size: .92rem }
+summary { cursor: pointer; padding-block: 1rem; font-weight: 600 }
+details p { margin-bottom: .6rem }
+dialog { padding: 0; max-width: 96vw; max-height: 93dvh; border: 0; border-radius: 12px; color: var(--ink) }
+dialog::backdrop { background: #102531b0 }
+form { position: sticky; left: 0; top: 0; padding: .6rem .85rem; background: white; gap: .75rem; border-bottom: 1px solid var(--line) }
+form strong { margin-right: auto; font-size: .94rem }
+form a { flex: none; font-size: .89rem }
+form button { flex: none }
+#large { display: block; margin: auto }
+@media(max-width: 870px) {
+  .body { grid-template-columns: minmax(0,1fr); gap: 1.25rem }
+  #list { display: flex; position: static; overflow-x: auto; scrollbar-width: thin }
+  #list button { flex: none; padding: .4rem .65rem }
+  #list img { width: 42px; height: 30px }
+  nav { margin-bottom: 12px }
+  .totals { display: none }
+  #stage { gap: .6rem }
+}
+@media(max-width: 540px) {
+  header { gap: .65rem; padding: .75rem }
+  h1 { font-size: .96rem; padding-left: .65rem }
+  .mark { gap: .42rem; font-size: 1rem }
+  main { padding-inline: 12px }
+  nav { gap: .1rem; justify-content: space-between }
+  nav button { padding: .8rem .24rem; font-size: .9rem }
+  #sizes { width: 100%; flex-wrap: wrap }
+  #sizes button { font-size: .81rem; padding-inline: .1rem; flex: 1 0 5.1rem }
+  .toolbar { gap: .45rem }
+  .paging { gap: .25rem }
+  #stage { flex-direction: column; align-items: center }
+  figure { max-width: 100% }
+  #stage figure + figure { margin-top: .8rem }
+  figure img { max-height: none }
+  figcaption { font-size: .8rem }
+  form { padding-inline: .55rem; gap: .45rem }
+  form strong { font-size: .85rem }
+}
+@media(max-width: 365px) {
+  h1 { font-size: .86rem }
+  .mark svg { width: 27px }
+  h2 { font-size: 1.16rem }
+  nav button { font-size: .86rem }
+}

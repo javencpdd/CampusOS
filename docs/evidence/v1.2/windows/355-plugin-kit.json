@@ -1,0 +1,24 @@
+{
+  "bytes": 74463,
+  "checkedFiles": 27,
+  "file": "CampusOS-Personal-Plugins-e1aa57b91a23.zip",
+  "sha256": "e1aa57b91a23b93ccc870f5b1ff5b4b30bb5d4e57b08097975cd6fee9ea2c566",
+  "platform": "linux-x64",
+  "compiledFromIndependentSources": true,
+  "dependencies": [
+    "CampusOS.PluginPackages/1.0.0-dev",
+    "Wasmtime/51.0.2",
+    "clientpack/1.0.0-dev"
+  ],
+  "containsCredentials": false,
+  "sourceOnly": true,
+  "changedTemplate": true,
+  "signingKey": "temporary",
+  "invalidModulesRejected": 11,
+  "invalidInputBeforeSigningKey": true,
+  "wrongPasswordRejected": true,
+  "duplicateOutputPreserved": true,
+  "mixedRoleRejected": true,
+  "toolExecutesUserModules": false,
+  "desktopNative": false
+}

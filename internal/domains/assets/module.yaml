@@ -1,0 +1,3 @@
+id: assets
+name: 原件与配额
+requires: [identity]

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "entries",
+    "title": "审计记录",
+    "purpose": "按主体、操作、资源和版本核对已提交的操作。主体与资源 ID 是跨域逻辑关联。",
+    "fields": [
+      "id",
+      "actor_kind",
+      "actor_id",
+      "action",
+      "resource_id",
+      "revision",
+      "recorded_at"
+    ],
+    "migration": "000001_foundation.sql",
+    "indexes": [
+      "entries_by_resource"
+    ]
+  }
+]

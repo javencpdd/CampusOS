@@ -1,21 +1,34 @@
 package main
 
 import (
+	"context"
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
 
-	platformversion "github.com/campusos/CampusOS/internal/platform/version"
-	"github.com/campusos/CampusOS/internal/server"
-	"github.com/campusos/CampusOS/pkg/config"
+	"github.com/campusos/CampusOS/internal/app"
+	"github.com/campusos/CampusOS/internal/platform/config"
 )
 
 func main() {
-	cfg := config.Load()
-
-	log.Printf("CampusOS %s starting on %s (environment=%s)", platformversion.Display, cfg.Server.Addr(), cfg.Deployment.Environment)
-	log.Printf("📖 API docs: http://%s/api/v1/health", cfg.Server.Addr())
-
-	srv := server.New(cfg)
-	if err := srv.Run(); err != nil {
-		log.Fatalf("❌ Server failed to start: %v", err)
+	if err := run(); err != nil {
+		log.Printf("CampusOS stopped: %v", err)
+		os.Exit(1)
 	}
+}
+
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	instance, err := app.Start(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	log.Printf("CampusOS listening on %s", instance.Addr())
+	return instance.Wait()
 }

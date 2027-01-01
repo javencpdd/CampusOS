@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../../sdk/personal-api/dotnet/CampusOS.Personal/CampusOS.Personal.csproj" />
+    <ProjectReference Include="../../src/Vault/Vault.csproj" />
+  </ItemGroup>
+</Project>

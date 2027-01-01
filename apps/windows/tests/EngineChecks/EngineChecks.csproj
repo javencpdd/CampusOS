@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/PluginWorker/PluginWorker.csproj" />
+    <EmbeddedResource Include="../../../../plugins/windows/tag-digest/plugin.wat" LogicalName="tag-digest.wat" />
+    <EmbeddedResource Include="../../../../sdk/windows-plugins/template/plugin.wat" LogicalName="template.wat" />
+    <EmbeddedResource Include="../../../../sdk/windows-plugins/fixtures/posts.json" LogicalName="posts.json" />
+  </ItemGroup>
+</Project>

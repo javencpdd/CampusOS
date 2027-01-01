@@ -1,0 +1,515 @@
+{
+ "documentation.zip": [
+  {
+   "path": "docs/architecture/数据存储与备份边界.md",
+   "bytes": 9562,
+   "sha256": "04073729d0bb4675b4bb09893b6b3b36c9e90dd30512bc16df8b0128553b8cbc",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs/architecture/源码目录与启动装配.md",
+   "bytes": 13464,
+   "sha256": "72d52fefccdbde7234f972dc1b5548c291695e2674a36aebd60ed9d9f2d2e294",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs/architecture/配置与运行边界.md",
+   "bytes": 23072,
+   "sha256": "1443c57f25aba482311a991d14d2d6a956ff6f4ad26ace3bb9c4c785c7cd05dc",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/.vitepress/config.mts",
+   "bytes": 8938,
+   "sha256": "f85f1528439e864c4dc7c710d828e401729e2b2d38e498ca79ab77c630afbd61",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/.vitepress/theme/CampusHome.vue",
+   "bytes": 17046,
+   "sha256": "70d321052952ae7ddd84877f706f5b5330b02dc5d97906701e4758329ea75480",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/.vitepress/theme/home.css",
+   "bytes": 25849,
+   "sha256": "01c4671f2ef5e77f6e660c4849e0f01f2b988e68b201d68d76aa8e1bcb20b2ce",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/README.md",
+   "bytes": 1787,
+   "sha256": "39bf90f21cb63d6aff9611408c79febb1639bb1d7f338284ec4f0971e486c260",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/api/account-recovery.md",
+   "bytes": 3112,
+   "sha256": "10f083edd9c3bf168d1d60432923d4fae2d919532739fcabe359e815759c6d73",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/api/community.md",
+   "bytes": 14446,
+   "sha256": "49c425f7f7fb5f857a961b45ab7ddef00596d685ca30f5e2ad2ea0de14d7cbb3",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/api/contracts.md",
+   "bytes": 1999,
+   "sha256": "3dd1aece2d2598e270f3085d909940a88ec2b1196d811852539dbb5265e4ae2f",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/api/mfa.md",
+   "bytes": 1807,
+   "sha256": "a2c317d9849821452004f146d00ecabbf44345a59966a5411e733697b68b8936",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/api/moderation.md",
+   "bytes": 2430,
+   "sha256": "f32d91b41678001c5d3e6d7e5a4de0c9d0f5a3bfdd2c07d1093dfa502e2e16bf",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/api/overview.md",
+   "bytes": 4696,
+   "sha256": "4d69ab3095289578eb78ad9210a9d1c5395d1f46c5a700d58d740add7135d8d3",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/api/registration.md",
+   "bytes": 3184,
+   "sha256": "b5558998d5e59e13169081d3c48adb249d4597c9d7f18410d0fd2058f2fb0bc3",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/api/session-security.md",
+   "bytes": 2623,
+   "sha256": "f1487e2e9f2f3fe9647b8e6cde7212ef22ff1c7985d74c1c6514cbea2168e642",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/contributing/workflow.md",
+   "bytes": 9848,
+   "sha256": "19201d7266b15fc9192b6eebd8880084c360d6774abc96c73085dd1584ae72fc",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/bootstrap-security.md",
+   "bytes": 4033,
+   "sha256": "f7f7477b8f500478381a905ecbf23aad6574b52fdedcf4dd0c9a56c42b39f3a2",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/configuration.md",
+   "bytes": 11038,
+   "sha256": "62a0070bbfcb9e8a46cd02401813dcd2c0582ac1d130a138e9c590240aee7ddc",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/development.md",
+   "bytes": 3656,
+   "sha256": "94c5dbb1b1c685f6f046f31107e1b5ca4175e46256ea818d86bafebb8d53f1dd",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/docker-development.md",
+   "bytes": 2918,
+   "sha256": "0f9b53513dd3204553ee0e90125c64be031b3e752d6c6bc1e2fde9e9bab97056",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/docker.md",
+   "bytes": 14234,
+   "sha256": "3c9115a1b1b3a634ee0244e64302ebff464e71e9ab2594660e3e2995dad6c1c4",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/email-challenge-security.md",
+   "bytes": 1583,
+   "sha256": "efe39dd5f42e1d193566a9e5eca36e003904bde8975c87c554069381899d1fae",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/email-delivery.md",
+   "bytes": 3456,
+   "sha256": "cab1fd601c38a7740c9cbf95fd3d5affbbbb5646ff32558c002093912f878dbf",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/identity-account-migration.md",
+   "bytes": 1329,
+   "sha256": "ef04e6cf06bcc7b06a185cf38ed1d97ebf0ae48a14cbdf54cdd875cb3ffb7052",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/release.md",
+   "bytes": 2443,
+   "sha256": "097804951b2d95162a8e5208891f411e2a23ba039b77f89e4c41b472bae7ed89",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/deployment/runtime-config.md",
+   "bytes": 6585,
+   "sha256": "7ed0e82561e98dbaf8929dd6ae448a6ad5a4bb8f66a8da2602b5b60d17ed2101",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/architecture.md",
+   "bytes": 5171,
+   "sha256": "b7e5b1fc4677cea3948075e2e3741096057b0d3503caafa5b4fe0539e27328e7",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/challenge-policy.md",
+   "bytes": 1684,
+   "sha256": "5d56122e213e4f097ad085ab846a3e0734e9bfe19b603473c7c58817025301b8",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/cited-rag.md",
+   "bytes": 2171,
+   "sha256": "eac4596e1660318e0614d5383497fd7f56ef5d0813856542a14cc88e84b55f5e",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/developer-learning-path.md",
+   "bytes": 5832,
+   "sha256": "4b0d3f2d9ee46e51ca3f58dad34f169c9c843566fe1cc1c5df8c90efa95fb50e",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/getting-started.md",
+   "bytes": 11318,
+   "sha256": "64189335044ecedf4348d78d985a7f7b610d13d984dde5b90279a1aed80a98f2",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/introduction.md",
+   "bytes": 4872,
+   "sha256": "dc3cfe81ccd3944e91fc4ca6697839436e9eb833d0599c9560e44cdd779f953b",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/managed-ai.md",
+   "bytes": 3996,
+   "sha256": "e52d43c60a1b865eea3ee2aad900bf9467bd98d3c96e5bac832321195eda5d68",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/modular-appearance.md",
+   "bytes": 758,
+   "sha256": "0a5622aaae1fd5239411ad757494d28226e80e9ca3685c204475d0fa150f39a4",
+   "tracked": false,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/module-plugin-resource-boundaries.md",
+   "bytes": 3562,
+   "sha256": "8237d57d4590e9144ff86b2aa15fb6f2d44a8e9a98424b8bff0bac04993909f3",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/permission-configuration.md",
+   "bytes": 18894,
+   "sha256": "676c912b7bf609dbb2ff7a11345a1184ca1d338039c7c2ef7a5d0e1ffbfc8e40",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/plugin-ai-knowledge.md",
+   "bytes": 2336,
+   "sha256": "9196da6691dab081c49266d191cea707e994059faac685eb2aed4cf92e015351",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/private-knowledge.md",
+   "bytes": 3966,
+   "sha256": "9106249aa68c4b148c5f5eb02123ff063926f02c5803af93887db26fbc0d5354",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/private-local-rag.md",
+   "bytes": 5279,
+   "sha256": "7f88cb89341af669a61bab4fa19b9d7e4baaeaee9a2ee8bf473ace336dc05106",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/public-knowledge-search.md",
+   "bytes": 6929,
+   "sha256": "73183ec8a0f47fd883a1a7d37b3332ff5a08316850d8ace64517269a02b5e208",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/public-local-rag.md",
+   "bytes": 3342,
+   "sha256": "79fc1aecb09e549ac99aa2b4945b0d1a61b47ab598ee45358837c32eb34251a2",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/structured-image-text.md",
+   "bytes": 2046,
+   "sha256": "438396f7c77c465ff270ad3782926ffad195c57eff99f80b1989f8708be42d02",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/guide/web-ui-storage-notifications.md",
+   "bytes": 7743,
+   "sha256": "47eee3503dc5778362fdcc70cc906eeaaa00fa910c4b104a831b133657d47517",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/index.md",
+   "bytes": 315,
+   "sha256": "83d5dd5286818bfce695ba8fd63c4e5331022e5040a68fd6f100be11d271452d",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/operations/admin-admission.md",
+   "bytes": 2798,
+   "sha256": "669c580606483ea63c9d12864f12f7d5f0458b463a2a1c4415ee75e69646bb42",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/operations/capacity.md",
+   "bytes": 1964,
+   "sha256": "197b25a77a09777e1a175582623f15def0a8eaa5de829ab1effcbc8c121dcc2f",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/operations/data-layout.md",
+   "bytes": 2937,
+   "sha256": "03ec25cf58808990dc025dff5ca4a5246126a3de5b3de6890a1f4f4a68fee292",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/operations/database-migration-hygiene.md",
+   "bytes": 3200,
+   "sha256": "0eca90cdc9a98de7ff1187cf5cf9fbc749cfcf81df3ec3bec94b14d78d86539d",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/operations/integrations.md",
+   "bytes": 2961,
+   "sha256": "5121997e3e16624e80be1757f2cf780ddaca124aac47778ed2009df6f8848df1",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/operations/mfa.md",
+   "bytes": 2987,
+   "sha256": "9b3475c4c6307e1260f20e20cf66ed49bb9d244244d980506b07aa5758dff834",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/operations/recovery.md",
+   "bytes": 14663,
+   "sha256": "6a2672cad2539f54a5e4efece10495b0385221530f60b1e40ef2a75a27e61874",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/operations/reliable-tasks.md",
+   "bytes": 5529,
+   "sha256": "5bf49d7476f979838593f0ad6e1018d11e2fbf40dfc852a2fc91a0f09a1eb638",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/authorization-v3.md",
+   "bytes": 1852,
+   "sha256": "0a6abe3a2f46a415e3962ae6dfcdd6b5236fb8fff57a26203d48b2fed154f0eb",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/compatibility.md",
+   "bytes": 1428,
+   "sha256": "71dc42916a0f1276bed806c37f55742b5e5ad796ed1a7f0b553bccd6dea8337c",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/create-first-plugin.md",
+   "bytes": 744,
+   "sha256": "37e674fb33983789fda6b701cedccaadd577948c1e6bc324b422719ea41a5d44",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/frontend-runtime.md",
+   "bytes": 5311,
+   "sha256": "703d9de8f2b32eb8a7b090d3c106219eeeadff1785e9ee3b7f07f806e79769c7",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/host-api.md",
+   "bytes": 644,
+   "sha256": "eea23fa0805b669bcd15c8ee542465c59a4285fc609e2fb28e4b35f66b09a53c",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/lifecycle.md",
+   "bytes": 1027,
+   "sha256": "3b2d94fcbe68635e1fc4c22bc2df215e182f6ff762d7c014837aa7ee874f507a",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/manifest.md",
+   "bytes": 6262,
+   "sha256": "170312c708bc64090ed816fb50aecaf2f7d10468b94d36ac35d06ab1845cd965",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/market-managed-data.md",
+   "bytes": 2784,
+   "sha256": "474fd313156a58592c416d7319d1b37ea87fa0ae742d627f41620df15bd1fc47",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/overview.md",
+   "bytes": 5820,
+   "sha256": "838518d7f9e1291c2fcbf9df9d6617453ee378121f3027fb3753834b7f4ad151",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/package-import.md",
+   "bytes": 2948,
+   "sha256": "524bc05b78ac8c3b03c8f9ffbfd10cd0a3d4de87553e1770b93648d77878064d",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/pdf-viewer-tutorial.md",
+   "bytes": 7559,
+   "sha256": "64a0e03fea246629a4504e8d3c808d98b29c37cb21a9012ab4adf77a6d4b9360",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/qqbot-napcat-tutorial.md",
+   "bytes": 9946,
+   "sha256": "ca23dc131bef3436e8a1c94de91d4c7896179f396b4a7a88d0be3f5625465a8a",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/rss-publisher.md",
+   "bytes": 5007,
+   "sha256": "5621e7d24edf33c629489f5fc66e3c900c34d45e6f610ea7398801eafde997f8",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/schedule-plugin-tutorial.md",
+   "bytes": 554,
+   "sha256": "905d08a9a3bd0435a54f276a45610f301bbf05fb7bded788e2b0ac5c44d8bd7f",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/sdk-cli.md",
+   "bytes": 2188,
+   "sha256": "fa6739a5622812072af8c296593f205479c52bc41f00e0ab5607897936c824d6",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/style-packs.md",
+   "bytes": 7140,
+   "sha256": "83c03c5d724f74f2e509ec2b24c8b8dd9a5ddcdaa3afc113117a3dcc2088ca36",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/plugins/ui-v2.md",
+   "bytes": 687,
+   "sha256": "663f818ed2d0059218c320d995dbb8de8df95bfa8484c3febaf7c241460e56a6",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/project/current-roadmap.md",
+   "bytes": 3885,
+   "sha256": "2a1facbbac1000267248a99a9758322f0cb3e27405e293b6d30b9ead9591e64f",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/project/document-lifecycle.md",
+   "bytes": 6112,
+   "sha256": "d520a9bdbaeda0036845b5bd849a7ef446f1cf61564b003af7005a8a0b50420e",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/project/version-evolution.md",
+   "bytes": 3204,
+   "sha256": "b009a9bbc4e4f965657fda363928fbcf8d82306eae598172bd469a856fcada4f",
+   "tracked": true,
+   "executable": false
+  },
+  {
+   "path": "docs-site/reference/data-layout.md",
+   "bytes": 5250,
+   "sha256": "553d1ec7102c21f3b9ccb91b37a297043589ea1fa528a95d9c1c38172cad11fc",
+   "tracked": true,
+   "executable": false
+  }
+ ]
+}

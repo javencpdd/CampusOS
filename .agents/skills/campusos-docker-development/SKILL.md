@@ -1,11 +1,11 @@
 ---
 name: campusos-docker-development
-description: Diagnose, change, and verify the cross-platform CampusOS Docker development workflow on Windows PowerShell and Linux/WSL2/Git Bash. Use for first setup, `deploy/docker/.env.dev.local`, `up` versus `rebuild`, source hot reload, Docker Hub proxy failures, LAN exposure of ports 3000-3002, container/platform logs, Compose health, shutdown, or changes to `scripts/docker-dev.*`, `compose.dev.yml`, and `deploy/docker/`.
+description: 处理 CampusOS 的 Bash 和 PowerShell Docker 开发站首配、端口、热更新、缓存与构建停滞问题。检查容器健康但页面功能异常、邮件注册或模型配置未生效，以及 compose.dev.yml、开发镜像和启动器变更。按影响范围执行只读诊断或隔离验收。
 ---
 
 # Repository Skill bridge
 
-> 更新时间：2026-08-28
+> 更新时间：2027-01-01
 
 Immediately read [campusos-docker-development canonical instructions](../../../skills/sources/campusos-docker-development/SKILL.md) completely before taking task actions, then follow them faithfully.
 

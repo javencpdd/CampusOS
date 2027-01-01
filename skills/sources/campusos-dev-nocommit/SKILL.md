@@ -1,165 +1,31 @@
 ---
 name: campusos-dev-nocommit
-description: Complete CampusOS implementation or documentation tasks with version-stage context, progress evidence, and impact-based validation, but never commit or push. Use for ordinary CampusOS development, bug fixes, documentation synchronization, or continuing the current v0.X-dev task when the user has not explicitly requested a Git commit.
+description: CampusOS 仓库内的默认开发流程。适用于普通实现、缺陷修复、文档改动、跨模块验收及中断续做。先识别本次任务范围，按风险安排验证和进度记录，保留现有工作区，始终不提交、不推送。只读咨询无需启动开发或测试流程。
 ---
 
-# CampusOS Dev No Commit
+# CampusOS 开发与续做
 
-> 更新时间：2026-09-01
+> 更新时间：2027-01-01
 
-## Core Rule
+以当前仓库 `skills/sources/` 为维护源。即使个人目录有同名旧版，也从 `.agents/skills/` 指向的仓库版本读取规则。这个入口不暂存、不提交、不推送。用户明确要求本地提交时切换到 [campusos-dev-workflow](../campusos-dev-workflow/SKILL.md)，复用相同检查。
 
-Complete one coherent CampusOS development task at a time for the active version stage. For each completed task:
+## 先判断任务
 
-1. Identify the target stage from the explicit request and current plan status. `v0.14-dev` is the latest completed development stage; `v1.0` now has a formal plan but implementation must not start without an explicit implementation task.
-2. Read the matching plan and latest progress documents.
-3. Implement the scoped code or documentation change.
-4. Add or update one progress document under `docs/进度/<stage>/`.
-5. Run validation appropriate to the touched files.
-6. Leave all changes uncommitted and never push.
+| 等级 | 适用情况 | 交付 |
+| --- | --- | --- |
+| L0 | 询问现状、解释、只读排障 | 只查足够回答问题的证据。无需改文件、写检查点、启停服务或跑回归 |
+| L1 | 注释、文案、文档、局部样式 | 基础检查及受影响的文档或页面验证。无需为每次小修新增编号 |
+| L2 | 单模块功能、普通缺陷、开发工具 | 先定向复现，再验证实际调用路径，按模块补测试 |
+| L3 | 注册、授权、迁移、数据安全、共享合同、跨端或交付改造 | 先定向，再完成受影响系统的全量回归和隔离验收，保留失败与回退证据 |
 
-Read `references/campusos-versioned-dev.md` when selecting a stage, choosing the next task, writing progress docs, or deciding validation scope.
+按用户目标和实际影响分级。文件名只能辅助判断。用户明确要求的测试、验收标准和安全边界始终保留。进入实现、继续工作或需要选择检查时读[共用工作流程](references/campusos-versioned-dev.md)。
 
-## Repository Assumptions
+## 执行顺序
 
-Use the active CampusOS workspace or derive the repository root from this Skill directory. Never assume a particular
-drive, home directory, or operating system.
+1. **划定范围。** 查看 `git status -sb`、当前分支、暂存区、未暂存及新文件，区分用户已有工作。由 `config/project-status.json` 确定 `plan` 和 `development_stage`，按需读相关里程碑、源码地图和最新进度。开发阶段与运行版本分别核对。
+2. **续做先对账。** 优先核对用户最后目标、正在运行的命令、已有结果和未完成项。使用 `scripts/check_task.sh --resume` 查看本地记录。先收取仍在运行的任务结果，避免重复构建。缺少记录时从实际代码和已有证据恢复，勿按编号猜测。
+3. **实施与专项配合。** 每次完成可验证的功能，沿调用链定位根因。按需使用 Docker、WebUI、数据架构、README 和技能同步专项规则。由主流程统一安排检查、进度和交付，重复目标合并。迁移前核对会监听当前源码的开发站，写入和故障演练使用隔离数据。
+4. **验证。** 对有既存修改的工作树，用 `--scope` 逐项指定本任务文件或目录，先 `--plan` 核对命令。所有修改核对差异、暂存区和换行。按[验证矩阵](references/campusos-versioned-dev.md#验证矩阵)补齐脚本无法判断的业务场景。只复用输入仍一致的成功记录。用户实际环境另行检查。
+5. **交付。** 同一任务沿用一份进行中的记录。说明结果、已实测范围、未验证项、进度路径（如有）和 Git 状态。只有验证和人工复核均完成后才标记 `done`。若用户要求持续开发，完成当前任务后继续尚未完成且满足前置要求的目标。
 
-Common version-stage paths:
-
-```text
-docs/项目计划书v0/项目计划v0.14/
-docs/进度/v0.14-dev/
-docs/项目计划书v1/项目计划v1.0/
-docs/进度/v1.0-dev/
-```
-
-If a future stage does not have a directory yet, create it only when the task requires a progress document for that stage.
-
-## Workflow
-
-### 1. Pre-flight
-
-Run:
-
-```bash
-git status -sb
-git branch --show-current
-```
-
-If the worktree is dirty, distinguish existing user changes from changes needed for the current task. Do not revert unrelated changes.
-
-Determine the stage in this order:
-
-1. Use the explicit user request when it names a stage, such as `v0.13-dev`.
-2. Use the latest active progress directory under `docs/进度/`.
-3. Use the matching directory under `docs/项目计划书v<major>/项目计划v<version>/`, but first confirm it is an active implementation authority rather than a historical or planning-only document.
-4. If still unclear, ask one concise question before editing.
-
-### 2. Read Context
-
-Read the matching plan and latest progress docs for the chosen stage.
-
-Examples:
-
-```bash
-find docs/进度/v0.13-dev -maxdepth 1 -type f | sort -V
-sed -n '1,240p' docs/项目计划书v0/项目计划v0.13/00-v0.13版本计划书.md
-```
-
-For historical compatibility work, read that stage's plan and progress only after confirming it is not the current
-operation authority.
-
-### 3. Select Scope
-
-Prefer the next incomplete P0/P1 item from the current version plan. Keep the scope narrow and coherent.
-
-Examples:
-
-- Core/Feature work belongs under `internal/modules/`, with descriptors under `modules/` when needed.
-- Plugin runtime and Host API work belongs under `internal/plugin`.
-- Docker development belongs under `scripts/docker-dev.*`, `compose.dev.yml`, and `deploy/docker/`.
-- Frontend user experience work belongs under `web/` or `admin/` and needs API-contract verification when data is involved.
-- Progress documentation belongs under `docs/进度/<stage>/`.
-- User-facing plan updates belong under `docs/项目计划书v<major>/项目计划v<version>/` only when plan scope or status changes.
-
-### 4. Progress Documentation
-
-Create or update exactly one task progress document for each completed task:
-
-```text
-docs/进度/<stage>/<stage-without-dev>.<task-number>-dev.md
-```
-
-Examples:
-
-```text
-docs/进度/v0.13-dev/v0.13.35-dev.md
-```
-
-Use the next available task number in that stage. Keep the standard sections:
-
-```markdown
-# CampusOS v0.X.Y-dev 进度说明
-
-> 日期：YYYY-MM-DD
-> 状态：已完成
-
-## 1. 本次目标
-
-## 2. 完成内容
-
-## 3. 修改文件
-
-## 4. 验证结果
-
-## 5. 后续任务
-```
-
-Use concrete file paths and exact validation commands. If a validation step was not run, state why.
-
-### 5. Validation
-
-Always run the non-destructive base checks:
-
-```bash
-git diff --check
-python scripts/check-line-endings.py --include-untracked
-```
-
-Add validation based on changed files. Run targeted Go tests before `go test ./...`; use a workspace-local `GOCACHE` on
-Windows and `/tmp/campusos-go-cache` on Linux. Do not run stateful migration commands against the developer database merely
-for a documentation-only change.
-
-Examples:
-
-```bash
-cd web && pnpm build
-cd admin && pnpm build
-make migrate-up
-make migrate-status
-python3 - <<'PY'
-from pathlib import Path
-import yaml
-for p in Path('.github/workflows').glob('*.yml'):
-    yaml.safe_load(p.read_text())
-    print(p, 'ok')
-PY
-```
-
-Optional helper:
-
-```bash
-skills/sources/campusos-dev-nocommit/scripts/check_task.sh
-skills/sources/campusos-dev-nocommit/scripts/check_task.sh v0.13-dev
-```
-
-## Output Summary
-
-Report:
-
-- Completed task.
-- Target stage.
-- Progress doc path, if one was created or updated.
-- Validation commands and result.
-- Explicitly state that no commit or push was performed.
+[开发指南与命令示例](../../guides/CampusOS-dev流程Skill使用说明.md) · [检查入口](scripts/check_task.py) · [Docker 开发站](../campusos-docker-development/SKILL.md)

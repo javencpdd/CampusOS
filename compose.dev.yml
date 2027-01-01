@@ -1,293 +1,143 @@
-name: campusos-dev
-
+# New volumes and generated private files are independent of the old stack.
+x-ui: &ui
+  image: ${COMPOSE_PROJECT_NAME}-ui
+  pull_policy: never
+  init: true
+  environment:
+    CAMPUSOS_DEV_API_SERVICE: api
+  volumes:
+    - ./apps/web/src:/src/apps/web/src:ro
+    - ./apps/web/public:/src/apps/web/public:ro
+    - ./apps/admin/src:/src/apps/admin/src:ro
+    - ./apps/admin/public:/src/apps/admin/public:ro
+    - ./packages/api-client/src:/src/packages/api-client/src:ro
+    - ./packages/article-ui/src:/src/packages/article-ui/src:ro
+    - ./packages/design-tokens/src:/src/packages/design-tokens/src:ro
+    - ./packages/http-client/src:/src/packages/http-client/src:ro
+    - ./packages/icons/src:/src/packages/icons/src:ro
+    - ./packages/layout-engine/src:/src/packages/layout-engine/src:ro
+    - ./packages/review-ui/src:/src/packages/review-ui/src:ro
+    - ./packages/session/src:/src/packages/session/src:ro
+    - ./packages/theme-engine/src:/src/packages/theme-engine/src:ro
+    - ./packages/theme-preview/src:/src/packages/theme-preview/src:ro
+    - ./packages/theme-schema/src:/src/packages/theme-schema/src:ro
+    - ./packages/ui/src:/src/packages/ui/src:ro
+    - ./packages/ui-admin/src:/src/packages/ui-admin/src:ro
+    - ./packages/ui-web/src:/src/packages/ui-web/src:ro
+  depends_on:
+    api:
+      condition: service_healthy
 services:
-  postgres:
+  database:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-campusos}
-      POSTGRES_USER: ${POSTGRES_USER:-campusos}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campusos_dev}
-    ports:
-      - "${CAMPUSOS_DEV_BIND:-127.0.0.1}:${CAMPUSOS_DEV_POSTGRES_PORT:-55432}:5432"
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+    secrets: [database_password, application_password]
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres:/var/lib/postgresql/data
+      - ./deploy/docker/modular/init-db.sh:/docker-entrypoint-initdb.d/010-campusos.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-campusos} -d ${POSTGRES_DB:-campusos}"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  redis:
-    image: redis:7-alpine
-    command:
-      - sh
-      - -c
-      - exec redis-server --appendonly yes $${REDIS_PASSWORD:+--requirepass "$${REDIS_PASSWORD}"}
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
-    ports:
-      - "${CAMPUSOS_DEV_BIND:-127.0.0.1}:${CAMPUSOS_DEV_REDIS_PORT:-56379}:6379"
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli $${REDIS_PASSWORD:+-a \"$${REDIS_PASSWORD}\"} ping | grep -q PONG"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  nats:
-    image: nats:2-alpine
-    command: ["-js", "-m", "8222", "-sd", "/data"]
-    ports:
-      - "${CAMPUSOS_DEV_BIND:-127.0.0.1}:${CAMPUSOS_DEV_NATS_PORT:-54222}:4222"
-      - "${CAMPUSOS_DEV_BIND:-127.0.0.1}:${CAMPUSOS_DEV_NATS_MONITOR_PORT:-58222}:8222"
-    volumes:
-      - nats-data:/data
-    healthcheck:
-      test: ["CMD", "nats-server", "--help"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "campusos", "-d", "campusos"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
   api:
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
-      target: api-dev
-      args:
-        GOPROXY: ${DOCKER_BUILD_GOPROXY:-https://goproxy.cn|https://proxy.golang.org|direct}
-        GOSUMDB: ${DOCKER_BUILD_GOSUMDB:-sum.golang.google.cn}
+      target: ${CAMPUSOS_DEV_GO_STAGE:-api}
+    image: ${COMPOSE_PROJECT_NAME}-api
+    pull_policy: never
+    init: true
     depends_on:
-      postgres:
+      database:
         condition: service_healthy
-      redis:
-        condition: service_healthy
-      nats:
-        condition: service_healthy
-    working_dir: /workspace
+    ports: ["127.0.0.1:${CAMPUSOS_DEV_API_PORT:-18100}:18100"]
+    secrets: [application_password, management]
+    labels:
+      campusos.management.version: ${CAMPUSOS_DEV_MANAGEMENT_VERSION:?use docker-dev launcher}
     environment:
-      CAMPUSOS_ENV: ${CAMPUSOS_ENV:-development}
-      CAMPUSOS_INSTANCE_MODE: ${CAMPUSOS_INSTANCE_MODE:-single}
-      CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
-      CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
-      CAMPUSOS_DEV_POLL_INTERVAL: ${CAMPUSOS_DEV_POLL_INTERVAL:-1}
-      CAMPUSOS_LOG_DIR: /workspace/.campusos/logs
-      GOPROXY: ${DOCKER_BUILD_GOPROXY:-https://goproxy.cn|https://proxy.golang.org|direct}
-      GOSUMDB: ${DOCKER_BUILD_GOSUMDB:-sum.golang.google.cn}
-      GOFLAGS: -buildvcs=false
-      SERVER_HOST: 0.0.0.0
-      SERVER_PORT: 8080
-      DATABASE_DSN: postgres://${POSTGRES_USER:-campusos}:${POSTGRES_PASSWORD:-campusos_dev}@postgres:5432/${POSTGRES_DB:-campusos}?sslmode=disable
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: ${POSTGRES_USER:-campusos}
-      DB_NAME: ${POSTGRES_DB:-campusos}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-campusos_dev}
-      MIGRATIONS_DIR: migrations
-      REDIS_ENABLED: "true"
-      REDIS_ADDR: redis:6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
-      NATS_URL: nats://nats:4222
-      JWT_SECRET: ${JWT_SECRET:-campusos-dev-secret-key-change-in-production}
-      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
-      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-720h}
-      JWT_ISSUER: ${JWT_ISSUER:-campusos}
-      AUTH_PASSWORD_HASH_ENABLED: ${AUTH_PASSWORD_HASH_ENABLED:-true}
-      AUTH_BOOTSTRAP_ADMIN_SECRET: ${AUTH_BOOTSTRAP_ADMIN_SECRET:-}
-      AUTH_ADMIN_BOOTSTRAP_SECRET: ${AUTH_ADMIN_BOOTSTRAP_SECRET:-}
-      AUTH_ADMIN_MFA_REQUIRED: ${AUTH_ADMIN_MFA_REQUIRED:-true}
-      AUTH_ALLOW_DEVELOPMENT_DEFAULT_ADMIN: ${AUTH_ALLOW_DEVELOPMENT_DEFAULT_ADMIN:-true}
-      AUTH_CHALLENGE_ACTIVE_KEY_ID: ${AUTH_CHALLENGE_ACTIVE_KEY_ID:-development-v1}
-      AUTH_CHALLENGE_HMAC_KEYS: ${AUTH_CHALLENGE_HMAC_KEYS:-development-v1:campusos-development-challenge-key-change-before-production}
-      AUTH_CHALLENGE_IP_HASH_SECRET: ${AUTH_CHALLENGE_IP_HASH_SECRET:-campusos-development-ip-hash-key-change-before-production}
-      AUTH_SESSION_IP_HASH_SECRET: ${AUTH_SESSION_IP_HASH_SECRET:-campusos-development-session-ip-hash-key-change-before-production}
-      AUTH_REFRESH_BODY_COMPAT: ${AUTH_REFRESH_BODY_COMPAT:-false}
-      AUTH_MFA_ACTIVE_KEY_ID: ${AUTH_MFA_ACTIVE_KEY_ID:-development-v1}
-      AUTH_MFA_ENCRYPTION_KEYS: ${AUTH_MFA_ENCRYPTION_KEYS:-development-v1:campusos-development-mfa-encryption-key-change-before-production}
-      CAMPUSOS_SECRET_ACTIVE_KEY_ID: ${CAMPUSOS_SECRET_ACTIVE_KEY_ID:-}
-      CAMPUSOS_SECRET_ENCRYPTION_KEYS: ${CAMPUSOS_SECRET_ENCRYPTION_KEYS:-}
-      CAMPUSOS_SECRET_ROTATION_ENABLED: ${CAMPUSOS_SECRET_ROTATION_ENABLED:-false}
-      CAMPUSOS_SECRET_ROTATION_INTERVAL: ${CAMPUSOS_SECRET_ROTATION_INTERVAL:-5m}
-      CAMPUSOS_PLUGIN_SECRET_KEY: ${CAMPUSOS_PLUGIN_SECRET_KEY:-63616d7075736f732d6465762d706c7567696e2d7365637265742d6b65792121}
-      CAMPUSOS_PLUGIN_SECRET_KEY_VERSION: ${CAMPUSOS_PLUGIN_SECRET_KEY_VERSION:-development-v1}
-      AUTH_MFA_ISSUER: ${AUTH_MFA_ISSUER:-CampusOS}
-      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-fake}
-      EMAIL_SMTP_HOST: ${EMAIL_SMTP_HOST:-}
-      EMAIL_SMTP_PORT: ${EMAIL_SMTP_PORT:-587}
-      EMAIL_SMTP_USERNAME: ${EMAIL_SMTP_USERNAME:-}
-      EMAIL_SMTP_PASSWORD: ${EMAIL_SMTP_PASSWORD:-}
-      EMAIL_SMTP_FROM: ${EMAIL_SMTP_FROM:-}
-      EMAIL_SMTP_TIMEOUT: ${EMAIL_SMTP_TIMEOUT:-10s}
-      EMAIL_SMTP_STARTTLS: ${EMAIL_SMTP_STARTTLS:-true}
-      HOST_API_ENABLED: "true"
-      HOST_API_ADDR: 127.0.0.1:18080
-      OBSERVABILITY_PROMETHEUS_ENABLED: "false"
-      PLUGINS_DIR: data/plugins
-      # Explicitly imported v5 packages only; trust is supplied by the operator.
-      CAMPUSOS_PLUGIN_V5_TRUST_STORE: ${CAMPUSOS_PLUGIN_V5_TRUST_STORE:-}
-      CAMPUSOS_PLUGIN_UI_LISTEN: 0.0.0.0:3004
-      CAMPUSOS_PLUGIN_UI_ORIGIN: "${CAMPUSOS_PLUGIN_UI_SCHEME:-http}://{isolation}.${CAMPUSOS_PLUGIN_UI_DOMAIN:-localhost}:${CAMPUSOS_DEV_PLUGIN_UI_PORT:-3003}"
-      CAMPUSOS_PLUGIN_UI_PARENTS: ${CAMPUSOS_PLUGIN_UI_PARENTS:-http://localhost:3000 http://localhost:3001}
-      PLUGIN_DATA_DIR: data/plugin_data
-      MODULE_DATA_DIR: data/module_data
-      RESOURCE_DIR: data/resources
-      AI_ENABLED: "false"
-      WEBHOOK_ALLOW_PRIVATE_NETWORK: "false"
-    ports:
-      - "${CAMPUSOS_DEV_BIND:-127.0.0.1}:${CAMPUSOS_DEV_API_PORT:-8080}:8080"
+      CAMPUSOS_DATA_DIR: /var/lib/campusos
+      CAMPUSOS_HTTP_ADDR: 0.0.0.0:18100
+      CAMPUSOS_SECURE_COOKIES: "false"
+      CAMPUSOS_REGISTRATION: managed
+      CAMPUSOS_LOCAL_WORKERS: "on"
     volumes:
-      - .:/workspace
-      - go-build-cache:/go-cache/build
-      - go-module-cache:/go-cache/modules
+      - originals:/var/lib/campusos
+      - gocache:/root/.cache/go-build
+      - ./cmd:/src/cmd:ro
+      - ./internal:/src/internal:ro
+      - ./migrations/modular:/src/migrations/modular:ro
+      - ./contracts:/src/contracts:ro
+      - ./sdk/admin-plugins:/src/sdk/admin-plugins:ro
+      - ./sdk/strictjson:/src/sdk/strictjson:ro
+      - ./sdk/theme:/src/sdk/theme:ro
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/health"]
-      interval: ${CAMPUSOS_DEV_API_HEALTHCHECK_INTERVAL:-5s}
-      timeout: 5s
-      start_period: 60s
-      retries: 30
-
-  plugin-ui:
-    depends_on:
-      api:
-        condition: service_healthy
-    build:
-      context: .
-      dockerfile: deploy/docker/Dockerfile.dev
-      target: plugin-ui-dev
-    working_dir: /workspace/plugins/campusos.pdf-viewer/frontend
-    command: ["/usr/local/bin/campusos-dev-frontend", "/usr/local/bin/campusos-dev-plugin-ui"]
-    environment:
-      CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/plugins/campusos.pdf-viewer/frontend
-      CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
-      CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
-      CAMPUSOS_PLUGIN_UI_PORT: 3003
-      CAMPUSOS_PLUGIN_UI_UPSTREAM: http://api:3004
-    ports:
-      - "${CAMPUSOS_DEV_PLUGIN_UI_BIND:-127.0.0.1}:${CAMPUSOS_DEV_PLUGIN_UI_PORT:-3003}:3003"
-    volumes:
-      - .:/workspace
-      - plugin-ui-node-modules:/workspace/plugins/campusos.pdf-viewer/frontend/node_modules
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 5s
-      timeout: 5s
-      start_period: 60s
-      retries: 30
-
+      test: ["CMD", "curl", "-fsS", "--max-time", "2", "http://127.0.0.1:18100/readyz"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+      start_period: 150s
+    stop_grace_period: 25s
   web:
+    <<: *ui
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18101/src/app/main.ts').then(r => process.exit(r.ok && r.headers.get('content-type')?.includes('javascript') ? 0 : 1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile.dev
-      target: web-dev
-    depends_on:
-      api:
-        condition: service_healthy
-    working_dir: /workspace/web
-    command: ["/usr/local/bin/campusos-dev-frontend", "pnpm", "dev", "--host", "0.0.0.0"]
-    environment:
-      CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/web
-      CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/web.log
-      CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
-      CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
-      CAMPUSOS_API_PROXY_TARGET: http://api:8080
-      CHOKIDAR_USEPOLLING: "true"
-      CHOKIDAR_INTERVAL: "500"
-    ports:
-      - "${CAMPUSOS_DEV_WEB_BIND:-127.0.0.1}:${CAMPUSOS_DEV_WEB_PORT:-3000}:3000"
-    volumes:
-      - ./web:/workspace/web
-      - ./sdk/typescript/src:/workspace/sdk/typescript/src:ro
-      - ./.campusos/logs:/workspace/.campusos/logs
-      - web-node-modules:/workspace/web/node_modules
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 5s
-      timeout: 5s
-      start_period: 30s
-      retries: 30
-
+      target: node
+    command: ["pnpm", "--dir", "web", "exec", "vite", "--host", "0.0.0.0"]
+    ports: ["${CAMPUSOS_DEV_WEB_BIND:-127.0.0.1}:${CAMPUSOS_DEV_WEB_PORT:-3000}:18101"]
   admin:
-    build:
-      context: .
-      dockerfile: deploy/docker/Dockerfile.dev
-      target: admin-dev
-    depends_on:
-      api:
-        condition: service_healthy
-    working_dir: /workspace/admin
-    command: ["/usr/local/bin/campusos-dev-frontend", "pnpm", "dev", "--host", "0.0.0.0"]
-    environment:
-      CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/admin
-      CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/admin.log
-      CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
-      CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
-      CAMPUSOS_API_PROXY_TARGET: http://api:8080
-      CHOKIDAR_USEPOLLING: "true"
-      CHOKIDAR_INTERVAL: "500"
-      VITE_WEB_URL: http://localhost:${CAMPUSOS_DEV_WEB_PORT:-3000}
-      VITE_DOCS_URL: http://localhost:${CAMPUSOS_DEV_DOCS_PORT:-3002}
-      VITE_GITHUB_URL: https://github.com/javencpdd/CampusOS
-    ports:
-      - "${CAMPUSOS_DEV_ADMIN_BIND:-127.0.0.1}:${CAMPUSOS_DEV_ADMIN_PORT:-3001}:3001"
-    volumes:
-      - ./admin:/workspace/admin
-      - ./sdk/typescript/src:/workspace/sdk/typescript/src:ro
-      - ./.campusos/logs:/workspace/.campusos/logs
-      - admin-node-modules:/workspace/admin/node_modules
+    <<: *ui
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18102/admin/src/app/main.ts').then(r => process.exit(r.ok && r.headers.get('content-type')?.includes('javascript') ? 0 : 1))"]
       interval: 5s
-      timeout: 5s
-      start_period: 30s
-      retries: 30
-
+      timeout: 4s
+      retries: 12
+    command: ["pnpm", "--dir", "admin", "exec", "vite", "--host", "0.0.0.0"]
+    ports: ["${CAMPUSOS_DEV_ADMIN_BIND:-127.0.0.1}:${CAMPUSOS_DEV_ADMIN_PORT:-3001}:18102"]
   docs:
-    build:
-      context: .
-      dockerfile: deploy/docker/Dockerfile.dev
-      target: docs-dev
-    working_dir: /workspace/docs-site
-    command: ["/usr/local/bin/campusos-dev-frontend", "pnpm", "dev"]
-    environment:
-      CAMPUSOS_FRONTEND_SEED: /opt/campusos-deps/docs
-      CAMPUSOS_FRONTEND_LOG_FILE: /workspace/.campusos/logs/docs.log
-      CAMPUSOS_DEV_UID: ${CAMPUSOS_DEV_UID:-1000}
-      CAMPUSOS_DEV_GID: ${CAMPUSOS_DEV_GID:-1000}
-      CAMPUSOS_DOCS_LAST_UPDATED: "false"
-      CHOKIDAR_USEPOLLING: "true"
-      CHOKIDAR_INTERVAL: "500"
-    ports:
-      - "${CAMPUSOS_DEV_DOCS_BIND:-127.0.0.1}:${CAMPUSOS_DEV_DOCS_PORT:-3002}:3002"
-    volumes:
-      - ./docs-site:/workspace/docs-site
-      - ./.campusos/logs:/workspace/.campusos/logs
-      - docs-node-modules:/workspace/docs-site/node_modules
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/index.md?import').then(r => process.exit(r.ok ? 0 : 1))"]
       interval: 5s
-      timeout: 5s
-      start_period: 30s
-      retries: 30
-
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    profiles: ["tools"]
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@campusos.dev
-      PGADMIN_DEFAULT_PASSWORD: pgadmin123
-    ports:
-      - "${CAMPUSOS_DEV_BIND:-127.0.0.1}:${CAMPUSOS_DEV_PGADMIN_PORT:-5050}:80"
+      timeout: 4s
+      retries: 12
+    image: ${COMPOSE_PROJECT_NAME}-ui
+    init: true
+    pull_policy: never
+    command: ["pnpm", "--dir", "/src/docs-site", "dev"]
     volumes:
-      - pgadmin-data:/var/lib/pgadmin
+      - ./docs-site/index.md:/src/docs-site/index.md:ro
+      - ./docs-site/.vitepress/theme:/src/docs-site/.vitepress/theme:ro
+      - ./docs-site/.vitepress/config.mts:/src/docs-site/.vitepress/config.mts:ro
+      - ./docs-site/api:/src/docs-site/api:ro
+      - ./docs-site/contributing:/src/docs-site/contributing:ro
+      - ./docs-site/deployment:/src/docs-site/deployment:ro
+      - ./docs-site/guide:/src/docs-site/guide:ro
+      - ./docs-site/operations:/src/docs-site/operations:ro
+      - ./docs-site/plugins:/src/docs-site/plugins:ro
+      - ./docs-site/project:/src/docs-site/project:ro
+      - ./docs-site/public:/src/docs-site/public:ro
+      - ./docs/help/模块化实例开发.md:/src/docs/help/模块化实例开发.md:ro
+      - ./docs/help/模块化部署.md:/src/docs/help/模块化部署.md:ro
+      - ./docs/help/模块化备份与恢复.md:/src/docs/help/模块化备份与恢复.md:ro
+      - ./docs/help/模块化风格包.md:/src/docs/help/模块化风格包.md:ro
+      - ./plugins/admin/review-hints/manifest.json:/src/plugins/admin/review-hints/manifest.json:ro
+    ports: ["${CAMPUSOS_DEV_DOCS_BIND:-127.0.0.1}:${CAMPUSOS_DEV_DOCS_PORT:-3002}:3002"]
 
 volumes:
-  postgres-data:
-  redis-data:
-  nats-data:
-  go-build-cache:
-  go-module-cache:
-  web-node-modules:
-  admin-node-modules:
-  docs-node-modules:
-  plugin-ui-node-modules:
-  pgadmin-data:
+  postgres: {}
+  originals: {}
+  gocache: {}
+secrets:
+  management:
+    file: ${CAMPUSOS_DEV_MANAGEMENT_FILE:?use docker-dev launcher}
+  application_password:
+    file: ${CAMPUSOS_DEV_HOME:?use docker-dev launcher}/application
+  database_password:
+    file: ${CAMPUSOS_DEV_HOME:?use docker-dev launcher}/database

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Protocol/Protocol.csproj" />
+    <PackageReference Include="Wasmtime" />
+    <Compile Include="../../../../sdk/windows-plugins/dotnet/GuestFeatures.cs" Link="GuestFeatures.cs" />
+  </ItemGroup>
+</Project>

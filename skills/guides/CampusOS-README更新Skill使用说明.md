@@ -1,6 +1,6 @@
 # CampusOS README 更新 Skill 使用说明
 
-> 更新时间：2026-09-01
+> 更新时间：2027-01-01
 > Skill：`campusos-readme-update`
 > 实现目录：`skills/sources/campusos-readme-update/`
 
@@ -30,12 +30,17 @@
 
 | 内容 | 目标目录 |
 | --- | --- |
-| 环境、启动、账号、数据库、排障和贡献 | `docs/help/` 下对应分类 |
+| 环境、启动、账号、数据库、排障和贡献 | [操作指南](../../docs/help/README.md)和 `docs-site/` 相关页面 |
 | Skill 调用、维护和验证 | `skills/guides/` |
-| HTTP/Host API、权限和错误契约 | `docs/api/` |
+| HTTP、插件、模型和授权合同 | `contracts/` 和 `sdk/`，由[接口索引](../../docs/api/README.md)导航 |
 | 模块、数据、存储和安全边界 | `docs/architecture/` |
 | 已完成任务和验证结果 | `docs/进度/<stage>/` |
-| 后续范围、优先级和验收 | `docs/项目计划书v<major>/项目计划v<version>/` |
+| 目标架构、优先级和验收 | [规划入口](../../docs/plan/README.md)及其 A、B、C 三阶段实施路线 |
+| 验收材料与旧文档 | [验收索引](../../docs/evidence/README.md)和[旧资料](../../archive/legacy/v1.2.367/README.md) |
+
+文档站页面用 `updatedAt: 'YYYY-MM-DD'` 记录内容更新的北京时间日期。同步检查引用的共用正文及公开目录，保留以往测试的原始日期。
+
+`make readme-check` 从文档门户追踪 `docs/` 和 `skills/guides/` 内的全部 Markdown 页面。`make docs-links` 还会核对本地锚点、进度日期、技能入口以及计划书第 03、05 章的 HTTP 方法和路径。更改接口后须先重新生成合同。
 
 详细规则见 `skills/sources/campusos-readme-update/references/documentation-routing.md`。
 

@@ -1,0 +1,44 @@
+<local:ClientPage x:Class="CampusOS.Client.Desktop.Views.ModelsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:CampusOS.Client.Desktop.Views">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,10,0" MaxWidth="880">
+            <TextBlock Style="{StaticResource Heading}" Text="个人模型" />
+            <TextBlock Style="{StaticResource Note}" Text="仅保存在这个站点账号的本机目录。连接独立于站点模型和插件，保存时不会向服务商发送测试请求。" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Section}" x:Name="Count" />
+                    <TextBlock x:Name="Unreadable" Foreground="{DynamicResource Alert}" Visibility="Collapsed" Margin="0,0,0,10"
+                        TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <ComboBox x:Name="Connections" AutomationProperties.Name="已保存的模型" SelectionChanged="Select"
+                        DisplayMemberPath="Display" />
+                    <WrapPanel>
+                        <Button Content="新建连接" Click="New" />
+                        <Button x:Name="Delete" Content="删除连接及密钥" Click="Remove" Style="{StaticResource Danger}" IsEnabled="False" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Section}" x:Name="FormTitle" Text="新建连接" />
+                    <Label Target="{Binding ElementName=Alias}" Content="本机别名" />
+                    <TextBox x:Name="Alias" MaxLength="56" />
+                    <Label Target="{Binding ElementName=Address}" Content="完整的聊天接口地址" />
+                    <TextBox x:Name="Address" MaxLength="512" TextChanged="DestinationChanged" />
+                    <TextBlock Style="{StaticResource Note}" Text="填写兼容 Chat Completions 的地址，例如 https://model.example.org/v1/chat/completions。本机可用 http://127.0.0.1:11434/v1/chat/completions。请确认服务归属，地址中不能包含密钥或查询参数。" />
+                    <Label Target="{Binding ElementName=ModelId}" Content="服务商的模型 ID" />
+                    <TextBox x:Name="ModelId" MaxLength="160" TextChanged="DestinationChanged" />
+                    <Label Target="{Binding ElementName=Secret}" Content="个人模型密钥" />
+                    <PasswordBox x:Name="Secret" MaxLength="2048" />
+                    <TextBlock Style="{StaticResource Note}" Text="编辑时请重新输入。无需身份验证的本机模型可留空。不要填写论坛设备密钥。" />
+                    <WrapPanel Margin="0,4,0,12">
+                        <CheckBox x:Name="Summarize" Content="概括阅读选区" Margin="0,3,20,3" IsChecked="True" />
+                        <CheckBox x:Name="Rewrite" Content="改写草稿" Margin="0,3,0,3" IsChecked="True" />
+                    </WrapPanel>
+                    <Button x:Name="SaveConnection" Content="核对并保存到本机" Click="Save" Style="{StaticResource Primary}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</local:ClientPage>

@@ -1,0 +1,18 @@
+[
+  {
+    "name": "listings",
+    "title": "二手物品",
+    "purpose": "标价以人民币分计，保存成色、交接方式和交易状态。交易状态独立于帖子可见性。",
+    "fields": [
+      "thread_id",
+      "price_fen",
+      "condition",
+      "method",
+      "location",
+      "state",
+      "revision",
+      "changed_at"
+    ],
+    "migration": "000014_campus_activities.sql"
+  }
+]

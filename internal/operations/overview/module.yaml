@@ -1,0 +1,3 @@
+id: operations
+name: 运维总览
+requires: [identity, assets, inference, connectors]

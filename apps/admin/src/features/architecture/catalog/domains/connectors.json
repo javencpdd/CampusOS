@@ -1,0 +1,141 @@
+[
+  {
+    "name": "bindings",
+    "title": "服务连接授权",
+    "purpose": "绑定预置机器身份、协议、公开集合修订、频道及原文权限。",
+    "fields": [
+      "id",
+      "protocol",
+      "machine_id",
+      "machine_digest",
+      "collection_id",
+      "collection_revision",
+      "channel",
+      "allow_read",
+      "enabled",
+      "revision",
+      "changed_at"
+    ],
+    "migration": "000027_connector_bindings.sql"
+  },
+  {
+    "name": "receipts",
+    "title": "机器请求回执",
+    "purpose": "按连接和请求编号去重，仅记录输入摘要和有界来源标识。",
+    "fields": [
+      "id",
+      "binding_id",
+      "binding_revision",
+      "request_id",
+      "operation",
+      "input_digest",
+      "sources",
+      "correlation_id",
+      "recorded_at"
+    ],
+    "migration": "000027_connector_bindings.sql",
+    "references": {
+      "binding_id": "connectors.bindings.id"
+    },
+    "indexes": [
+      "receipts_recent"
+    ]
+  },
+  {
+    "name": "subscriptions",
+    "title": "发布订阅",
+    "purpose": "端点与公开集合版本的批准记录",
+    "fields": [
+      "id",
+      "endpoint_id",
+      "endpoint_digest",
+      "collection_id",
+      "collection_revision",
+      "idempotent",
+      "enabled",
+      "revision",
+      "changed_at"
+    ],
+    "migration": "000028_webhook.sql",
+    "indexes": [
+      "subscriptions_active"
+    ]
+  },
+  {
+    "name": "deliveries",
+    "title": "外部发布投递",
+    "purpose": "跟踪待发、处理中、送达和待核对的公开发布引用",
+    "fields": [
+      "id",
+      "subscription_id",
+      "subscription_revision",
+      "endpoint_id",
+      "endpoint_digest",
+      "idempotent",
+      "event_id",
+      "occurred_at",
+      "collection_id",
+      "collection_revision",
+      "material_id",
+      "material_revision",
+      "state",
+      "revision",
+      "attempts",
+      "created_at",
+      "available_at",
+      "reason",
+      "resolution",
+      "reviewed_at"
+    ],
+    "migration": "000028_webhook.sql",
+    "references": {
+      "subscription_id": "connectors.subscriptions.id"
+    },
+    "indexes": [
+      "deliveries_due",
+      "deliveries_recent",
+      "deliveries_unresolved"
+    ]
+  },
+  {
+    "name": "attempts",
+    "title": "外部投递尝试",
+    "purpose": "逐次登记投递代次、时间和响应状态，不保存报文",
+    "fields": [
+      "delivery_id",
+      "generation",
+      "started_at",
+      "finished_at",
+      "result",
+      "http_status"
+    ],
+    "migration": "000028_webhook.sql",
+    "references": {
+      "delivery_id": "connectors.deliveries.id"
+    }
+  },
+  {
+    "name": "mail_queue",
+    "title": "验证邮件任务",
+    "purpose": "保存短期密封邮件，终态仅留代次与核对记录",
+    "fields": [
+      "id",
+      "relay_digest",
+      "sealed",
+      "state",
+      "attempts",
+      "revision",
+      "created_at",
+      "expires_at",
+      "available_at",
+      "resolution",
+      "reviewed_at"
+    ],
+    "migration": "000029_member_recovery.sql",
+    "indexes": [
+      "mail_due",
+      "mail_recent",
+      "mail_unresolved"
+    ]
+  }
+]

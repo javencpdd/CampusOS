@@ -1,0 +1,280 @@
+[
+  {
+    "name": "registration_challenges",
+    "title": "注册邮箱验证码",
+    "purpose": "新账号的邮箱验证记录。只保留地址和验证码摘要及失效状态，明文发送内容由密封邮件队列承载。",
+    "fields": [
+      "id",
+      "address_digest",
+      "token_digest",
+      "issued_at",
+      "expires_at",
+      "consumed_at",
+      "canceled_at"
+    ],
+    "migration": "000040_registration_email.sql",
+    "indexes": [
+      "registration_challenges_address",
+      "registration_challenges_issued",
+      "registration_challenges_expiry"
+    ]
+  },
+  {
+    "name": "registration_policy",
+    "title": "成员注册策略",
+    "purpose": "保存站点所有者选择的注册方式、修订号与修改时间。默认要求验证邮箱。",
+    "fields": [
+      "singleton",
+      "id",
+      "mode",
+      "revision",
+      "changed_at"
+    ],
+    "migration": "000041_registration_policy.sql"
+  },
+  {
+    "name": "accounts",
+    "title": "身份账号",
+    "purpose": "普通用户和管理员按身份类型分别登录。停用保留稳定 ID。",
+    "fields": [
+      "id",
+      "kind",
+      "login",
+      "display_name",
+      "password_hash",
+      "enabled",
+      "revision",
+      "created_at",
+      "personal_epoch"
+    ],
+    "migration": "000001_foundation.sql"
+  },
+  {
+    "name": "sessions",
+    "title": "会话",
+    "purpose": "用独立会话 ID 复核当前资格。随机令牌仅保存摘要，撤销、到期或账号版本变化均会失效。",
+    "fields": [
+      "digest",
+      "account_id",
+      "revision",
+      "issued_at",
+      "expires_at",
+      "revoked_at",
+      "id"
+    ],
+    "migration": "000001_foundation.sql",
+    "references": {
+      "account_id": "identity.accounts.id"
+    },
+    "indexes": [
+      "sessions_by_account",
+      "sessions_by_expiry"
+    ]
+  },
+  {
+    "name": "role_bindings",
+    "title": "角色授权",
+    "purpose": "所有者为实例级，审核员和版主限定具体版块。撤权增加修订号，保留最后的授权操作人。版块 ID 按跨域逻辑引用复核。",
+    "fields": [
+      "id",
+      "account_id",
+      "role",
+      "board_id",
+      "active",
+      "revision",
+      "changed_by",
+      "changed_at"
+    ],
+    "migration": "000005_identity_roles.sql",
+    "references": {
+      "account_id": "identity.accounts.id",
+      "changed_by": "identity.accounts.id"
+    },
+    "indexes": [
+      "roles_by_board"
+    ]
+  },
+  {
+    "name": "recovery_contacts",
+    "title": "账号找回邮箱",
+    "purpose": "已验证的普通账号专用找回地址",
+    "fields": [
+      "account_id",
+      "address",
+      "verified_at",
+      "enabled"
+    ],
+    "migration": "000029_member_recovery.sql",
+    "references": {
+      "account_id": "identity.accounts.id"
+    }
+  },
+  {
+    "name": "challenges",
+    "title": "一次性验证",
+    "purpose": "短期用途、账号修订、摘要与使用状态",
+    "fields": [
+      "id",
+      "account_id",
+      "account_revision",
+      "purpose",
+      "token_digest",
+      "address_digest",
+      "issued_at",
+      "expires_at",
+      "consumed_at",
+      "canceled_at"
+    ],
+    "migration": "000029_member_recovery.sql",
+    "references": {
+      "account_id": "identity.accounts.id"
+    },
+    "indexes": [
+      "challenges_account",
+      "challenges_address",
+      "challenges_expiry"
+    ]
+  },
+  {
+    "name": "personal_policy",
+    "title": "个人 API 策略",
+    "purpose": "站点默认关闭，统一控制代次、请求预算和下载限额。",
+    "fields": [
+      "singleton",
+      "id",
+      "revision",
+      "epoch",
+      "enabled",
+      "reads",
+      "searches",
+      "writes",
+      "concurrent_downloads",
+      "daily_bytes",
+      "changed_at"
+    ],
+    "migration": "000037_personal_access.sql"
+  },
+  {
+    "name": "personal_keys",
+    "title": "个人设备密钥",
+    "purpose": "按站点和成员代次核验设备。仅保留验证值、授权范围和设备元数据。",
+    "fields": [
+      "id",
+      "account_id",
+      "account_revision",
+      "account_epoch",
+      "policy_epoch",
+      "revision",
+      "label",
+      "digest",
+      "suffix",
+      "allowed",
+      "created_at",
+      "expires_at",
+      "rotated_at",
+      "revoked_at",
+      "last_used_at",
+      "last_operation"
+    ],
+    "migration": "000037_personal_access.sql",
+    "references": {
+      "account_id": "identity.accounts.id"
+    },
+    "indexes": [
+      "personal_by_user",
+      "valid_devices"
+    ]
+  },
+  {
+    "name": "personal_grants",
+    "title": "设备子授权",
+    "purpose": "同一设备的授权编号不可复用或扩大权限。",
+    "fields": [
+      "id",
+      "device_id",
+      "client_id",
+      "key_revision",
+      "allowed",
+      "created_at",
+      "revoked_at"
+    ],
+    "migration": "000037_personal_access.sql",
+    "references": {
+      "device_id": "identity.personal_keys.id"
+    }
+  },
+  {
+    "name": "personal_tokens",
+    "title": "短期访问凭证",
+    "purpose": "受子授权和父密钥双重约束，按到期时间清理。",
+    "fields": [
+      "id",
+      "grant_id",
+      "digest",
+      "issued_at",
+      "expires_at"
+    ],
+    "migration": "000037_personal_access.sql",
+    "references": {
+      "grant_id": "identity.personal_grants.id"
+    },
+    "indexes": [
+      "personal_expiry",
+      "tokens_by_grant"
+    ]
+  },
+  {
+    "name": "personal_usage",
+    "title": "个人 API 计量",
+    "purpose": "成员与设备分别核算分钟请求、UTC 日流量及拒绝次数。",
+    "fields": [
+      "account_id",
+      "subject_id",
+      "utc_day",
+      "minute",
+      "reads",
+      "searches",
+      "writes",
+      "requests",
+      "rejected",
+      "bytes_used"
+    ],
+    "migration": "000037_personal_access.sql",
+    "references": {
+      "account_id": "identity.accounts.id"
+    }
+  },
+  {
+    "name": "personal_downloads",
+    "title": "下载并发占用",
+    "purpose": "下载期间按到期时间持有并发位置，断连后释放。",
+    "fields": [
+      "id",
+      "account_id",
+      "device_id",
+      "expires_at"
+    ],
+    "migration": "000037_personal_access.sql",
+    "references": {
+      "account_id": "identity.accounts.id",
+      "device_id": "identity.personal_keys.id"
+    },
+    "indexes": [
+      "downloads_by_user"
+    ]
+  },
+  {
+    "name": "personal_attempts",
+    "title": "设备操作复核限额",
+    "purpose": "按账号限制签发、轮换和紧急撤销的密码复核频率，跨会话共享。",
+    "fields": [
+      "account_id",
+      "started_at",
+      "attempts"
+    ],
+    "migration": "000037_personal_access.sql",
+    "references": {
+      "account_id": "identity.accounts.id"
+    }
+  }
+]

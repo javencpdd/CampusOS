@@ -1,0 +1,79 @@
+body, p, h1, h2, h3 { margin: 0; }
+h1, h2, h3 { line-height: 1.32; text-wrap: balance; }
+h1 { font-size: clamp(24px, 3.2vw, 36px); letter-spacing: -.035em; }
+a { color: var(--brand); text-underline-offset: 4px; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { border: 0; cursor: pointer; }
+button:disabled { cursor: default; opacity: .66; }
+button:not(:disabled):active { transform: translateY(1px); }
+.site-header { background: var(--paper); border-bottom: 1px solid var(--line); }
+.header-content, .brand, .account { display: flex; align-items: center; }
+.header-content { justify-content: space-between; gap: 12px; width: min(var(--content), calc(100% - 8vw)); min-height: 72px; margin: auto; }
+.brand { text-decoration: none; gap: 10px; font-size: 22px; font-weight: 750; letter-spacing: -.05em; }
+.brand img { flex: none; }
+.brand { min-width: 0; }
+.brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-content .account { flex-shrink: 0; max-width: 69%; }
+@media (max-width: 490px) { .header-content .account { max-width: none; } }
+.account { gap: 10px; font-size: 14px; font-weight: 600; min-width: 0; }
+.account .name { max-width: 13em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.avatar { display: grid; flex: none; place-items: center; background: var(--pale); color: var(--brand); border-radius: 50%; width: 36px; height: 36px; }
+.account > button { margin-left: 4px; }
+.primary, .secondary {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+  white-space: nowrap; border-radius: var(--button-radius); padding: 10px 22px;
+  font-weight: 600; text-decoration: none; min-height: 44px;
+}
+.primary { background: var(--brand); color: var(--on-brand); }
+.primary:not(:disabled):hover { background: color-mix(in srgb, var(--brand) 88%, var(--ink)); }
+.secondary { background: var(--paper); border: 1px solid var(--line); color: var(--brand); padding-inline: 16px; }
+.secondary:not(:disabled):hover { background: var(--pale); }
+main { width: min(var(--content), 92%); margin-inline: auto; padding: clamp(24px,3vw,40px) 0 76px; }
+.center { display: grid; place-items: center; min-height: calc(100dvh - 76px); }
+.muted { color: var(--muted); }
+.panel { background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: var(--panel-radius); }
+.status { margin: auto; max-width: 660px; text-align: center; padding: clamp(28px, 6vw, 55px); color: var(--muted); }
+.status h1 { font-size: 23px; color: var(--ink); }
+.status > * + * { margin-top: 14px; }
+.field { display: grid; gap: 8px; margin-top: 19px; }
+.field label { font-size: 14px; font-weight: 600; }
+input, textarea, select {
+  border: 1px solid var(--edge); border-radius: var(--control-radius); background: var(--paper);
+  padding: 10px 14px; min-height: 48px; width: 100%; min-width: 0;
+}
+.notice { color: var(--danger); margin-top: 14px; }
+@media (max-width: 700px) {
+  main { padding: 24px 0 48px; }
+  .center { min-height: calc(100dvh - 64px); }
+  .brand { font-size: 19px; gap: 7px; }
+  .brand img { width: 31px; height: 31px; }
+  .header-content { min-height: 63px; }
+  .account { gap: 5px; }
+  .account > button { margin-left: 0; padding-inline: 8px; font-size: 13px; }
+  .account .avatar { display: none; }
+}
+@media (max-width: 360px) { .account .name { display: none; } }
+dialog { color: inherit; width: min(710px, 94vw); max-height: 90dvh; border: 1px solid var(--line); background: var(--paper); border-radius: var(--panel-radius); padding: clamp(14px, 3vw, 28px); overflow-wrap: anywhere }
+dialog .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px }
+dialog .icon { background: var(--pale); color: var(--brand); min-height: 44px; min-width: 44px; border-radius: var(--control-radius); font-size: 1.5rem }
+
+.with-dock + main { padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
+main:focus { outline: none }
+@media(max-width: 360px) { .header-content .brand { font-size: 1rem } }
+@supports selector(:has(*)) {
+  body:has(.ProseMirror:focus, textarea:focus, input:focus:not([type=checkbox],[type=radio])) .primary-nav.dock { display: none }
+}
+
+main > :first-child { min-width: 0 }
+:is(.status,.panel) [role=alert], .notice { overflow-wrap: anywhere }
+.status button, .status a { margin-inline: .3rem }
+textarea { resize: vertical }
+main :where(input, textarea, .ProseMirror) { scroll-margin-block: 4rem }
+[data-density="compact"] .field { margin-top: 13px }
+[data-density="airy"] .field { margin-top: 24px }
+@media(max-width: 700px) {
+  .account .avatar { display: none }
+  .header-content { min-height: 61px }
+  main { padding-top: 18px }
+  fieldset input, fieldset select, fieldset textarea { padding-inline: 11px }
+}

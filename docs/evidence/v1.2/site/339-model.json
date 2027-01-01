@@ -1,0 +1,43 @@
+{
+  "platform": "linux-amd64",
+  "releaseInputs": "8ce0ffd435c4fd6ce57a712332707e9f66896a01ff1b1c546822f30ef72ec7e1",
+  "migration": 39,
+  "commands": [
+    "make model-check",
+    "make docker-dev-test",
+    "./scripts/with-test-postgres.sh go test -race -count=1 -timeout 12m -run ^TestInference ./tests/integration/http",
+    "./scripts/docker-dev.sh model-mock"
+  ],
+  "gateway": {
+    "provider": "local-demo",
+    "model": "local-draft",
+    "outputTokens": 512,
+    "publishedPorts": 0,
+    "usesCredentials": false,
+    "requestsBeforeConfirmation": 0,
+    "statusCodes": [
+      200
+    ],
+    "respondsAfterExit": false
+  },
+  "integration": {
+    "manualConfirmationRequired": true,
+    "usedAfterReplay": 1,
+    "replayIncludesAnswer": false
+  },
+  "browser": {
+    "version": "158.0.8127.107",
+    "approvedManually": true,
+    "cancelledPreview": true,
+    "successfulTrials": 1,
+    "browserContactedProvider": false,
+    "resultCleared": true,
+    "trialDisabledAfterRemoval": true
+  },
+  "cleaned": [
+    "project",
+    "volumes",
+    "development images",
+    "temporary credentials"
+  ]
+}

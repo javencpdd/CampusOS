@@ -1,27 +1,11 @@
-# CampusOS Data Directory
+# 旧版资源目录
 
-`data/` is the default local data root. Its subdirectories have separate
-owners and must not be used interchangeably.
+> 更新于 2027-01-01 · [当前实例的数据位置](../docs/architecture/数据存储与备份边界.md)
 
-| Directory | Purpose |
-| --- | --- |
-| `plugins/<id>/` | External Plugin implementation, `plugin.yaml`, Wasm module or managed-process entrypoint. Built-in modules are forbidden here. |
-| `plugin_data/<id>/` | External Plugin private KV, cache, snapshots and recoverable runtime data. Configured by `PLUGIN_DATA_DIR`. |
-| `module_data/<feature>/` | Mutable local data owned by a compiled Built-in Feature. It is not packaged or removed by Plugin Manager. |
-| `resources/<type>/<id>/` | Runtime-free Theme, Homepage, Space Style, Skill, Prompt, Persona and knowledge metadata packages. Each managed package uses `resource.json`. |
-| `personal-space/<user-id>/` | User Storage Core root for avatars, rich-text images, schedules, documents and authorized plugin user files. |
-| `images/` | Global local images without a user owner. |
-| `dist/` | Local release or packaging output. |
-| `config/` | Local runtime configuration. Do not commit secrets. |
-| `skills/` | Legacy local/imported Skill storage. Repository development skills remain under the top-level `skills/`. |
+此目录可能留有旧实例的资源、插件或本机文件。不要直接清空，也不要按旧示例向这里复制包。核对正在使用的实例及挂载路径后再做数据维护。
 
-Compiled module descriptors live in the repository-level `modules/` directory
-and their Go implementations live under `internal/modules/`. They are not data
-and are never installed through `data/plugins/`.
+- 实例使用独立的 PostgreSQL 数据库和 `CAMPUSOS_DATA_DIR` 指定的私有对象目录。按[配置说明](../docs/architecture/配置与运行边界.md)确认实际位置，按[备份与恢复](../docs/help/模块化备份与恢复.md)协调停写、备份和核对。
+- 站点外观按[风格包指南](../docs/help/模块化风格包.md)导入。站点所有者在管理端核验并批准[管理插件](../contracts/admin-plugins/README.md)。
+- [个人插件](../contracts/windows-plugins/README.md)由成员在 Windows 客户端处理。站点对象卷不保存个人插件和个人模型密钥。
 
-Validate this boundary with:
-
-```bash
-make data-governance-check
-make architecture-check
-```
+六份旧示例说明见[文档封存索引](../archive/legacy/v1.2.367/README.md)。
