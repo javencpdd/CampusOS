@@ -33,11 +33,22 @@ Reject(Guest("i32.const 1", "1025 1025"));
 Reject(Guest("i32.const 1", imports: "(import \"wasi_snapshot_preview1\" \"fd_read\" (func))"));
 Reject(Guest("i32.const 1", imports: "(import \"host\" \"token\" (func))"));
 Reject(Guest("i32.const 1", "4 4 shared"));
-Reject(Guest("loop br 0 end unreachable"), true);
+static void ExpectTrap(string body, TrapCode expected)
+{
+    Console.WriteLine($"Checking guest trap: {expected}");
+    using var runtime = new Runtime(Module.ConvertText(Guest(body)));
+    try { runtime.Step([1]); }
+    catch (TrapException trap) when (trap.Type == expected) { return; }
+    throw new InvalidDataException($"Expected guest trap: {expected}");
+}
+
+ExpectTrap("loop br 0 end unreachable", TrapCode.OutOfFuel);
+ExpectTrap("unreachable", TrapCode.Unreachable);
+ExpectTrap("i32.const 262144 i32.load", TrapCode.MemoryOutOfBounds);
+ExpectTrap("local.get 0 i32.const 0 i32.div_s", TrapCode.IntegerDivisionByZero);
 Reject(Guest("i32.const 0"), true);
 Reject(Guest("i32.const 262145"), true);
 Reject(Guest("i32.const -1"), true);
-Reject(Guest("unreachable"), true);
 Reject("(module (memory (export \"memory\") 4 4) (func (export \"campusos_step\") (result i64) i64.const 1))");
 SampleChecks.Run();
 Console.WriteLine($"Engine checks OK elapsedMs={timer.ElapsedMilliseconds} peakWorkingSet={Process.GetCurrentProcess().PeakWorkingSet64}");

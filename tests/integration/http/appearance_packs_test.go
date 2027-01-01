@@ -87,6 +87,25 @@ func TestAppearancePackPermissionsAndTargets(t *testing.T) {
 	}
 }
 
+func TestAppearancePackWaitingUpdateConflicts(t *testing.T) {
+	t.Parallel()
+	s := start(t)
+	b := s.owner(t)
+	in := packFor(theme.Web)
+	ref := response[api.Reference](t, b, "POST", packsPath, in, 200)
+	in.ThemeID, in.BaseRevision, in.Pack.Version = ref.ID.String(), 1, "1.0.1"
+	update := func() <-chan int {
+		next := in
+		next.CommandID = uuid.New()
+		return sendCommand(t, b, "POST", packsPath, next, nil)
+	}
+	// Both statements must start before the winning transaction advances the revision.
+	a, z := s.orderedOnRow(t, "SELECT id FROM appearance.themes WHERE id=$1 FOR UPDATE", ref.ID, update, update)
+	if a != 200 || z != 409 {
+		t.Fatalf("expected success then conflict, got %d and %d", a, z)
+	}
+}
+
 func TestAppearancePackVersionStateAndHistory(t *testing.T) {
 	t.Parallel()
 	s := start(t)

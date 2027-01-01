@@ -20,15 +20,26 @@ type installed struct {
 func (s *Store) lockPackage(ctx context.Context, id uuid.UUID, expected int64) (installed, error) {
 	var p installed
 	var revision int64
-	err := s.db.SQL(ctx).QueryRow(ctx, `SELECT t.revision,p.target,p.slug,p.removed,r.enabled,r.edition_id
+	// After a lock wait PostgreSQL can recheck the updated theme against
+	// the old release snapshot. Lock and compare before reading the release
+	// so a stale writer gets a conflict instead of an invisible package.
+	sql := s.db.SQL(ctx)
+	err := sql.QueryRow(ctx, `SELECT t.revision,p.target,p.slug,p.removed
  FROM appearance.themes t JOIN appearance.packages p ON p.theme_id=t.id
- JOIN appearance.releases r ON r.theme_id=t.id AND r.revision=t.revision
- WHERE t.id=$1 FOR UPDATE OF t,p`, id).Scan(&revision, &p.target, &p.slug, &p.removed, &p.enabled, &p.edition)
+ WHERE t.id=$1 FOR UPDATE OF t,p`, id).Scan(&revision, &p.target, &p.slug, &p.removed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, api.ErrHidden
 	}
-	if err == nil && revision != expected {
+	if err != nil {
+		return p, err
+	}
+	if revision != expected {
 		return p, api.ErrConflict
+	}
+	err = sql.QueryRow(ctx, `SELECT enabled,edition_id FROM appearance.releases
+ WHERE theme_id=$1 AND revision=$2`, id, revision).Scan(&p.enabled, &p.edition)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, api.ErrHidden
 	}
 	return p, err
 }

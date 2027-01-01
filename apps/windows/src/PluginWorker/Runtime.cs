@@ -20,6 +20,9 @@ internal sealed class Runtime : IDisposable
         if (bytes.Length is < 8 or > Limits.Package ||
             !bytes[..8].SequenceEqual("\0asm\u0001\0\0\0"u8)) throw new InvalidDataException();
         using var config = GuestFeatures.Create()
+            // Use explicit guest checks on every build. Signal-based trap recovery
+            // can terminate a .NET apphost on Windows with CET shadow stacks.
+            .WithSignalsBasedTraps(false)
             .WithFuelConsumption(true).WithParallelCompilation(false).WithMaximumStackSize(256 << 10)
             .WithMemoryReservationForGrowth(0)
             .WithStaticMemoryMaximumSize(Limits.LinearMemory);
