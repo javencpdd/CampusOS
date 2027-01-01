@@ -5,7 +5,7 @@ Only the table/owner mapping is extracted from migrations. PostgreSQL is the
 authority on effective columns, constraints, and indexes (make database-check).
 """
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import re
@@ -14,6 +14,7 @@ import sys
 MIGRATIONS = Path("migrations/modular")
 CATALOG = Path("apps/admin/src/features/architecture/catalog")
 GUIDE = Path("docs/architecture/数据库目录.md")
+ER_GUIDE = Path("docs/architecture/数据库ER图.md")
 TABLE = re.compile(r"^CREATE TABLE ([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)\s*\(", re.MULTILINE)
 
 
@@ -61,7 +62,8 @@ def render(chain, tables):
     lines = ["# 数据库目录", "",
              f"当前链含 {len(chain)} 个迁移、{len(owners)} 个模式和 {len(tables)} 张表。"
              "本页由 `make database-er` 生成。字段与外键的实际定义通过 `make database-check` 对照 PostgreSQL 复验。",
-             "", "[安装与回退](../../migrations/README.md) · [管理端目录](../../apps/admin/src/features/architecture/catalog/domains/)",
+             "", f"[数据库 ER 图]({ER_GUIDE.name}) · [安装与回退](../../migrations/README.md) · "
+             "[管理端目录](../../apps/admin/src/features/architecture/catalog/domains/)",
              "", "外键列只列出数据库约束。跨业务域通过 API 核对的对象关系不当作物理外键。下方序号链接到相应建表迁移。"]
     for owner, count in sorted(owners.items()):
         lines += ["", f"## {owner}（{count} 张表）", "",
@@ -78,10 +80,55 @@ def render(chain, tables):
     return "\n".join(lines) + "\n"
 
 
+def render_er(chain, tables):
+    schemas = defaultdict(list)
+    for name in sorted(tables):
+        schemas[name.split(".", 1)[0]].append(name)
+
+    references = sum(len(table.get("references", {})) for table in tables.values())
+    lines = [
+        "# 数据库 ER 图", "",
+        f"当前迁移截至 `{chain[-1]['file'][:6]}`，覆盖 {len(schemas)} 个 schema、"
+        f"{len(tables)} 张表和 {references} 个外键列。运行 `make database-er` 可随数据库目录一起更新。",
+        "",
+        "每个框是一张表。箭头从含外键的表指向被引用的表，线上标出源字段和目标字段。"
+        "同一对表之间的外键列合在一条线上显示，具体约束组合以迁移 SQL 为准。",
+        "",
+        "跨业务模块通过 API 核对的归属关系请参阅存储边界。"
+        "遇到不渲染 Mermaid 的阅读器，可以在数据库目录的外键列查看相同信息。",
+        "",
+        f"[字段、索引与迁移]({GUIDE.name}) · [数据存储与备份边界](数据存储与备份边界.md)",
+        "",
+        "[账号、会话与设备](#identity) · [论坛帖子](#community) · [个人文档](#documents) · "
+        "[文件](#assets) · [管理插件](#extensions) · [管理模型](#inference)",
+        "",
+        " · ".join(f"[`{schema}`](#{schema})" for schema in schemas),
+    ]
+    for schema, names in schemas.items():
+        edges = defaultdict(list)
+        for source in names:
+            for field, reference in sorted(tables[source].get("references", {}).items()):
+                target, column = reference.rsplit(".", 1)
+                edges[source, target].append(f"{field} → {column}")
+
+        nodes = sorted(set(names) | {target for _, target in edges})
+        ids = {name: f"t{index}" for index, name in enumerate(nodes, 1)}
+        lines += ["", f"## {schema}", "", "```mermaid", "flowchart LR"]
+        for name in nodes:
+            lines.append(f'    {ids[name]}["{name}"]')
+        for (source, target), labels in sorted(edges.items()):
+            label = "<br/>".join(labels)
+            lines.append(f'    {ids[source]} -->|"{label}"| {ids[target]}')
+        lines.append("```")
+
+    return "\n".join(lines) + "\n"
+
+
 def run(root, write=False):
     chain, tables = collect(root)
     generated = {CATALOG / "migrations.json": json.dumps(chain, ensure_ascii=False, indent=2) + "\n",
-                 GUIDE: render(chain, tables)}
+                 GUIDE: render(chain, tables),
+                 ER_GUIDE: render_er(chain, tables)}
     for name, expected in generated.items():
         target = root / name
         if write:
